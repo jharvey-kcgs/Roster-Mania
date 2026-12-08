@@ -4,12 +4,14 @@
 myself (commands, gotchas, decisions, what's still open) and an
 overview for anyone else looking at the repo.*
 
-> **Where this stands right now:** design phase. Nothing is built yet.
-> Everything below marked *(proposed)* is the plan, not the repo. Sections
-> 1, 2, 3 and 10 carry over real, hard-won lessons from League Base and
-> apply as-is; the rest gets filled in as pieces are actually built. The
-> full spec lives in `Roster-Mania-Roadmap.md` (kept local, not in the
-> repo — see `.gitignore`).
+> **Where this stands right now:** scaffold in place, game not built. The
+> Expo SDK 58 project runs (typechecked, bundled, and both app variants
+> validated): Home with run history, Settings, About & FAQ, a placeholder
+> region list driven by the real season rules, Rajdhani, the theme, the
+> versioning scripts and the EAS config. The world map, roster draft,
+> champion draft, match viewer and Worlds are **not built yet**. Anything
+> marked *(proposed)* is the plan, not the repo. The full spec lives in
+> `Roster-Mania-Roadmap.md` (kept local, not in the repo — see `.gitignore`).
 
 ## Table of Contents
 
@@ -78,39 +80,40 @@ Games, Inc.
 
 ## 2. Install
 
-*(Proposed — repeat League Base's lessons, adjust once the scaffold is
-chosen.)* Decide up front between the two setups already used in this
-lineup: League Base's hand-written `App.tsx` + React Navigation, or Cooking
-Base's Expo Router (`src/app/`). The proposed layout in
-[Section 4](#4-whats-here--project-structure) assumes **Expo Router**. See
-[Gotcha #1](#gotcha-1-pick-one-navigation-system-and-stick-with-it).
+Roster Mania uses **Expo Router** (`src/app/`), like Cooking Base, not
+League Base's hand-written `App.tsx` setup. The config files are
+hand-written (not the default `create-expo-app` template, which ships demo
+screens), and every dependency is already pinned in `package.json` to the
+Expo SDK 58 versions.
 
 ```powershell
 cd Roster-Mania
 npm install
 ```
 
-Then bring in packages the Expo-aware way (matters — see
+That's the whole install. Copy nothing else: the Rajdhani font files are
+in `assets/fonts/`. When a new native package is needed, add it the
+Expo-aware way (see
 [Gotcha #2](#gotcha-2-use-npx-expo-install-not-npm-install-for-new-native-packages)):
 
 ```powershell
-npx expo install react-native-reanimated react-native-worklets `
-  react-native-svg react-native-gesture-handler react-native-screens `
-  react-native-safe-area-context @react-native-async-storage/async-storage `
-  expo-font expo-splash-screen
+npx expo install react-native-svg    # when the world map is built
 ```
 
-### What will be installed, and why *(proposed)*
+### What's installed, and why
 
 | Package | What it's for |
 |---|---|
-| `expo`, `react`, `react-native` | Core framework |
-| `expo-router` | File-based navigation for the game flow (Home → Map → Draft → Season → Worlds) |
-| `react-native-reanimated`, `react-native-worklets` | Map zoom and match-viewer animation. See [Gotcha #7](#gotcha-7-reanimated-4-needs-react-native-worklets-not-just-react-native-reanimatedplugin) |
-| `react-native-svg` | World map, lane map, bracket lines |
-| `react-native-gesture-handler`, `react-native-screens`, `react-native-safe-area-context` | Navigation peers |
-| `@react-native-async-storage/async-storage` | Run history, settings, optional autosaved in-progress run — the entire app's persisted state |
-| `expo-font`, `expo-splash-screen` | Typeface and native launch splash |
+| `expo`, `react`, `react-native` | Core framework (SDK 58, React 19, RN 0.88) |
+| `expo-router` (+ `expo-linking`, `expo-constants`) | File-based navigation for the game flow |
+| `react-native-screens`, `react-native-safe-area-context`, `react-native-gesture-handler` | Navigation peers |
+| `react-native-reanimated`, `react-native-worklets` | Map zoom and match-viewer animation (not used yet). See [Gotcha #7](#gotcha-7-reanimated-4-needs-react-native-worklets-not-just-react-native-reanimatedplugin) |
+| `@react-native-async-storage/async-storage` | Run history and settings — the entire app's persisted state |
+| `expo-font`, `expo-splash-screen` | Rajdhani and the native launch splash |
+| `expo-status-bar`, `expo-system-ui` | Status bar and the dark `userInterfaceStyle` on Android |
+| `react-dom` | Pinned only to resolve a peer-dependency conflict — see [Gotcha #10](#gotcha-10-react-dom-is-pinned-on-purpose) |
+
+Planned: `react-native-svg` (world map, lane map, brackets).
 
 There is deliberately **no HTTP client** and no network code: every team,
 player, rating and champion image is bundled at build time.
@@ -130,52 +133,65 @@ Saving a code change reflects on the phone in about a second.
 
 ## 4. What's here — project structure
 
-*(Proposed — nothing below exists yet.)*
+Items marked *(planned)* don't exist yet.
 
 ```
 src/
   app/                             Expo Router routes
-    _layout.tsx                      Providers + root Stack
-    index.tsx                        Home: Play, Settings, last 3 runs
+    _layout.tsx                      Loads Rajdhani, holds the splash until
+                                      fonts are ready, root Stack + header
+                                      styling
+    index.tsx                        Home: title, Play, Settings, last 3 runs
     settings.tsx                     Viewer speed, always-skip-viewer, draft
-                                      hints, clear history, links
-    about.tsx                        About + FAQ + fan-project disclaimer
+                                      hints (default on), About link, clear
+                                      history
+    about.tsx                        About + FAQ + version/variant + the
+                                      fan-project disclaimer
     play/
-      map.tsx                        World map, region pick, zoom
-      roster.tsx                     5 draws, 3 teams each, pick a player
-      season.tsx                     Season hub: record, standings, next match
-      draft.tsx                      Champion draft (bans auto, picks manual)
-      match.tsx                      Match viewer (skippable)
-      recap.tsx                      Players, champions, K/D/A, MVP
-      worlds.tsx                     Play-Ins, Swiss table, Knockouts bracket
-      summary.tsx                    Run summary + Play Again
+      map.tsx                        PLACEHOLDER: lists the six regions and
+                                      their season rules from regions.ts
+      roster.tsx, season.tsx, draft.tsx, match.tsx, recap.tsx,
+      worlds.tsx, summary.tsx        (planned)
 
-  engine/                          Pure TypeScript, no UI, fully unit-tested
-    ratings.ts, comfort.ts           Player rating and champion comfort lookups
-    compBonus.ts                     Team-comp bonus (damage mix, frontline, CC)
-    draftAI.ts                       Auto bans, AI picks
-    matchSim.ts, timeline.ts         Win probability, game events, K/D/A
-    season.ts, playoffs.ts           Round robin, standings, bracket
-    swiss.ts, worlds.ts              Play-Ins, Swiss pairing, Knockouts
+  components/
+    AppText.tsx                      Drop-in replacement for RN's <Text> —
+                                      applies Rajdhani. Every screen imports
+                                      Text from here.
+    AppButton.tsx                    Primary / secondary button
 
-  data/                            Loaders over the bundled JSON
-  state/                           Current run + run history (AsyncStorage)
-  components/                      Shared UI (lane map, champion card, ...)
-  theme/                           Colors, fonts
-  types/                           Shared TypeScript types
+  data/
+    regions.ts                       The six regions: league size, series per
+                                      season, playoff teams, Worlds slots,
+                                      direct-to-Swiss vs Play-Ins
 
-data-src/                          Raw stat exports (not bundled)
-scripts/
-  bump-version.js                  Same as League Base / Cooking Base
-  build-ratings.ts                 Stats -> ratings + comfort tables
-  build-champions.ts               Data Dragon -> champions.json + icons
-  simulate-runs.ts                 Monte Carlo balance testing
-assets/                            icon, splash, bundled champion icons, art
+  state/
+    runHistory.ts                    AsyncStorage: last 20 runs, newest first
+    settings.ts                      AsyncStorage: viewer speed, skip viewer,
+                                      draft hints
+
+  theme/
+    colors.ts                        Dark-only palette (original)
+    fonts.ts                         Rajdhani files + headerTitleStyle
+
+  types/run.ts                       Role, RunStage + labels, RunRecord
+
+  engine/                          (planned) ratings, comfort, compBonus,
+                                    draftAI, matchSim, timeline, season,
+                                    playoffs, swiss, worlds
+
+assets/
+  icon.png, adaptive-icon.png       PLACEHOLDER icons (gold "RM" on navy).
+                                     Replace with real original artwork
+  fonts/                            Rajdhani-Regular.ttf, Rajdhani-Bold.ttf
+
+scripts/bump-version.js              Same as League Base / Cooking Base
+data-src/, scripts/build-*.ts        (planned) raw stats and the data build
 ```
 
-Project root also has `version.json` (the user-facing app version, read by
-`app.config.js`) and `scripts/bump-version.js` — same pattern as League
-Base; see [Versioning](#versioning-and-build-commands) in Section 11.
+Project root also has `app.config.js`, `eas.json`, `version.json`
+(the user-facing app version, read by `app.config.js`) and
+`scripts/bump-version.js` — same pattern as League Base; see
+[Versioning](#versioning-and-build-commands) in Section 11.
 
 ### Where to make common changes *(proposed)*
 
@@ -201,12 +217,18 @@ for why).
 
 ## 6. Fonts
 
-*(Undecided.)* League Base uses Rajdhani (Google Fonts, SIL Open Font
-License) via `AppText`. Reusing it would keep the family consistent; a
-different face is fine if the game wants its own feel. Whatever is chosen
-needs the same two things League Base learned: font changes need a full
-restart (`npx expo start --clear`), and native navigation headers need the
-font set explicitly in every navigator's `screenOptions`.
+`AppText` uses **Rajdhani** (Google Fonts, SIL Open Font License) for every
+piece of text, the same family as League Base: Bold for headers/titles,
+Regular for body text. The two files (`Rajdhani-Regular.ttf`,
+`Rajdhani-Bold.ttf`) are in `assets/fonts/` and wired up in
+`src/theme/fonts.ts`; `_layout.tsx` holds the splash screen until they've
+loaded. Font changes need a full restart (`npx expo start --clear`), not
+fast refresh.
+
+Native headers don't go through `AppText`, so `theme/fonts.ts` exports a
+`headerTitleStyle` that `_layout.tsx` applies in `screenOptions`. Any new
+navigator needs that same line, or its headers will silently stay on the
+system font.
 
 ---
 
@@ -321,6 +343,10 @@ react-native-worklets`, point `babel.config.js` at
 `'react-native-worklets/plugin'`, then `npx expo start --clear` — Babel
 config changes don't take effect on a plain reload.
 
+Roster Mania note: there is deliberately **no `babel.config.js`**.
+`babel-preset-expo` in SDK 58 picks up the worklets plugin on its own (the
+Metro bundle was verified). Only add one if something actually needs it.
+
 ### Gotcha #8: Diagnostic-log-then-ask is the fastest way to fix an unknown
 
 Guessing rarely worked on the first try in League Base. What worked every
@@ -338,13 +364,28 @@ runs, not by playing a few games. Check that an average roster rarely wins
 Worlds, an elite roster wins it often, and no region is wildly easier to
 qualify from.
 
+### Gotcha #10: `react-dom` is pinned on purpose
+
+Adding one more package after the first `npm install` failed with an
+`ERESOLVE` error: Expo Router's dependencies want a `react-dom` peer, npm
+picked `react-dom@19.3.1`, and that wants `react@^19.3.1`, but SDK 58 pins
+`react@19.3.0`. League Base's fix was a `.npmrc` with
+`legacy-peer-deps=true`; here `react-dom` is pinned to exactly `19.3.0`
+(same as `react`) in `package.json` instead, so no `.npmrc` is needed.
+Don't bump either one on its own.
+
 ---
 
 ## 11. TestFlight / Release readiness
 
-Current status, as of this writing: **not started** (design phase).
+Current status, as of this writing: **config ready, no build yet.**
+`app.config.js` validates for both variants (UAT: `com.JHarvey.RosterMania`,
+Store: `com.JHarvey.RosterManiaStore`), the Metro bundle builds, and the
+native config plugins (Router, fonts, splash) run cleanly. Still to do:
+`eas init` (paste the projectId into `app.config.js` by hand), replace the
+placeholder icon, and run the first `npm run build:uat`.
 
-Plan, following League Base's setup *(proposed)*:
+Setup, following League Base's:
 
 - **Two real, separate App Store Connect apps, one codebase** — same
   `app.config.js` pattern, branching on `APP_VARIANT`:
@@ -385,14 +426,16 @@ locally on-device via AsyncStorage, never transmitted anywhere.
 
 ## 12. Roadmap (genuinely open, not yet built)
 
-- **Data pipeline first:** JSON schema, `build-ratings.ts`, spot-check
+- **Data pipeline next:** JSON schema, `build-ratings.ts`, spot-check
   ratings against known greats.
 - **Headless engine** with unit tests and a Monte Carlo balance script,
   before any real UI.
-- Open decisions, tracked in `Roster-Mania-Roadmap.md`: season length for
-  small leagues, where TCL / CIS / LLA / OCE teams map, whether Play-Ins
-  get the faithful two-stage format, draft hints default, typeface, and
-  whether `supportsTablet` stays true (it means a separate iPad
-  screenshot set).
+- **Decided:** TCL / CIS / LLA / OCE teams are ignored; season lengths are
+  the real lolesports counts (LCS 7, LEC 9, LCP 7, LPL 14, LCK 26, CBLOL 7);
+  Rajdhani; draft hints default on; `supportsTablet` stays true (so an iPad
+  screenshot set is required).
+- **Still open** (tracked in `Roster-Mania-Roadmap.md`): whether Play-Ins get
+  the faithful two-stage format, and how to keep the 26-series LCK season
+  from feeling endless.
 - Parked ideas: a "Fearless" draft mode (no repeat champions across a
   series), direct champion-vs-champion counters, a double-stage Play-Ins.

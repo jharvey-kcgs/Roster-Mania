@@ -7,3 +7,20 @@ npm-debug.*
 .env.local
 *-Store-Info.md
 *-Roadmap.md
+
+# Expo / build output
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+
+# generated native folders (EAS builds these in the cloud)
+/ios
+/android
+
+# credentials
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision

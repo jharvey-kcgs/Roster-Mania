@@ -1,0 +1,24 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "uat": {
+      "distribution": "store",
+      "autoIncrement": true
+    },
+    "production": {
+      "extends": "uat"
+    },
+    "store": {
+      "extends": "uat",
+      "env": {
+        "APP_VARIANT": "production"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

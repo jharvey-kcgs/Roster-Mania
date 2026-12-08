@@ -1,0 +1,46 @@
+import type { RegionId } from '@/data/regions';
+
+export type Role = 'top' | 'jungle' | 'mid' | 'adc' | 'support';
+
+export const ROLES: Role[] = ['top', 'jungle', 'mid', 'adc', 'support'];
+
+/** Where a run ended, from earliest to furthest. */
+export type RunStage =
+  | 'missed-playoffs'
+  | 'lost-playoffs'
+  | 'play-ins'
+  | 'swiss'
+  | 'quarterfinals'
+  | 'semifinals'
+  | 'finals'
+  | 'champion';
+
+export const STAGE_LABELS: Record<RunStage, string> = {
+  'missed-playoffs': 'Missed Playoffs',
+  'lost-playoffs': 'Lost in Playoffs',
+  'play-ins': 'Out in Play-Ins',
+  swiss: 'Out in Swiss',
+  quarterfinals: 'Out in Quarterfinals',
+  semifinals: 'Out in Semifinals',
+  finals: 'Lost the Finals',
+  champion: 'World Champion',
+};
+
+export type RunPlayer = {
+  role: Role;
+  playerId: string;
+  handle: string;
+  teamId: string;
+  year: number;
+};
+
+export type RunRecord = {
+  id: string;
+  /** ISO date string. */
+  date: string;
+  region: RegionId;
+  players: RunPlayer[];
+  seasonWins: number;
+  seasonLosses: number;
+  endStage: RunStage;
+};

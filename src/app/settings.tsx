@@ -1,0 +1,110 @@
+import { useCallback, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+
+import { AppButton } from '@/components/AppButton';
+import { Text } from '@/components/AppText';
+import { clearRuns } from '@/state/runHistory';
+import { DEFAULT_SETTINGS, getSettings, updateSettings, type Settings, type ViewerSpeed } from '@/state/settings';
+import { colors } from '@/theme/colors';
+
+const SPEEDS: ViewerSpeed[] = [1, 2, 4];
+
+export default function SettingsScreen() {
+  const router = useRouter();
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+
+  useFocusEffect(
+    useCallback(() => {
+      getSettings().then(setSettings);
+    }, []),
+  );
+
+  const change = async (patch: Partial<Settings>) => {
+    setSettings(await updateSettings(patch));
+  };
+
+  const confirmClear = () => {
+    Alert.alert('Clear history?', 'This removes your recent runs. It can’t be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Clear', style: 'destructive', onPress: () => void clearRuns() },
+    ]);
+  };
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.card}>
+        <Text style={styles.label}>Match viewer speed</Text>
+        <View style={styles.speedRow}>
+          {SPEEDS.map((speed) => {
+            const selected = settings.viewerSpeed === speed;
+            return (
+              <Pressable
+                key={speed}
+                onPress={() => change({ viewerSpeed: speed })}
+                style={[styles.speed, selected && styles.speedSelected]}
+              >
+                <Text style={[styles.speedText, selected && { color: colors.accentText }]}>{speed}x</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <View style={styles.rowText}>
+            <Text style={styles.label}>Always skip the match viewer</Text>
+            <Text style={styles.help}>Go straight to the recap after each draft.</Text>
+          </View>
+          <Switch
+            value={settings.alwaysSkipViewer}
+            onValueChange={(value) => change({ alwaysSkipViewer: value })}
+          />
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <View style={styles.rowText}>
+            <Text style={styles.label}>Draft hints</Text>
+            <Text style={styles.help}>Show champion comfort badges for your players during the draft.</Text>
+          </View>
+          <Switch value={settings.draftHints} onValueChange={(value) => change({ draftHints: value })} />
+        </View>
+      </View>
+
+      <AppButton label="About & FAQ" variant="secondary" onPress={() => router.push('/about')} />
+      <AppButton label="Clear run history" variant="secondary" onPress={confirmClear} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 16, gap: 12 },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    gap: 12,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowText: { flex: 1 },
+  label: { fontSize: 20, fontWeight: 'bold' },
+  help: { fontSize: 16, color: colors.textMuted },
+  speedRow: { flexDirection: 'row', gap: 8 },
+  speed: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+  },
+  speedSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  speedText: { fontSize: 18, fontWeight: 'bold' },
+});
