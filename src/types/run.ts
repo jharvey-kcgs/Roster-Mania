@@ -39,6 +39,7 @@ export type RunPlayer = {
   playerId: string;
   handle: string;
   teamId: string;
+  teamName: string;
   year: number;
 };
 

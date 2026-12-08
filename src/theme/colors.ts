@@ -10,4 +10,13 @@ export const colors = {
   accent: '#E0B04A',
   accentText: '#0B0F1A',
   danger: '#E5604D',
+
+  // Team card (dark teal panel with a muted gold frame)
+  card: {
+    bg: '#0A1D2B',
+    border: '#9B8447',
+    divider: '#27414F',
+    text: '#CBD8DF',
+    muted: '#4E6B7A',
+  },
 } as const;

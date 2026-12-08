@@ -33,6 +33,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="about" options={{ title: 'About & FAQ' }} />
         <Stack.Screen name="play/map" options={{ title: 'Choose a Region' }} />
+        <Stack.Screen name="play/roster" options={{ title: 'Draft Your Roster' }} />
       </Stack>
     </>
   );

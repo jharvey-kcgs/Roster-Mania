@@ -8,8 +8,10 @@ overview for anyone else looking at the repo.*
 > Expo SDK 58 project runs (typechecked, bundled, and both app variants
 > validated): Home with run history, Settings, About & FAQ, a placeholder
 > region list driven by the real season rules, Rajdhani, the theme, the
-> versioning scripts and the EAS config. The world map, roster draft,
-> champion draft, match viewer and Worlds are **not built yet**. Anything
+> versioning scripts and the EAS config. A first roster draft works
+> end to end on sample teams (team cards with lane icons). The world map,
+> real team data, champion draft, match viewer and Worlds are **not built
+> yet**. Anything
 > marked *(proposed)* is the plan, not the repo. The full spec lives in
 > `Roster-Mania-Roadmap.md` (kept local, not in the repo — see `.gitignore`).
 
@@ -149,8 +151,11 @@ src/
                                       fan-project disclaimer
     play/
       map.tsx                        PLACEHOLDER: lists the six regions and
-                                      their season rules from regions.ts
-      roster.tsx, season.tsx, draft.tsx, match.tsx, recap.tsx,
+                                      their season rules; tap one to start
+      roster.tsx                     Roster draft: five draws, three team
+                                      cards each, one player per role. Runs
+                                      on sample teams for now
+      season.tsx, draft.tsx, match.tsx, recap.tsx,
       worlds.tsx, summary.tsx        (planned)
 
   components/
@@ -161,11 +166,17 @@ src/
     LaneIcon.tsx                     Role icon for Top / Jungle / Mid / ADC /
                                       Support (optional `dimmed` for an
                                       unfilled roster slot)
+    TeamCard.tsx                     A team-year card: logo (or monogram),
+                                      name, year, the five starters with lane
+                                      icons; the role being drafted is
+                                      highlighted. Tappable
 
   data/
     regions.ts                       The six regions: league size, series per
                                       season, playoff teams, Worlds slots,
                                       direct-to-Swiss vs Play-Ins
+    sampleTeams.ts                   DEV ONLY: three stand-in team-years until
+                                      the real JSON exists
 
   state/
     runHistory.ts                    AsyncStorage: last 20 runs, newest first
@@ -177,10 +188,13 @@ src/
     fonts.ts                         Rajdhani files + headerTitleStyle
 
   types/run.ts                       Role, RunStage + labels, RunRecord
+  types/team.ts                      TeamEntry (a Worlds team-year + starters)
 
-  engine/                          (planned) ratings, comfort, compBonus,
-                                    draftAI, matchSim, timeline, season,
-                                    playoffs, swiss, worlds
+  engine/
+    rosterDraw.ts                    drawTeams: N distinct random team-years
+                                      per draw (pure, takes an rng)
+    (planned) ratings, comfort, compBonus, draftAI, matchSim, timeline,
+    season, playoffs, swiss, worlds
 
 assets/
   icon.png, adaptive-icon.png       App icon (gold shield with five player
@@ -276,6 +290,14 @@ Schema sketch and open questions (which regions TCL, CIS, LLA and OCE fall
 into) live in `Roster-Mania-Roadmap.md`. As with League Base's
 `teams.json`, there is no code change needed to fix a data entry — edit
 the JSON and rebuild.
+
+**Team logos ship inside the app.** The app makes no network requests (that's
+what keeps the privacy policy and `ITSAppUsesNonExemptEncryption: false`
+honest), so unlike League Base, which loads Liquipedia logo URLs at runtime,
+every team-year's logo has to be a bundled image. `TeamEntry.logo` takes a
+`require(...)` result; the data build step will generate that lookup from a
+logo file per team-year. Until a logo exists, `TeamCard` shows a gold
+monogram. Logo sourcing is still open (see `Roster-Mania-Roadmap.md`).
 
 ---
 
