@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "lastUpdated": "2026-12-08",
+  "years": {
+    "2021": {
+      "EU": {
+        "mad": {
+          "name": "MAD Lions",
+          "league": "LEC",
+          "worldsFinish": "Quarterfinals",
+          "logo": "2021/mad.png",
+          "players": [
+            { "username": "Armut", "role": "Top", "rating": 80 },
+            { "username": "Elyoya", "role": "Jungle", "rating": 84 },
+            { "username": "Humanoid", "role": "Mid", "rating": 82 },
+            { "username": "Carzzy", "role": "ADC", "rating": 78 },
+            { "username": "Kaiser", "role": "Support", "rating": 83 }
+          ]
+        }
+      }
+    }
+  }
+}
