@@ -1,0 +1,9 @@
+node_modules
+.expo/
+.DS_Store
+*.log
+npm-debug.*
+.env
+.env.local
+*-Store-Info.md
+*-Roadmap.md
