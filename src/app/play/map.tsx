@@ -1,8 +1,10 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/AppText';
+import { LaneIcon } from '@/components/LaneIcon';
 import { REGIONS } from '@/data/regions';
 import { colors } from '@/theme/colors';
+import { ROLES, ROLE_LABELS } from '@/types/run';
 
 // Placeholder. The real screen is a world map (react-native-svg) with a slow
 // zoom into the chosen region. For now it lists the regions and their rules
@@ -10,6 +12,18 @@ import { colors } from '@/theme/colors';
 export default function MapScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Your five</Text>
+        <View style={styles.slots}>
+          {ROLES.map((role) => (
+            <View key={role} style={styles.slot}>
+              <LaneIcon role={role} size={44} dimmed />
+              <Text style={styles.muted}>{ROLE_LABELS[role]}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
       <Text style={styles.muted}>World map coming soon. Regions and season rules:</Text>
       {REGIONS.map((region) => (
         <View key={region.id} style={styles.card}>
@@ -42,5 +56,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   title: { fontSize: 22, fontWeight: 'bold' },
+  slots: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  slot: { alignItems: 'center', gap: 2 },
   muted: { fontSize: 16, color: colors.textMuted },
 });

@@ -4,6 +4,14 @@ export type Role = 'top' | 'jungle' | 'mid' | 'adc' | 'support';
 
 export const ROLES: Role[] = ['top', 'jungle', 'mid', 'adc', 'support'];
 
+export const ROLE_LABELS: Record<Role, string> = {
+  top: 'Top',
+  jungle: 'Jungle',
+  mid: 'Mid',
+  adc: 'ADC',
+  support: 'Support',
+};
+
 /** Where a run ended, from earliest to furthest. */
 export type RunStage =
   | 'missed-playoffs'

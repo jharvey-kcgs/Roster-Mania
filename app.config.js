@@ -36,6 +36,9 @@ module.exports = {
     orientation: 'portrait',
     userInterfaceStyle: 'dark',
     assetBundlePatterns: ['**/*'],
+    // Icon background and splash/adaptive-icon backgrounds all use the logo's navy (#0B1F4B)
+    // so the icon square blends into them. The app's own screens use the darker
+    // colors.bg from src/theme/colors.ts.
     icon: './assets/icon.png',
     ios: {
       // true means App Store Connect will ask for a separate iPad
@@ -53,7 +56,7 @@ module.exports = {
       package: IS_STORE ? 'com.JHarvey.RosterManiaStore' : 'com.JHarvey.RosterMania',
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#0B0F1A',
+        backgroundColor: '#0B1F4B',
       },
     },
     plugins: [
@@ -64,7 +67,7 @@ module.exports = {
         {
           image: './assets/icon.png',
           imageWidth: 200,
-          backgroundColor: '#0B0F1A',
+          backgroundColor: '#0B1F4B',
         },
       ],
     ],

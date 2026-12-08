@@ -158,6 +158,9 @@ src/
                                       applies Rajdhani. Every screen imports
                                       Text from here.
     AppButton.tsx                    Primary / secondary button
+    LaneIcon.tsx                     Role icon for Top / Jungle / Mid / ADC /
+                                      Support (optional `dimmed` for an
+                                      unfilled roster slot)
 
   data/
     regions.ts                       The six regions: league size, series per
@@ -180,9 +183,13 @@ src/
                                     playoffs, swiss, worlds
 
 assets/
-  icon.png, adaptive-icon.png       PLACEHOLDER icons (gold "RM" on navy).
-                                     Replace with real original artwork
+  icon.png, adaptive-icon.png       App icon (gold shield with five player
+                                     cards on navy #0B1F4B). Apple version
+                                     is opaque RGB; Android version is
+                                     scaled to 86% to fit the circular mask
   fonts/                            Rajdhani-Regular.ttf, Rajdhani-Bold.ttf
+  images/lanes/                     top, jungle, mid, adc, support (256 px
+                                     transparent PNGs, gold/brown)
 
 scripts/bump-version.js              Same as League Base / Cooking Base
 data-src/, scripts/build-*.ts        (planned) raw stats and the data build
@@ -207,13 +214,32 @@ Project root also has `app.config.js`, `eas.json`, `version.json`
 
 ## 5. Icons
 
-*(Not built yet.)* Original artwork only — no Riot logos, no champion art,
-no Summoner's Rift map art in the app icon, splash or store assets. Same
-asset pipeline as the other apps in this lineup: a 1024 px opaque
-`icon.png`, an Android adaptive icon foreground with a transparent
-background, and single-color in-app icons tinted at render time with
-`tintColor` rather than baked-in colors (see League Base's icon section
-for why).
+The app icon is original artwork: a gold shield with five fanned player
+cards and "RM" on navy (`#0B1F4B`). No Riot logos, champion art or
+Summoner's Rift art appear in the app icon, splash or store assets.
+
+- `assets/icon.png` — 1024 px, **opaque RGB** (the App Store rejects icons
+  with an alpha channel). iOS rounds the corners itself.
+- `assets/adaptive-icon.png` — the same artwork scaled to 86% on the same
+  navy. Android's circular mask only guarantees about 61% of the canvas, and
+  at full size the shield's upper corners were clipped; at 86% the farthest
+  point sits at 30.4% from center, inside the safe zone. `app.config.js` uses
+  `#0B1F4B` as the adaptive background and as the splash background so the
+  icon square blends in.
+- The in-app screens use the darker `colors.bg` (`#0B0F1A`), so there is a
+  small navy-to-near-black shift from the splash to the first screen.
+- Single-color in-app icons (if any are added) are tinted at render time
+  with `tintColor` rather than baked-in colors (see League Base's icon
+  section for why). The lane icons below are the exception.
+
+The five **lane icons** (`assets/images/lanes/`) came from League Base's
+`assets/images/lanes/`. The originals were different sizes (500 to 1920 px)
+with different padding, so each was cropped to its artwork and centered in a
+256 px transparent square: every role renders at the same visual size, and
+the files are small. Draw them in their original colors (don't `tintColor`
+them, unlike the single-color coach icon in League Base): they read well on
+the dark theme. They're Riot's role icons, so keep them in-app only, never
+in the app icon or store artwork.
 
 ## 6. Fonts
 
@@ -382,8 +408,8 @@ Current status, as of this writing: **config ready, no build yet.**
 `app.config.js` validates for both variants (UAT: `com.JHarvey.RosterMania`,
 Store: `com.JHarvey.RosterManiaStore`), the Metro bundle builds, and the
 native config plugins (Router, fonts, splash) run cleanly. Still to do:
-`eas init` (paste the projectId into `app.config.js` by hand), replace the
-placeholder icon, and run the first `npm run build:uat`.
+`eas init` (paste the projectId into `app.config.js` by hand) and run the first
+`npm run build:uat`.
 
 Setup, following League Base's:
 
