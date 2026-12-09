@@ -13,6 +13,9 @@ const ICONS: Record<Role, number> = {
   support: require('../../assets/images/lanes/support.png'),
 };
 
+/** The one size used for lane icons while drafting (team cards, team screen, your roster). */
+export const LANE_ICON_SIZE = 28;
+
 type Props = {
   role: Role;
   size?: number;
@@ -21,7 +24,7 @@ type Props = {
   style?: StyleProp<ImageStyle>;
 };
 
-export function LaneIcon({ role, size = 28, dimmed = false, style }: Props) {
+export function LaneIcon({ role, size = LANE_ICON_SIZE, dimmed = false, style }: Props) {
   return (
     <Image
       source={ICONS[role]}

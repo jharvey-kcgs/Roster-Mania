@@ -1,6 +1,6 @@
 import { comfort, draftEffect } from '@/engine/champComfort';
 import { SYNERGY_MAX } from '@/engine/ratings';
-import { randInt, weightedPick, type Rng } from '@/engine/rng';
+import { randInt, shuffle, weightedPick, type Rng } from '@/engine/rng';
 import { ROLES, type Role } from '@/types/run';
 import type { SeasonPlayer, SeasonTeam, Side } from '@/types/season';
 
@@ -46,12 +46,16 @@ export type MatchEventKind =
   | 'baron'
   | 'nexus';
 
+export type DrakeKind = 'infernal' | 'mountain' | 'ocean' | 'cloud' | 'hextech' | 'chemtech';
+
 export type MatchEvent = {
   /** Seconds into the game. */
   t: number;
   kind: MatchEventKind;
   side: Side | null; // the side that gained the point; null for neutral spawn events
   text: string;
+  /** For drake events: which drake it was. */
+  drake?: DrakeKind;
 };
 
 export type PlayerLine = {
@@ -98,20 +102,13 @@ export const BUFF_SEC = { baron: 180, elder: 150, herald: 240 } as const;
  */
 const GAP_DAMPING = 0.25;
 
-const DRAKE_TYPES = [
-  { name: 'Infernal', perk: '+3% AD and AP', soul: 'damage explosions' },
-  { name: 'Mountain', perk: '+5% armor and MR', soul: 'a recharging shield' },
-  { name: 'Ocean', perk: 'heals 2% missing health every 5s', soul: 'heal on damage' },
-  { name: 'Cloud', perk: '+5% out-of-combat speed', soul: 'speed bursts on ultimates' },
-  { name: 'Hextech', perk: '+5 ability haste and +5% attack speed', soul: 'chain lightning' },
-  { name: 'Chemtech', perk: '+6% tenacity and heal/shield power', soul: '+13% damage and resists when low' },
-] as const;
+const DRAKE_KINDS: DrakeKind[] = ['infernal', 'mountain', 'ocean', 'cloud', 'hextech', 'chemtech'];
+const cap = (k: string) => k[0].toUpperCase() + k.slice(1);
 
 const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 const ELDER_TIMER = 2100;
 const TOWERS_TO_WIN = 9;
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 /**
  * Plays the game out. `strengthDiff` is blue's draft strength minus red's. The result
@@ -142,8 +139,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
     red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
   };
-  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string) => {
-    events.push({ t, kind, side, text });
+  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, drake?: DrakeKind) => {
+    events.push(drake ? { t, kind, side, text, drake } : { t, kind, side, text });
   };
 
   const fm = 1 + clampN(0.004 * strengthDiff, -0.06, 0.06);
@@ -237,18 +234,22 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const grub = (t: number, n: number, last: Side) => {
     const s: Side = n > 1 && rng() < 0.6 ? last : pick(t, 10);
     grubs[s]++;
-    add(t, 'grubs', s, `${sideName(s)} takes a Void Grub (${n} of 3): turret burn and Voidmites`);
+    add(t, 'grubs', s, `${sideName(s)} takes a Void Grub (${n} of 3)`);
     if (n < 3) at(t + randInt(10, 70, rng), (tt) => grub(tt, n + 1, s));
   };
 
   // Drakes: first at 5:00, then 5 minutes after each kill. A fourth drake brings the Elder.
+  // Only three drake kinds exist in a game: the first two (different) and the Soul kind for the rest.
+  const pool = shuffle(DRAKE_KINDS, rng);
+  const drakeKinds: DrakeKind[] = [pool[0], pool[1], pool[2]];
+  let drakesSpawned = 0;
   let elderSpawned = false;
   const elder = (spawnT: number) => {
     add(spawnT, 'spawn', null, 'Elder Dragon spawns');
     at(spawnT + randInt(40, 160, rng), (t) => {
       const s = pick(t, 9);
       elderUntil[s] = t + BUFF_SEC.elder;
-      add(t, 'elder', s, `${sideName(s)} slays the Elder Dragon! Burn and execute below 20% health for ${mmss(BUFF_SEC.elder)}`);
+      add(t, 'elder', s, `${sideName(s)} slays the Elder Dragon!`);
       at(t + BUFF_SEC.elder, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Elder Dragon buff fades`));
       at(t + 360, elder);
     });
@@ -259,12 +260,13 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     at(spawnT + randInt(20, 150, rng), (t) => {
       if (elderSpawned) return;
       const s = pick(t, 10);
-      const type = DRAKE_TYPES[Math.floor(rng() * DRAKE_TYPES.length)];
+      const kind = drakeKinds[Math.min(drakesSpawned, 2)];
+      drakesSpawned++;
       drakes[s]++;
       totals[s].dragons++;
-      add(t, 'dragon', s, `${sideName(s)} slays the ${type.name} Drake (${drakes[s]} total): ${type.perk}`);
+      add(t, 'dragon', s, `${sideName(s)} slays the ${cap(kind)} Drake (${drakes[s]} total)`, kind);
       if (drakes[s] === 4) {
-        add(t, 'buff', s, `${sideName(s)} claims the ${type.name} Dragon Soul: ${type.soul}`);
+        add(t, 'buff', s, `${sideName(s)} claims the ${cap(drakeKinds[2])} Dragon Soul!`);
         elderSpawned = true;
         elder(t);
       } else {
@@ -280,7 +282,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       const s = pick(t, 9);
       baronUntil[s] = t + BUFF_SEC.baron;
       totals[s].barons++;
-      add(t, 'baron', s, `${sideName(s)} takes Baron Nashor! Hand of Baron: stronger fighters and minions for ${mmss(BUFF_SEC.baron)}`);
+      add(t, 'baron', s, `${sideName(s)} takes Baron Nashor!`);
       at(t + BUFF_SEC.baron, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Hand of Baron fades`));
       at(t + 360, (tt) => baron(tt, false));
     });
@@ -305,7 +307,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     at(t + randInt(30, 240, rng), (tt) => {
       const s = pick(tt, 10);
       heraldUntil[s] = tt + BUFF_SEC.herald;
-      add(tt, 'herald', s, `${sideName(s)} takes the Rift Herald: it will crash into a turret`);
+      add(tt, 'herald', s, `${sideName(s)} takes the Rift Herald`);
     });
   });
   at(1200, (t) => baron(t, true));

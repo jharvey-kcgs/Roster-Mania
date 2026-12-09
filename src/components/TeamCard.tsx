@@ -68,7 +68,7 @@ export function TeamCard({ team, openRoles, selectedRole, onSelectPlayer, onPres
           if (!onSelectPlayer) {
             return (
               <View key={role} style={styles.player}>
-                <LaneIcon role={role} size={18} dimmed={!open} />
+                <LaneIcon role={role} dimmed={!open} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.playerName, !open && styles.playerNameClosed]}>
                   {team.starters[role].handle}
                 </Text>
@@ -84,7 +84,7 @@ export function TeamCard({ team, openRoles, selectedRole, onSelectPlayer, onPres
               onPress={() => onSelectPlayer?.(role)}
               style={[styles.player, chosen && styles.playerChosen]}
             >
-              <LaneIcon role={role} size={18} dimmed={!open} />
+              <LaneIcon role={role} dimmed={!open} />
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit

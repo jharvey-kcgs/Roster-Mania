@@ -25,6 +25,12 @@ export default function DraftScreen() {
   const [hints, setHints] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<Role | 'all'>('all');
+  // Roles you have already picked a champion for can't be filtered on any more.
+  const openNow = game ? openRoles(game.draft, game.side) : [...ROLES];
+  const openKey = openNow.join(',');
+  useEffect(() => {
+    if (filter !== 'all' && !openKey.split(',').includes(filter)) setFilter('all');
+  }, [openKey, filter]);
 
   useEffect(() => {
     void getSettings().then((s) => setHints(s.draftHints));
@@ -165,7 +171,7 @@ export default function DraftScreen() {
                 const c = comfort(p.year, p.playerId, role, selected);
                 return (
                   <Pressable key={role} onPress={() => lock(role)} style={({ pressed }) => [styles.assignRow, pressed && { opacity: 0.8 }]}>
-                    <LaneIcon role={role} size={28} />
+                    <LaneIcon role={role} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.assignName}>
                         {p.handle} · {ROLE_LABELS[role]}
@@ -188,13 +194,21 @@ export default function DraftScreen() {
           ) : null}
 
           <View style={styles.filters}>
-            {(['all', ...ROLES] as const).map((f) => (
-              <Pressable key={f} onPress={() => setFilter(f)} style={[styles.filter, filter === f && styles.filterOn]}>
-                <Text style={[styles.filterText, filter === f && { color: colors.accentText }]}>
-                  {f === 'all' ? 'All' : ROLE_LABELS[f]}
-                </Text>
-              </Pressable>
-            ))}
+            {(['all', ...ROLES] as const).map((f) => {
+              const done = f !== 'all' && !openNow.includes(f);
+              return (
+                <Pressable
+                  key={f}
+                  disabled={done}
+                  onPress={() => setFilter(f)}
+                  style={[styles.filter, filter === f && styles.filterOn, done && styles.filterDone]}
+                >
+                  <Text style={[styles.filterText, filter === f && { color: colors.accentText }, done && styles.filterTextDone]}>
+                    {f === 'all' ? 'All' : ROLE_LABELS[f]}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <View style={styles.grid}>
@@ -266,6 +280,8 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   filter: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   filterOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  filterDone: { opacity: 0.45 },
+  filterTextDone: { textDecorationLine: 'line-through' },
   filterText: { fontSize: 15, fontWeight: 'bold' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   champ: { width: '31.5%', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 4 },

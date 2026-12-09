@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
-import { BUFF_SEC, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
+import { DrakeRow } from '@/components/DrakeIcon';
+import { BUFF_SEC, type DrakeKind, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
 import { finishGame, useCurrentRun } from '@/state/currentRun';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
@@ -88,6 +89,11 @@ export default function MatchScreen() {
     return s;
   }, [shown]);
 
+  // Drakes taken so far per side, in order (older saved games have no kind, so they fall back to a number).
+  const drakesOf = (events: MatchEvent[], s: Side): DrakeKind[] =>
+    events.filter((e) => e.kind === 'dragon' && e.side === s && e.drake).map((e) => e.drake as DrakeKind);
+  const hasDrakeKinds = !match || match.events.every((e) => e.kind !== 'dragon' || !!e.drake);
+
   const activeBuffs = (s: Side) => {
     const out: string[] = [];
     for (const e of shown) {
@@ -157,11 +163,19 @@ export default function MatchScreen() {
           <View style={styles.objGrid}>
             {OBJECTIVE_ROWS.map(([key, label]) => (
               <View key={key} style={styles.objRow}>
-                <Text style={[styles.objVal, { color: score.blue[key] ? SIDE_COLOR.blue : colors.textMuted }]}>{score.blue[key]}</Text>
+                {key === 'dragons' && hasDrakeKinds ? (
+                  <DrakeRow kinds={drakesOf(shown, 'blue')} align="left" />
+                ) : (
+                  <Text style={[styles.objVal, { color: score.blue[key] ? SIDE_COLOR.blue : colors.textMuted }]}>{score.blue[key]}</Text>
+                )}
                 <Text style={styles.objLabel}>{label}</Text>
-                <Text style={[styles.objVal, { color: score.red[key] ? SIDE_COLOR.red : colors.textMuted, textAlign: 'right' }]}>
-                  {score.red[key]}
-                </Text>
+                {key === 'dragons' && hasDrakeKinds ? (
+                  <DrakeRow kinds={drakesOf(shown, 'red')} align="right" />
+                ) : (
+                  <Text style={[styles.objVal, { color: score.red[key] ? SIDE_COLOR.red : colors.textMuted, textAlign: 'right' }]}>
+                    {score.red[key]}
+                  </Text>
+                )}
               </View>
             ))}
           </View>
@@ -211,11 +225,15 @@ export default function MatchScreen() {
   const elders = (s: Side) => match.events.filter((e) => e.kind === 'elder' && e.side === s).length;
   const hasPlayerGold = match.lines.every((l) => l.gold !== undefined);
 
-  const statRows: { label: string; you: string; them: string }[] = [
+  const statRows: { label: string; you: ReactNode; them: ReactNode }[] = [
     { label: 'KILLS', you: `${match.totals[side].kills}`, them: `${match.totals[foeSide].kills}` },
     { label: 'GOLD', you: formatGold(goldOf(side)), them: formatGold(goldOf(foeSide)) },
     { label: 'TOWERS', you: `${match.totals[side].towers}`, them: `${match.totals[foeSide].towers}` },
-    { label: 'DRAKES', you: `${match.totals[side].dragons}`, them: `${match.totals[foeSide].dragons}` },
+    {
+      label: 'DRAKES',
+      you: hasDrakeKinds ? <DrakeRow kinds={drakesOf(match.events, side)} align="left" /> : `${match.totals[side].dragons}`,
+      them: hasDrakeKinds ? <DrakeRow kinds={drakesOf(match.events, foeSide)} align="right" /> : `${match.totals[foeSide].dragons}`,
+    },
     { label: 'BARON', you: `${match.totals[side].barons}`, them: `${match.totals[foeSide].barons}` },
     { label: 'ELDER', you: `${elders(side)}`, them: `${elders(foeSide)}` },
   ];
@@ -292,9 +310,9 @@ export default function MatchScreen() {
         </View>
         {statRows.map((r) => (
           <View key={r.label} style={styles.statRow}>
-            <Text style={styles.statVal}>{r.you}</Text>
+            {typeof r.you === 'string' ? <Text style={styles.statVal}>{r.you}</Text> : r.you}
             <Text style={styles.statLabel}>{r.label}</Text>
-            <Text style={[styles.statVal, { textAlign: 'right' }]}>{r.them}</Text>
+            {typeof r.them === 'string' ? <Text style={[styles.statVal, { textAlign: 'right' }]}>{r.them}</Text> : r.them}
           </View>
         ))}
       </View>

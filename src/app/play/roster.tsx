@@ -89,7 +89,7 @@ export default function RosterDraftScreen() {
               onPress={() => draft(r)}
               style={({ pressed }) => [styles.playerRow, !open && styles.playerRowClosed, pressed && styles.playerRowPressed]}
             >
-              <LaneIcon role={r} size={36} dimmed={!open} />
+              <LaneIcon role={r} dimmed={!open} />
               <View style={styles.playerRowText}>
                 <Text style={styles.playerRowHandle} numberOfLines={1}>{openTeam.starters[r].handle}</Text>
                 <Text style={styles.muted}>{open ? ROLE_LABELS[r] : `${ROLE_LABELS[r]} filled by ${taken?.handle}`}</Text>
@@ -119,7 +119,7 @@ export default function RosterDraftScreen() {
           const picked = picks.find((p) => p.role === r);
           return (
             <View key={r} style={styles.slot}>
-              <LaneIcon role={r} size={40} dimmed={!picked} />
+              <LaneIcon role={r} dimmed={!picked} />
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -157,7 +157,7 @@ export default function RosterDraftScreen() {
               if (!p) return null;
               return (
                 <View key={p.role} style={styles.summaryRow}>
-                  <LaneIcon role={p.role} size={24} />
+                  <LaneIcon role={p.role} />
                   <Text style={styles.summaryHandle}>{p.handle}</Text>
                   <Text style={styles.muted}>
                     {p.teamName} {p.year}
