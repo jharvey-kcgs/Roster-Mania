@@ -1,46 +1,131 @@
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
+import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
-import { REGIONS } from '@/data/regions';
+import { REGIONS, type RegionId } from '@/data/regions';
+import { MAP_ANCHORS, MAP_HEIGHT, MAP_OTHER_PATH, MAP_REGION_PATHS, MAP_WIDTH } from '@/data/worldMap';
 import { colors } from '@/theme/colors';
 
-// Placeholder. The real screen is a world map (react-native-svg) with a slow
-// zoom into the chosen region. For now it lists the regions and their rules;
-// tapping one starts the roster draft.
+// Navy / white / grey palette for the map only.
+const MAP = {
+  ocean: '#0B1F4B',
+  land: '#2E3A5C', // countries that are not playable
+  region: '#AEB6C8', // playable region
+  selected: '#FFFFFF',
+  outline: '#0B1F4B',
+} as const;
+
+// World map (bundled SVG paths, src/data/worldMap.ts). Tap a region on the map
+// or use the buttons under it, then start the draft.
 export default function MapScreen() {
   const router = useRouter();
+  const [selectedId, setSelectedId] = useState<RegionId | null>(null);
+  const selected = REGIONS.find((r) => r.id === selectedId);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.muted}>World map coming soon. Tap a region to start your draft.</Text>
-      {REGIONS.map((region) => (
-        <Pressable
-          key={region.id}
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/play/roster', params: { region: region.id } })}
-          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-        >
+      <Text style={styles.muted}>Tap a region to see its season, then start your draft.</Text>
+
+      <View style={styles.mapWrap}>
+        <Svg width="100%" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} style={{ aspectRatio: MAP_WIDTH / MAP_HEIGHT }}>
+          <Path d={MAP_OTHER_PATH} fill={MAP.land} stroke={MAP.outline} strokeWidth={0.6} />
+          {REGIONS.map((r) => (
+            <Path
+              key={r.id}
+              d={MAP_REGION_PATHS[r.id]}
+              fill={r.id === selectedId ? MAP.selected : MAP.region}
+              stroke={MAP.outline}
+              strokeWidth={0.6}
+              onPress={() => setSelectedId(r.id)}
+            />
+          ))}
+          {REGIONS.map((r) => {
+            const [x, y] = MAP_ANCHORS[r.id];
+            const on = r.id === selectedId;
+            return (
+              <G key={`${r.id}-pin`} onPress={() => setSelectedId(r.id)}>
+                <Circle cx={x} cy={y} r={on ? 30 : 26} fill={on ? MAP.ocean : MAP.selected} stroke={MAP.ocean} strokeWidth={3} />
+                <SvgText
+                  x={x}
+                  y={y + 7}
+                  fontSize={on ? 19 : 17}
+                  fontWeight="bold"
+                  textAnchor="middle"
+                  fill={on ? MAP.selected : MAP.ocean}
+                >
+                  {r.league}
+                </SvgText>
+              </G>
+            );
+          })}
+        </Svg>
+      </View>
+
+      <View style={styles.chips}>
+        {REGIONS.map((r) => (
+          <Pressable
+            key={r.id}
+            accessibilityRole="button"
+            onPress={() => setSelectedId(r.id)}
+            style={[styles.chip, r.id === selectedId && styles.chipOn]}
+          >
+            <Text style={[styles.chipText, r.id === selectedId && styles.chipTextOn]}>{r.league}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {selected ? (
+        <View style={styles.card}>
           <Text style={styles.title}>
-            {region.league} · {region.name}
+            {selected.league} · {selected.name}
           </Text>
           <Text style={styles.muted}>
-            {region.leagueSize} teams · {region.seriesPerSeason} series · top {region.playoffTeams} make
+            {selected.leagueSize} teams · {selected.seriesPerSeason} series · top {selected.playoffTeams} make
             playoffs
           </Text>
           <Text style={styles.muted}>
-            {region.worldsSlots} Worlds slots: {region.directToSwiss} to Swiss, {region.toPlayIns} to
+            {selected.worldsSlots} Worlds slots: {selected.directToSwiss} to Swiss, {selected.toPlayIns} to
             Play-Ins
           </Text>
-        </Pressable>
-      ))}
+        </View>
+      ) : null}
+
+      <AppButton
+        label={selected ? `DRAFT FROM ${selected.league}` : 'PICK A REGION'}
+        style={!selected ? styles.disabled : undefined}
+        onPress={() => {
+          if (selected) router.push({ pathname: '/play/roster', params: { region: selected.id } });
+        }}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, gap: 12 },
+  content: { padding: 16, gap: 14 },
+  mapWrap: {
+    backgroundColor: MAP.ocean,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+  chipText: { fontSize: 16, fontWeight: 'bold' },
+  chipTextOn: { color: MAP.ocean },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 12,
@@ -49,7 +134,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 4,
   },
-  pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.4 },
   title: { fontSize: 22, fontWeight: 'bold' },
   muted: { fontSize: 16, color: colors.textMuted },
 });

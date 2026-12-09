@@ -99,7 +99,7 @@ Expo-aware way (see
 [Gotcha #2](#gotcha-2-use-npx-expo-install-not-npm-install-for-new-native-packages)):
 
 ```powershell
-npx expo install react-native-svg    # when the world map is built
+npx expo install react-native-svg    # needed: the region map screen uses it
 ```
 
 ### What's installed, and why
@@ -115,7 +115,7 @@ npx expo install react-native-svg    # when the world map is built
 | `expo-status-bar`, `expo-system-ui` | Status bar and the dark `userInterfaceStyle` on Android |
 | `react-dom` | Pinned only to resolve a peer-dependency conflict — see [Gotcha #10](#gotcha-10-react-dom-is-pinned-on-purpose) |
 
-Planned: `react-native-svg` (world map, lane map, brackets).
+`react-native-svg` draws the region map (and later the lane map and brackets).
 
 There is deliberately **no HTTP client** and no network code: every team,
 player, rating and champion image is bundled at build time.
@@ -154,8 +154,9 @@ src/
     about.tsx                        About + FAQ + version/variant + the
                                       fan-project disclaimer
     play/
-      map.tsx                        PLACEHOLDER: lists the six regions and
-                                      their season rules; tap one to start
+      map.tsx                        Navy / white / grey world map: tap a
+                                      region (or its button), see its season
+                                      rules, then start the draft
       roster.tsx                     Roster draft: five draws, three team
                                       cards each, one player per role.
                                       Teams come from data/teams.ts
@@ -216,7 +217,8 @@ scripts/validate-teams.js            Checks data-src/worlds-teams.json
 scripts/fetch-logos.js               Downloads each team's logoUrl into
                                       assets/images/teams/ and regenerates
                                       src/data/teamLogos.ts (run on your PC)
-scripts/data-build/                  One-time: build-worlds-from-oe.py made the
+scripts/data-build/                  build-map.mjs regenerates src/data/worldMap.ts (Natural Earth
+                                      110m shapes; run only to change the map). One-time: build-worlds-from-oe.py made the
                                       first draft of the JSON from Oracle's
                                       Elixir CSVs; region-overrides.json
 data-src/worlds-teams.json           THE team data (hand-maintained)
