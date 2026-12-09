@@ -3,7 +3,8 @@ import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import { ROLE_LABELS, type Role } from '@/types/run';
 
 // Lane icons: 256 px transparent PNGs (gold / brown) in assets/images/lanes/,
-// cropped and centered so every role renders at the same visual size. They
+// cropped to their artwork and centered; the framed squares (Top, Mid, ADC) are
+// drawn a little smaller than the slim Jungle and Support so all five look the same size. They
 // are drawn in their original colors on the dark theme, so don't tint them.
 const ICONS: Record<Role, number> = {
   top: require('../../assets/images/lanes/top.png'),
@@ -16,13 +17,7 @@ const ICONS: Record<Role, number> = {
 /** The one size used for lane icons while drafting (team cards, team screen, your roster). */
 export const LANE_ICON_SIZE = 28;
 
-/**
- * The five images all fill their 256 px canvas, but Top, Mid and ADC are heavy framed
- * squares while Jungle and Support are slim shapes, so at the same size they look
- * bigger. Scale the heavy ones down a little so they read as the same size.
- * Tweak these numbers if one still looks off.
- */
-const VISUAL_SCALE: Record<Role, number> = { top: 0.82, jungle: 1, mid: 0.82, adc: 0.82, support: 1 };
+const VISUAL_SCALE: Record<Role, number> = { top: 1, jungle: 1, mid: 1, adc: 1, support: 1 };
 
 type Props = {
   role: Role;
