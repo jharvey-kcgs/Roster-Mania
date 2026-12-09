@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
@@ -14,13 +14,12 @@ import { ROLES, ROLE_LABELS, type Role, type RunPlayer } from '@/types/run';
 import type { TeamEntry } from '@/types/team';
 
 // Roster draft: five draws, free choice of role. Each draw shows three
-// different Worlds teams; tap any player on any card whose role is still open,
-// confirm, and three new teams appear. Fill your five in any order.
+// different Worlds teams. Tap a team to open its five starters, tap one
+// (any role you still need) to draft him, and you return to a fresh draw of
+// three teams. Fill your five in any order.
 //
 // Teams come from the bundled Worlds JSON (src/data/teams.ts), filtered to the
 // region picked on the map.
-type Choice = { teamId: string; role: Role };
-
 export default function RosterDraftScreen() {
   const router = useRouter();
   const { region } = useLocalSearchParams<{ region?: string }>();
@@ -33,36 +32,65 @@ export default function RosterDraftScreen() {
 
   const [picks, setPicks] = useState<RunPlayer[]>([]);
   const [options, setOptions] = useState<TeamEntry[]>(() => drawTeams(pool, 3));
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const [openTeam, setOpenTeam] = useState<TeamEntry | null>(null);
 
   const openRoles = ROLES.filter((r) => !picks.some((p) => p.role === r));
   const done = openRoles.length === 0;
 
-  const chosenTeam = choice ? options.find((t) => t.id === choice.teamId) : undefined;
-  const chosenPlayer = chosenTeam && choice ? chosenTeam.starters[choice.role] : undefined;
-
-  const confirm = () => {
-    if (!chosenTeam || !choice || !chosenPlayer) return;
+  const draft = (role: Role) => {
+    if (!openTeam) return;
+    const player = openTeam.starters[role];
     setPicks((prev) => [
       ...prev,
       {
-        role: choice.role,
-        playerId: chosenPlayer.playerId,
-        handle: chosenPlayer.handle,
-        teamId: chosenTeam.id,
-        teamName: chosenTeam.name,
-        year: chosenTeam.year,
+        role,
+        playerId: player.playerId,
+        handle: player.handle,
+        teamId: openTeam.id,
+        teamName: openTeam.name,
+        year: openTeam.year,
       },
     ]);
-    setChoice(null);
+    setOpenTeam(null);
     setOptions(drawTeams(pool, 3));
   };
 
   const restart = () => {
     setPicks([]);
-    setChoice(null);
+    setOpenTeam(null);
     setOptions(drawTeams(pool, 3));
   };
+
+  if (openTeam && !done) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+        <Stack.Screen options={{ title: `${openTeam.name} ${openTeam.year}` }} />
+        <Text style={styles.title}>Choose a player</Text>
+        <Text style={styles.muted}>Tap a player to add him to your roster. Draw {picks.length + 1} of {ROLES.length}.</Text>
+        <TeamCard team={openTeam} openRoles={openRoles} />
+        {ROLES.map((r) => {
+          const open = openRoles.includes(r);
+          const taken = picks.find((p) => p.role === r);
+          return (
+            <Pressable
+              key={r}
+              disabled={!open}
+              accessibilityRole="button"
+              onPress={() => draft(r)}
+              style={({ pressed }) => [styles.playerRow, !open && styles.playerRowClosed, pressed && styles.playerRowPressed]}
+            >
+              <LaneIcon role={r} size={36} dimmed={!open} />
+              <View style={styles.playerRowText}>
+                <Text style={styles.playerRowHandle} numberOfLines={1}>{openTeam.starters[r].handle}</Text>
+                <Text style={styles.muted}>{open ? ROLE_LABELS[r] : `${ROLE_LABELS[r]} filled by ${taken?.handle}`}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+        <AppButton label="BACK TO TEAMS" variant="secondary" onPress={() => setOpenTeam(null)} />
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -99,30 +127,13 @@ export default function RosterDraftScreen() {
               Draw {picks.length + 1} of {ROLES.length}
             </Text>
             <Text style={styles.muted}>
-              Tap a player on any team to pick them for an open role.
+              Tap a team to see its five players and pick one.
             </Text>
           </View>
 
           {options.map((team) => (
-            <TeamCard
-              key={team.id}
-              team={team}
-              openRoles={openRoles}
-              selectedRole={choice?.teamId === team.id ? choice.role : undefined}
-              selected={choice?.teamId === team.id}
-              onSelectPlayer={(role) => setChoice({ teamId: team.id, role })}
-            />
+            <TeamCard key={team.id} team={team} openRoles={openRoles} onPress={() => setOpenTeam(team)} />
           ))}
-
-          <AppButton
-            label={
-              chosenPlayer && choice
-                ? `DRAFT ${chosenPlayer.handle.toUpperCase()} AS ${ROLE_LABELS[choice.role].toUpperCase()}`
-                : 'PICK A PLAYER'
-            }
-            onPress={confirm}
-            style={!chosenPlayer ? styles.disabled : undefined}
-          />
         </>
       ) : (
         <>
@@ -156,7 +167,20 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 14 },
   title: { fontSize: 26, fontWeight: 'bold' },
   muted: { fontSize: 16, color: colors.textMuted },
-  disabled: { opacity: 0.4 },
+  playerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    padding: 14,
+  },
+  playerRowClosed: { opacity: 0.4, borderColor: colors.border },
+  playerRowPressed: { opacity: 0.8 },
+  playerRowText: { flex: 1 },
+  playerRowHandle: { fontSize: 24, fontWeight: 'bold' },
   slots: {
     flexDirection: 'row',
     justifyContent: 'space-between',

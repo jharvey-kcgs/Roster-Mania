@@ -13,6 +13,8 @@ type Props = {
   /** The role of the player currently chosen on this card (gold). */
   selectedRole?: Role;
   onSelectPlayer?: (role: Role) => void;
+  /** Makes the whole card tappable (used to open the team's player list). */
+  onPress?: () => void;
   selected?: boolean;
   style?: StyleProp<ViewStyle>;
 };
@@ -27,7 +29,7 @@ const CORNERS = ['tl', 'tr', 'bl', 'br'] as const;
 
 // A team-year: logo, name, year, and the five starters with their lane icons
 // (Top, Jungle, Mid on the first row; ADC, Support on the second).
-export function TeamCard({ team, openRoles, selectedRole, onSelectPlayer, selected = false, style }: Props) {
+export function TeamCard({ team, openRoles, selectedRole, onSelectPlayer, onPress, selected = false, style }: Props) {
   const label =
     `${team.name} ${team.year}. ` +
     ROLES.map((r) => `${ROLE_LABELS[r]}: ${team.starters[r].handle}`).join(', ');
@@ -63,6 +65,16 @@ export function TeamCard({ team, openRoles, selectedRole, onSelectPlayer, select
           const open = !openRoles || openRoles.includes(role);
           const chosen = role === selectedRole;
           const tappable = !!onSelectPlayer && open;
+          if (!onSelectPlayer) {
+            return (
+              <View key={role} style={styles.player}>
+                <LaneIcon role={role} size={18} dimmed={!open} />
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.playerName, !open && styles.playerNameClosed]}>
+                  {team.starters[role].handle}
+                </Text>
+              </View>
+            );
+          }
           return (
             <Pressable
               key={role}
@@ -88,7 +100,18 @@ export function TeamCard({ team, openRoles, selectedRole, onSelectPlayer, select
     </View>
   );
 
-  return card;
+  if (!onPress) return card;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [pressed && styles.pressed]}
+    >
+      {card}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -100,6 +123,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 14,
   },
+  pressed: { opacity: 0.85 },
   cardSelected: { borderColor: colors.accent },
   corner: {
     position: 'absolute',

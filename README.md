@@ -172,9 +172,9 @@ src/
                                       unfilled roster slot)
     TeamCard.tsx                     A team-year card: logo (or monogram),
                                       name, year, the five starters with lane
-                                      icons. Players are tappable
-                                      (`openRoles`, `selectedRole`,
-                                      `onSelectPlayer`); filled roles dim
+                                      icons. Optional `onPress` (whole
+                                      card) or `onSelectPlayer`; filled
+                                      roles dim (`openRoles`)
 
   data/
     regions.ts                       The six regions: league size, series per
@@ -363,7 +363,7 @@ Teams without a logo show their initials in a gold circle.
 *(Proposed.)* All rules live in `src/engine/` as pure functions so they can
 be unit-tested and simulated tens of thousands of times without a screen.
 
-- **Roster draft:** five draws, three random distinct Worlds teams per draw. Free choice of role: tap any player on any card for a role that is still open, confirm, then three new teams appear.
+- **Roster draft:** five draws, three random distinct Worlds teams per draw. Free choice of role: tap a team, a screen opens with its five starters, tap one for any open role to draft him, then three new teams appear.
 - **Season:** one Bo3 per opponent (capped at 10), standings by series
   wins, then game differential, then head-to-head.
 - **Playoffs:** single-elimination Bo5; top finishers take the region's
