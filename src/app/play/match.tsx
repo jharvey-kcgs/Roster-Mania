@@ -257,7 +257,7 @@ export default function MatchScreen() {
     return (
       <View style={styles.tableBox}>
         <Text style={[styles.boardName, { color: SIDE_COLOR[s] }]} numberOfLines={1}>
-          {names[s]} · {s.toUpperCase()} SIDE {match.winner === s ? '· WIN' : ''}
+          {names[s]} · {s.toUpperCase()} SIDE · {match.winner === s ? 'WIN' : 'LOSS'}
         </Text>
         <View style={styles.lineRow}>
           <View style={{ width: 34 }} />
