@@ -6,7 +6,7 @@ import { ALL_TEAMS, getTeamsForRegion } from '@/data/teams';
 import { newDraft, applyPick, isDraftDone, runAuto, type DraftState } from '@/engine/draft';
 import { draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
 import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
-import type { Role, RunPlayer } from '@/types/run';
+import { ROLES, type Role, type RunPlayer } from '@/types/run';
 import { advancePlayoffs, createPlayoffs, placements, PLAYOFF_BEST_OF, recordResult, type PlayoffState, type MatchDef } from '@/engine/playoffs';
 import { simSeries, standings, teamBaseStrength } from '@/engine/season';
 import type { Season, Side } from '@/types/season';
@@ -174,6 +174,11 @@ export function clearRun() {
   if (region) void AsyncStorage.removeItem(slotKey(region)).catch(() => undefined);
 }
 
+/** Champions in lane order: Top, Jungle, Mid, ADC, Support. */
+function byLane(picks: { role: Role; champion: string }[]): string[] {
+  return ROLES.map((r) => picks.find((p) => p.role === r)?.champion).filter((c): c is string => !!c);
+}
+
 /** Side for game n (1-based): random first side, then alternate; game 3 is a coin flip. */
 function sideFor(series: SeriesState, gameNumber: number): Side {
   if (gameNumber === series.bestOf) return rng() < 0.5 ? 'blue' : 'red';
@@ -260,8 +265,9 @@ export function finishGame(): 'next-game' | 'series-over' {
       ...(series.lockedGames ?? []),
       {
         game: series.history.length + 1,
-        you: game.draft.picks[game.side].map((p) => p.champion),
-        them: game.draft.picks[game.side === 'blue' ? 'red' : 'blue'].map((p) => p.champion),
+        // Lane order (Top to Support), whatever order they were picked in.
+        you: byLane(game.draft.picks[game.side]),
+        them: byLane(game.draft.picks[game.side === 'blue' ? 'red' : 'blue']),
       },
     ],
     game: undefined,

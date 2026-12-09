@@ -376,7 +376,8 @@ All data ships inside the app. The single source is
   were teammates, exactly as for you.
 - **Fearless draft** (Settings, on by default): every champion picked in a game
   of a series is locked for both sides for the rest of that series. The draft
-  screen shows them in a "Fearless Bans" box, grouped by game, with icons.
+  screen shows them in a compact gold "Fearless Bans" box above the normal bans,
+  one row per game, yours and theirs in lane order (Top to Support).
 - **`src/data/teams.ts`** turns the JSON into the `TeamEntry[]` the game uses,
   and **skips any region that isn't one of the six** (e.g. a leftover
   `UNKNOWN`) and any team without five players.
