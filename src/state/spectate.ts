@@ -14,7 +14,7 @@ export type Spectate = {
   match: MatchResult;
   /** The champion draft this game was played from (for the draft replay). */
   draft: DraftState;
-  /** True when reached from the Follow Worlds feed (the recap then continues the feed). */
+  /** True when watching the next Worlds match from the hub (the recap then returns to the hub). */
   follow: boolean;
   /** The side of the first-listed team (A) in this game. */
   aSide: Side;

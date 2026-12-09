@@ -7,7 +7,7 @@ import { newDraft, applyPick, isDraftDone, runAuto, type DraftState } from '@/en
 import { baseStrength, draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
 import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
 import { ROLES, STAGE_LABELS, type Role, type RunPlayer } from '@/types/run';
-import { advanceWorlds, allMatchesInOrder, createWorlds, matchKey, totalGames, recordUserWorldsMatch, simRestOfWorlds, type WorldsState } from '@/engine/worlds';
+import { advanceWorlds, createWorlds, ensureLive, liveRow, recordUserWorldsMatch, setLivePlayed, skipStage, type WorldsMatchRow, type WorldsState } from '@/engine/worlds';
 import { advancePlayoffs, createPlayoffs, placements, PLAYOFF_BEST_OF, recordResult, type PlayoffState, type MatchDef } from '@/engine/playoffs';
 import { simSeries, standings, teamBaseStrength } from '@/engine/season';
 import type { Season, SeasonTeam, Side } from '@/types/season';
@@ -109,6 +109,8 @@ function parseSaved(raw: string | null): CurrentRun | null {
     const parsed = JSON.parse(raw) as { v?: number; run?: CurrentRun };
     const run = parsed.run;
     if (parsed.v !== STORAGE_VERSION || !run || !run.season || !Array.isArray(run.season.teams) || !run.roster) return null;
+    // Worlds saved before it stepped match by match: work out the next match.
+    if (run.worlds && run.worlds.stage !== 'done' && !run.worlds.next) run.worlds = advanceWorlds(run.worlds, Math.random);
     return run;
   } catch {
     return null;
@@ -289,7 +291,7 @@ function simRemaining(run: CurrentRun, series: SeriesState): SeriesState {
 /** Writes a decided series back to the season, bracket or Worlds. */
 function concludeSeries(run: CurrentRun, done: SeriesState) {
   if (done.context === 'worlds' && run.worlds) {
-    const userIsA = run.worlds.userMatch?.teams[0] === 0;
+    const userIsA = run.worlds.next?.teams[0] === 0;
     const games = done.history.map((h) => ((h === 'user') === userIsA ? 'a' : 'b') as 'a' | 'b');
     const worlds = recordUserWorldsMatch(run.worlds, done.userWins, done.oppWins, games, rng);
     set({ ...run, worlds, series: undefined });
@@ -433,8 +435,8 @@ export function startWorlds() {
 
 /** Begin the player's next Worlds series (interactive, with a champion draft per game). */
 export function startWorldsSeries(fearless = true) {
-  if (!state?.worlds?.userMatch || state.series) return;
-  const m = state.worlds.userMatch;
+  if (!state?.worlds?.next?.user || state.series) return;
+  const m = state.worlds.next;
   const series: SeriesState = {
     opponent: m.teams[0] === 0 ? m.teams[1] : m.teams[0],
     userWins: 0,
@@ -452,9 +454,9 @@ export function startWorldsSeries(fearless = true) {
 
 /** Resolve the player's next Worlds series on rating alone. */
 export function simWorldsSeries() {
-  if (!state?.worlds?.userMatch || state.series) return;
+  if (!state?.worlds?.next?.user || state.series) return;
   const run = state;
-  const m = (run.worlds as WorldsState).userMatch as NonNullable<WorldsState['userMatch']>;
+  const m = (run.worlds as WorldsState).next as NonNullable<WorldsState['next']>;
   const series: SeriesState = {
     opponent: m.teams[0] === 0 ? m.teams[1] : m.teams[0],
     userWins: 0,
@@ -469,32 +471,35 @@ export function simWorldsSeries() {
   concludeSeries(run, simRemaining(run, series));
 }
 
-/** Sim everything left in Worlds (used once the player is out, or on request). */
-export function simRestOfWorldsNow() {
+/**
+ * Gets the next other-teams match ready to watch: decides its series (once) and
+ * returns the row and the index of the next game to show.
+ */
+export function prepareWorldsWatch(): { worlds: WorldsState; row: WorldsMatchRow; gameIndex: number } | undefined {
+  if (!state?.worlds?.next || state.worlds.next.user || state.series) return undefined;
+  const worlds = ensureLive(state.worlds, rng);
+  if (worlds !== state.worlds) set({ ...state, worlds });
+  const row = liveRow(worlds);
+  return row && worlds.live ? { worlds, row, gameIndex: worlds.live.played } : undefined;
+}
+
+/** Skips the next game of the current other-teams series (the series is recorded after its last game). */
+export function worldsSkipGame() {
+  if (!state?.worlds?.next || state.worlds.next.user) return;
+  const w = ensureLive(state.worlds, rng);
+  set({ ...state, worlds: setLivePlayed(w, (w.live?.played ?? 0) + 1, rng) });
+}
+
+/** A watched game (1-based number) is over. */
+export function worldsGameWatched(gameNumber: number) {
+  if (!state?.worlds?.live) return;
+  set({ ...state, worlds: setLivePlayed(state.worlds, gameNumber, rng) });
+}
+
+/** Plays out the rest of the current stage, up to your own series or the end of the stage. */
+export function worldsSkipStage() {
   if (!state?.worlds || state.series) return;
-  set({ ...state, worlds: simRestOfWorlds(state.worlds, rng) });
-}
-
-/** Records how many games of another team's series the player has watched or skipped. */
-export function setWorldsViewed(key: string, games: number) {
-  if (!state?.worlds) return;
-  const viewed = { ...(state.worlds.viewed ?? {}) };
-  viewed[key] = Math.max(viewed[key] ?? 0, games);
-  set({ ...state, worlds: { ...state.worlds, viewed } });
-}
-
-/** Marks every match played so far as seen. */
-export function skipAllWorlds() {
-  if (!state?.worlds) return;
-  const viewed = { ...(state.worlds.viewed ?? {}) };
-  for (const row of allMatchesInOrder(state.worlds)) viewed[matchKey(row)] = totalGames(row);
-  set({ ...state, worlds: { ...state.worlds, viewed } });
-}
-
-/** Moves Worlds along without the player (after being knocked out). */
-export function continueWorlds() {
-  if (!state?.worlds) return;
-  set({ ...state, worlds: advanceWorlds(state.worlds, rng) });
+  set({ ...state, worlds: skipStage(state.worlds, rng) });
 }
 
 /** Final playoff placement (1-based) of the player, once the bracket is done. */
@@ -529,7 +534,7 @@ export function runRecap(run: CurrentRun): string[] {
     lines.push(
       w.finish
         ? `Worlds over: ${STAGE_LABELS[w.finish]}.`
-        : `At Worlds: ${w.stage === 'play-ins' ? 'Play-Ins' : w.stage === 'swiss' ? 'Swiss Stage' : 'Knockout'}${w.userMatch ? `, next is ${w.userMatch.label.toLowerCase()}` : ''}.`,
+        : `At Worlds: ${w.stage === 'play-ins' ? 'Play-Ins' : w.stage === 'swiss' ? 'Swiss Stage' : 'Knockout'}${w.next ? `, next is ${w.next.label.toLowerCase()}` : ''}.`,
     );
   } else if (placement !== undefined && region) {
     lines.push(`Playoffs done: ${ord(placement)}. Qualified for Worlds (${placement <= region.directToSwiss ? 'Swiss Stage' : 'Play-Ins'}).`);

@@ -52,7 +52,7 @@ it collects or transmits about you.
 - A mandatory champion draft before every game (pro order, 10 bans and
   10 picks) — bans are automatic, your picks are yours
 - A skippable match viewer and a recap screen, with objective spawns on the real timers, drake counts shown as element icons, objectives that change the game (Grubs, Herald, drakes, Baron and Elder give real buffs that snowball a lead and give a team behind a comeback chance), a live scoreboard (kills, gold lead, towers, inhibitors, Void Grubs, drakes, Herald, Baron, Elder per side); the recap shows a stat strip (time, kills, gold, towers, drakes, Baron, Elder), Player of the Game, and per-player K/D/A, CS and gold that add up to the team total with a gold-sources breakdown
-- Worlds: 19 teams (3 each from LCS, LEC and LCP, 4 each from LCK and LPL, 2 from CBLOL), random squads for every team but yours. Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss (16 teams, Bo1, Bo3 at a win or a loss from the end, 3 wins advance, 3 losses out), Knockout (8 teams, Bo5 double elimination). Follow Worlds steps through every other match in order (rosters, then watch the draft and game, skip a game, or skip the series); WATCH on the hub replays a finished match
+- Worlds: 19 teams (3 each from LCS, LEC and LCP, 4 each from LCK and LPL, 2 from CBLOL), random squads for every team but yours. Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss (16 teams, Bo1, Bo3 at a win or a loss from the end, 3 wins advance, 3 losses out), Knockout (8 teams, Bo5 double elimination). Worlds is played match by match from the very first Play-In game (the Worlds hub always shows the next match, yours or not): see both rosters, watch the bans, picks and game, skip a game, or skip the rest of the current stage; Standings lists results and can replay a finished match
 - Every series is optional: play game 1, then SIM REST OF SERIES, or sim the whole series from the draft screen or the hub
 - Relative player ratings computed from stats, so every era is on a fair
   footing (see [Ratings](#9-ratings))
@@ -170,7 +170,7 @@ src/
                                       you tap a champion then its player
       match.tsx                      Match viewer (pause, 1x/2x/4x, skip), stays on
                                       the feed at game end; recap has the full timeline
-      worlds.tsx                     (Worlds hub)
+      worlds.tsx, specdraft.tsx, standings.tsx   (Worlds hub, draft replay, results)
       summary.tsx                    (planned)
 
   components/
@@ -434,7 +434,7 @@ be unit-tested and simulated tens of thousands of times without a screen.
   to Play-Ins; LCK and LPL send 4 to Swiss; CBLOL sends 1 to Swiss and 1 to
   Play-Ins. Other teams are random squads; their series are decided on ratings
   up front, and WATCH rebuilds a game (drafts and all) that agrees with the
-  recorded result. `WorldsState.viewed` counts the games of each series you have watched or skipped, and the hub only shows matches you have caught up on. Code: `engine/worlds.ts`, `swiss.ts`, `spectate.ts`; screens `play/follow.tsx` and `play/specdraft.tsx`.
+  recorded result. Nothing is played ahead: `WorldsState.next` is the next match and `live` holds an other-teams series being watched or skipped game by game (decided when first touched). Skip Stage plays the other teams' matches of the current stage and stops at your own series or the stage's end. Code: `engine/worlds.ts`, `swiss.ts`, `spectate.ts`; screens `play/worlds.tsx`, `play/specdraft.tsx` and `play/standings.tsx`.
 - **Series options:** `finishGame(simRest)` and `simRestOfSeries()` sim the
   rest of any series on rating alone.
 

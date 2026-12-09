@@ -7,8 +7,7 @@ import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
 import { DrakeRow } from '@/components/DrakeIcon';
 import { BUFF_SEC, type DrakeKind, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
-import { finishGame, getCurrentRun, hubFor, oppTeam, setWorldsViewed, useCurrentRun } from '@/state/currentRun';
-import { matchKey } from '@/engine/worlds';
+import { finishGame, getCurrentRun, hubFor, oppTeam, useCurrentRun, worldsGameWatched } from '@/state/currentRun';
 import { clearSpectate, startSpectate, useSpectate } from '@/state/spectate';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
@@ -156,9 +155,9 @@ export default function MatchScreen() {
   };
   const continueFollow = () => {
     if (!spec) return;
-    setWorldsViewed(matchKey(spec.row), spec.gameNumber);
+    worldsGameWatched(spec.gameNumber);
     clearSpectate();
-    router.dismissTo('/play/follow');
+    router.dismissTo('/play/worlds');
   };
   const next = (simRest = false) => {
     const result = finishGame(simRest);

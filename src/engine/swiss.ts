@@ -164,3 +164,8 @@ export function swissSeeds(s: SwissState): number[] {
     .sort((x, y) => s.losses[x.t] - s.losses[y.t] || x.i - y.i)
     .map((x) => x.t);
 }
+
+/** Starts the next round (call when every match of the current one has a result). */
+export function startNextRound(s: SwissState, rng: Rng): SwissState {
+  return { ...s, rounds: [...s.rounds, pairRound(s, rng)] };
+}
