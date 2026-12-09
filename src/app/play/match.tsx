@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
-import { formatClock, formatGold, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
+import { formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
 import { finishGame, useCurrentRun } from '@/state/currentRun';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
@@ -162,15 +162,40 @@ export default function MatchScreen() {
     );
   }
 
-  const table = (s: Side) => (
-    <View style={styles.tableBox}>
-      <Text style={[styles.boardName, { color: SIDE_COLOR[s] }]} numberOfLines={1}>
-        {names[s]} {match.winner === s ? '· WIN' : ''}
-      </Text>
-      {ROLES.map((r) => {
-        const l = match.lines.find((x) => x.side === s && x.role === r) as PlayerLine;
-        return (
-          <View key={r} style={styles.lineRow}>
+  const lineOf = (s: Side, r: (typeof ROLES)[number]) => match.lines.find((x) => x.side === s && x.role === r) as PlayerLine;
+  const foeSide: Side = side === 'blue' ? 'red' : 'blue';
+  const order: Side[] = [side, foeSide]; // YOU first, then the other squad
+  const goldOf = (s: Side) => teamGold(match, s, match.durationSec);
+  const elders = (s: Side) => match.events.filter((e) => e.kind === 'elder' && e.side === s).length;
+  const hasPlayerGold = match.lines.every((l) => l.gold !== undefined);
+
+  const statRows: { label: string; you: string; them: string }[] = [
+    { label: 'KILLS', you: `${match.totals[side].kills}`, them: `${match.totals[foeSide].kills}` },
+    { label: 'GOLD', you: formatGold(goldOf(side)), them: formatGold(goldOf(foeSide)) },
+    { label: 'TOWERS', you: `${match.totals[side].towers}`, them: `${match.totals[foeSide].towers}` },
+    { label: 'DRAKES', you: `${match.totals[side].dragons}`, them: `${match.totals[foeSide].dragons}` },
+    { label: 'BARON', you: `${match.totals[side].barons}`, them: `${match.totals[foeSide].barons}` },
+    { label: 'ELDER', you: `${elders(side)}`, them: `${elders(foeSide)}` },
+  ];
+
+  const table = (s: Side) => {
+    const lines = ROLES.map((r) => lineOf(s, r));
+    const sum = (f: (l: PlayerLine) => number) => lines.reduce((a, l) => a + f(l), 0);
+    const g = goldBreakdown(match, s);
+    return (
+      <View style={styles.tableBox}>
+        <Text style={[styles.boardName, { color: SIDE_COLOR[s] }]} numberOfLines={1}>
+          {names[s]} · {s.toUpperCase()} SIDE {match.winner === s ? '· WIN' : ''}
+        </Text>
+        <View style={styles.lineRow}>
+          <View style={{ width: 34 }} />
+          <View style={{ flex: 1 }} />
+          <Text style={[styles.colHead, styles.colKda]}>K/D/A</Text>
+          {hasPlayerGold ? <Text style={[styles.colHead, styles.colCs]}>CS</Text> : null}
+          {hasPlayerGold ? <Text style={[styles.colHead, styles.colGold]}>GOLD</Text> : null}
+        </View>
+        {lines.map((l) => (
+          <View key={l.role} style={styles.lineRow}>
             <ChampionIcon champion={l.champion} size={34} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={styles.lineName}>
@@ -180,14 +205,28 @@ export default function MatchScreen() {
                 {l.champion}
               </Text>
             </View>
-            <Text style={styles.kda}>
+            <Text style={[styles.kda, styles.colKda]}>
               {l.kills}/{l.deaths}/{l.assists}
             </Text>
+            {hasPlayerGold ? <Text style={[styles.kda, styles.colCs]}>{l.cs}</Text> : null}
+            {hasPlayerGold ? <Text style={[styles.kda, styles.colGold]}>{formatGold(l.gold as number)}</Text> : null}
           </View>
-        );
-      })}
-    </View>
-  );
+        ))}
+        <View style={[styles.lineRow, styles.totalRow]}>
+          <Text style={[styles.lineName, { flex: 1 }]}>TEAM</Text>
+          <Text style={[styles.kda, styles.colKda]}>
+            {sum((l) => l.kills)}/{sum((l) => l.deaths)}/{sum((l) => l.assists)}
+          </Text>
+          {hasPlayerGold ? <Text style={[styles.kda, styles.colCs]}>{sum((l) => l.cs ?? 0)}</Text> : null}
+          <Text style={[styles.kda, styles.colGold, { color: colors.accent }]}>{formatGold(g.total)}</Text>
+        </View>
+        <Text style={styles.muted}>
+          Gold: start and passive {formatGold(g.start)} · farm {formatGold(g.farm)} · kills {formatGold(g.kills)} · towers and
+          inhibitors {formatGold(g.structures)} · objectives {formatGold(g.objectives)}
+        </Text>
+      </View>
+    );
+  };
 
   const mvp = match.lines
     .filter((l) => l.side === match.winner)
@@ -197,17 +236,46 @@ export default function MatchScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={[styles.result, { color: userWon ? colors.accent : colors.danger }]}>{userWon ? 'VICTORY' : 'DEFEAT'}</Text>
       <Text style={styles.muted}>
-        {formatClock(match.durationSec)} · Kills {match.totals.blue.kills}-{match.totals.red.kills} · Towers{' '}
-        {match.totals.blue.towers}-{match.totals.red.towers} · Gold{' '}
-        {formatGold(teamGold(match, 'blue', match.durationSec))}-{formatGold(teamGold(match, 'red', match.durationSec))}
-      </Text>
-      <Text style={styles.muted}>
         Your draft gave you a {Math.round((game.winChance ?? 0.5) * 100)}% chance to win this game.
-        {mvp ? ` Player of the game: ${mvp.handle} (${mvp.champion}).` : ''}
       </Text>
 
-      {table(side)}
-      {table(side === 'blue' ? 'red' : 'blue')}
+      <View style={styles.statBox}>
+        <Text style={styles.statTime}>GAME TIME {formatClock(match.durationSec)}</Text>
+        <View style={styles.statRow}>
+          <Text style={[styles.statWho, { color: SIDE_COLOR[side] }]}>YOU</Text>
+          <View style={{ flex: 1 }} />
+          <Text style={[styles.statWho, { color: SIDE_COLOR[foeSide], textAlign: 'right' }]} numberOfLines={1}>
+            {opp.name.toUpperCase()}
+          </Text>
+        </View>
+        {statRows.map((r) => (
+          <View key={r.label} style={styles.statRow}>
+            <Text style={styles.statVal}>{r.you}</Text>
+            <Text style={styles.statLabel}>{r.label}</Text>
+            <Text style={[styles.statVal, { textAlign: 'right' }]}>{r.them}</Text>
+          </View>
+        ))}
+      </View>
+
+      {mvp ? (
+        <View style={styles.mvpBox}>
+          <ChampionIcon champion={mvp.champion} size={46} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.mvpTitle}>PLAYER OF THE GAME</Text>
+            <Text style={styles.lineName} numberOfLines={1}>
+              {mvp.handle} · {mvp.champion}
+            </Text>
+            <Text style={styles.muted}>
+              {mvp.kills}/{mvp.deaths}/{mvp.assists}
+              {mvp.cs !== undefined ? ` · ${mvp.cs} CS · ${formatGold(mvp.gold ?? 0)} gold` : ''}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      {order.map((s) => (
+        <View key={s}>{table(s)}</View>
+      ))}
 
       <Text style={styles.sectionTitle}>GAME TIMELINE</Text>
       <View style={styles.feed}>
@@ -258,7 +326,20 @@ const styles = StyleSheet.create({
   tableBox: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 8 },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lineName: { fontSize: 17, fontWeight: 'bold' },
-  kda: { fontSize: 17, fontWeight: 'bold' },
+  kda: { fontSize: 16, fontWeight: 'bold' },
+  colHead: { fontSize: 11, fontWeight: 'bold', letterSpacing: 1, color: colors.textMuted },
+  colKda: { width: 64, textAlign: 'right' },
+  colCs: { width: 38, textAlign: 'right' },
+  colGold: { width: 56, textAlign: 'right' },
+  totalRow: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
+  statBox: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 10, gap: 4 },
+  statTime: { fontSize: 13, fontWeight: 'bold', letterSpacing: 1.5, color: colors.textMuted, textAlign: 'center' },
+  statRow: { flexDirection: 'row', alignItems: 'center' },
+  statWho: { fontSize: 14, fontWeight: 'bold', letterSpacing: 1, flex: 1 },
+  statVal: { flex: 1, fontSize: 18, fontWeight: 'bold' },
+  statLabel: { flex: 1, fontSize: 12, letterSpacing: 1.5, color: colors.textMuted, textAlign: 'center' },
+  mvpBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.accent, padding: 10 },
+  mvpTitle: { fontSize: 12, fontWeight: 'bold', letterSpacing: 1.5, color: colors.accent },
   sectionTitle: { fontSize: 13, fontWeight: 'bold', letterSpacing: 1.5, color: colors.accent },
   series: { fontSize: 20, fontWeight: 'bold', textAlign: 'center' },
 });

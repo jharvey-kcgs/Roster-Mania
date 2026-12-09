@@ -61,6 +61,10 @@ export type PlayerLine = {
   kills: number;
   deaths: number;
   assists: number;
+  /** Minions killed (including jungle camps). Optional so older saved games still load. */
+  cs?: number;
+  /** Gold earned; the five players of a side add up to teamGold at the end of the game. */
+  gold?: number;
 };
 
 export type MatchResult = {
@@ -103,6 +107,12 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
   const lineOf = (side: Side, role: Role) => lines.find((l) => l.side === side && l.role === role) as PlayerLine;
   const ratingOf = (side: Side, role: Role) => (lineup[side].players.find((x) => x.role === role) as SeasonPlayer).rating;
 
+  const pg: Record<string, number> = {}; // event gold per player
+  const give = (side: Side, role: Role, amt: number) => {
+    pg[`${side}-${role}`] = (pg[`${side}-${role}`] ?? 0) + amt;
+  };
+  const giveAll = (side: Side, amt: number) => ROLES.forEach((r) => give(side, r, amt));
+
   const events: MatchEvent[] = [];
   const totals = {
     blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
@@ -130,6 +140,10 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
     totals[killerSide].kills++;
     const helpers = ROLES.filter((r) => r !== killer && rng() < 0.55 * ASSIST_WEIGHT[r]);
     helpers.forEach((r) => lineOf(killerSide, r).assists++);
+    // 300 to the killer (+100 first blood) and a 150 assist pool split among helpers.
+    give(killerSide, killer, i === 0 ? 400 : 300);
+    if (helpers.length) helpers.forEach((r) => give(killerSide, r, 150 / helpers.length));
+    else give(killerSide, killer, 150);
     events.push({
       t,
       kind: i === 0 ? 'firstblood' : 'kill',
@@ -230,7 +244,44 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
   const farmMult = { blue: 1, red: 1 } as Record<Side, number>;
   farmMult[winner] = 1.03 + 0.06 * stomp;
   farmMult[loser] = 0.97 - 0.03 * stomp;
-  return { winner, durationSec, events, lines, totals, farmMult };
+
+  // Objective, tower and inhibitor gold per player (kill gold was added above).
+  for (const e of events) {
+    if (!e.side) continue;
+    const s = e.side;
+    if (e.kind === 'tower') giveAll(s, 120);
+    else if (e.kind === 'inhibitor') giveAll(s, 10);
+    else if (e.kind === 'dragon') give(s, 'jungle', 25);
+    else if (e.kind === 'grubs') give(s, 'jungle', 90);
+    else if (e.kind === 'herald') {
+      giveAll(s, 20);
+      give(s, 'jungle', 100);
+    } else if (e.kind === 'baron') {
+      giveAll(s, 300);
+      give(s, 'jungle', 25);
+    } else if (e.kind === 'elder') {
+      giveAll(s, 250);
+      give(s, 'jungle', 100);
+    }
+  }
+
+  const result: MatchResult = { winner, durationSec, events, lines, totals, farmMult };
+  const passive = durationSec > 110 ? ((durationSec - 110) / 10) * 20.4 : 0;
+  for (const side of ['blue', 'red'] as Side[]) {
+    const weights = ROLES.map((r) => FARM_WEIGHT[r] * (0.85 + (0.3 * (ratingOf(side, r) - 60)) / 40));
+    const wSum = weights.reduce((a, b) => a + b, 0);
+    const teamFarm = durationSec > 65 ? ((durationSec - 65) / 60) * FARM_PER_MIN * farmMult[side] : 0;
+    ROLES.forEach((r, i) => {
+      const l = lineOf(side, r);
+      const farmGold = (teamFarm * weights[i]) / wSum;
+      l.cs = Math.round(farmGold / GOLD_PER_CS[r]);
+      l.gold = Math.round(500 + passive + farmGold + (pg[`${side}-${r}`] ?? 0));
+    });
+    // Rounding: make the five players add up to the team total exactly.
+    const sum = ROLES.reduce((a, r) => a + (lineOf(side, r).gold as number), 0);
+    (lineOf(side, 'adc').gold as number) += teamGold(result, side, durationSec) - sum;
+  }
+  return result;
 }
 
 // ---- Team gold ------------------------------------------------------------
@@ -250,10 +301,14 @@ const EVENT_GOLD: Partial<Record<MatchEventKind, number>> = {
   elder: 1350,
 };
 
+const FARM_PER_MIN = 880;
+const FARM_WEIGHT: Record<Role, number> = { top: 176, jungle: 149, mid: 195, adc: 210, support: 29 };
+const GOLD_PER_CS: Record<Role, number> = { top: 21, jungle: 21.25, mid: 21, adc: 21, support: 28 };
+
 export function teamGold(match: MatchResult, side: Side, t: number): number {
   const sec = Math.min(t, match.durationSec);
   const passive = sec > 110 ? ((sec - 110) / 10) * 20.4 * 5 : 0;
-  const farm = sec > 65 ? ((sec - 65) / 60) * 880 * (match.farmMult?.[side] ?? 1) : 0;
+  const farm = sec > 65 ? ((sec - 65) / 60) * FARM_PER_MIN * (match.farmMult?.[side] ?? 1) : 0;
   let gold = 2500 + passive + farm;
   for (const e of match.events) {
     if (e.t <= sec && e.side === side) gold += EVENT_GOLD[e.kind] ?? 0;
@@ -265,3 +320,21 @@ export function teamGold(match: MatchResult, side: Side, t: number): number {
 export const formatGold = (g: number) => `${(g / 1000).toFixed(1)}k`;
 
 export { clock as formatClock };
+
+/** Where a team's gold came from. The parts add up to teamGold at the end of the game. */
+export function goldBreakdown(match: MatchResult, side: Side) {
+  let kills = 0;
+  let structures = 0;
+  let objectives = 0;
+  for (const e of match.events) {
+    if (e.side !== side) continue;
+    const g = EVENT_GOLD[e.kind] ?? 0;
+    if (e.kind === 'kill' || e.kind === 'firstblood') kills += g;
+    else if (e.kind === 'tower' || e.kind === 'inhibitor') structures += g;
+    else objectives += g;
+  }
+  const total = teamGold(match, side, match.durationSec);
+  const passive = match.durationSec > 110 ? ((match.durationSec - 110) / 10) * 20.4 * 5 : 0;
+  const start = Math.round(2500 + passive);
+  return { start, farm: total - start - kills - structures - objectives, kills, structures, objectives, total };
+}
