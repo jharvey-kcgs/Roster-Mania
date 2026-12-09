@@ -14,6 +14,17 @@ import { ROLES } from '@/types/run';
 import type { Side } from '@/types/season';
 
 const NEUTRAL_DOT = '#8A93A6';
+
+const OBJECTIVE_ROWS: [keyof ReturnType<typeof zeroCounts>, string][] = [
+  ['towers', 'TOWERS'],
+  ['inhibs', 'INHIBITORS'],
+  ['grubs', 'VOID GRUBS'],
+  ['dragons', 'DRAKES'],
+  ['heralds', 'HERALD'],
+  ['barons', 'BARON'],
+  ['elders', 'ELDER'],
+];
+const zeroCounts = () => ({ kills: 0, towers: 0, inhibs: 0, dragons: 0, grubs: 0, heralds: 0, barons: 0, elders: 0 });
 const foe = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 
 const TICK_MS = 400; // real time per tick at 1x
@@ -60,16 +71,19 @@ export default function MatchScreen() {
   const finished = !!match && t >= match.durationSec;
   const shown: MatchEvent[] = useMemo(() => (match ? match.events.filter((e) => e.t <= t) : []), [match, t]);
   const score = useMemo(() => {
-    const s = {
-      blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
-      red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
-    };
+    const zero = () => ({ kills: 0, towers: 0, inhibs: 0, dragons: 0, grubs: 0, heralds: 0, barons: 0, elders: 0 });
+    const s = { blue: zero(), red: zero() };
     for (const e of shown) {
       if (!e.side) continue;
-      if (e.kind === 'kill' || e.kind === 'firstblood') s[e.side].kills++;
-      else if (e.kind === 'tower') s[e.side].towers++;
-      else if (e.kind === 'dragon') s[e.side].dragons++;
-      else if (e.kind === 'baron') s[e.side].barons++;
+      const c = s[e.side];
+      if (e.kind === 'kill' || e.kind === 'firstblood') c.kills++;
+      else if (e.kind === 'tower') c.towers++;
+      else if (e.kind === 'inhibitor') c.inhibs++;
+      else if (e.kind === 'dragon') c.dragons++;
+      else if (e.kind === 'grubs') c.grubs++;
+      else if (e.kind === 'herald') c.heralds++;
+      else if (e.kind === 'baron') c.barons++;
+      else if (e.kind === 'elder') c.elders++;
     }
     return s;
   }, [shown]);
@@ -107,20 +121,30 @@ export default function MatchScreen() {
         <View style={styles.board}>
           <Text style={styles.clock}>{formatClock(Math.min(t, match.durationSec))}</Text>
           <View style={styles.boardRow}>
-            {(['blue', 'red'] as Side[]).map((s) => (
-              <View key={s} style={styles.boardSide}>
-                <Text style={[styles.boardName, { color: SIDE_COLOR[s] }]} numberOfLines={1} adjustsFontSizeToFit>
-                  {names[s]}
-                </Text>
-                <Text style={styles.boardKills}>{score[s].kills}</Text>
-                <Text style={styles.muted}>
-                  Towers {score[s].towers} · Drakes {score[s].dragons} · Baron {score[s].barons}
-                </Text>
-                <Text style={styles.gold}>
-                  {formatGold(teamGold(match, s, t))}
-                  {teamGold(match, s, t) > teamGold(match, foe(s), t)
-                    ? `  +${formatGold(teamGold(match, s, t) - teamGold(match, foe(s), t))}`
-                    : ''}
+            {(['blue', 'red'] as Side[]).map((s) => {
+              const mine = teamGold(match, s, t);
+              const lead = mine - teamGold(match, foe(s), t);
+              return (
+                <View key={s} style={styles.boardSide}>
+                  <Text style={[styles.boardName, { color: SIDE_COLOR[s] }]} numberOfLines={1} adjustsFontSizeToFit>
+                    {names[s]}
+                  </Text>
+                  <Text style={[styles.boardKills, { color: SIDE_COLOR[s] }]}>{score[s].kills}</Text>
+                  <Text style={styles.gold}>
+                    {formatGold(mine)}
+                    {lead > 0 ? `  +${formatGold(lead)}` : ''}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+          <View style={styles.objGrid}>
+            {OBJECTIVE_ROWS.map(([key, label]) => (
+              <View key={key} style={styles.objRow}>
+                <Text style={[styles.objVal, { color: score.blue[key] ? SIDE_COLOR.blue : colors.textMuted }]}>{score.blue[key]}</Text>
+                <Text style={styles.objLabel}>{label}</Text>
+                <Text style={[styles.objVal, { color: score.red[key] ? SIDE_COLOR.red : colors.textMuted, textAlign: 'right' }]}>
+                  {score.red[key]}
                 </Text>
               </View>
             ))}
@@ -139,9 +163,11 @@ export default function MatchScreen() {
             </Pressable>
           ) : null}
           <View style={{ flex: 1 }} />
-          <Pressable onPress={() => setPhase('recap')} style={styles.skip}>
-            <Text style={styles.skipText}>{finished ? 'VIEW RECAP' : 'SKIP TO RECAP'}</Text>
-          </Pressable>
+          {!finished ? (
+            <Pressable onPress={() => setPhase('recap')} style={styles.skip}>
+              <Text style={styles.skipText}>SKIP TO RECAP</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {finished ? (
@@ -245,7 +271,7 @@ export default function MatchScreen() {
           <Text style={[styles.statWho, { color: SIDE_COLOR[side] }]}>YOU</Text>
           <View style={{ flex: 1 }} />
           <Text style={[styles.statWho, { color: SIDE_COLOR[foeSide], textAlign: 'right' }]} numberOfLines={1}>
-            {opp.name.toUpperCase()}
+            OPPONENT
           </Text>
         </View>
         {statRows.map((r) => (
@@ -311,6 +337,10 @@ const styles = StyleSheet.create({
   boardName: { fontSize: 16, fontWeight: 'bold', letterSpacing: 1 },
   gold: { fontSize: 18, fontWeight: 'bold', color: colors.accent },
   boardKills: { fontSize: 44, fontWeight: 'bold' },
+  objGrid: { alignSelf: 'stretch', gap: 2, marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
+  objRow: { flexDirection: 'row', alignItems: 'center' },
+  objVal: { flex: 1, fontSize: 17, fontWeight: 'bold' },
+  objLabel: { flex: 1, fontSize: 12, letterSpacing: 1.5, color: colors.textMuted, textAlign: 'center' },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   speed: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   speedOn: { backgroundColor: colors.accent, borderColor: colors.accent },
