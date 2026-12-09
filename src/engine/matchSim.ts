@@ -36,6 +36,7 @@ export type MatchEventKind =
   | 'firstblood'
   | 'kill'
   | 'spawn'
+  | 'buff'
   | 'dragon'
   | 'elder'
   | 'grubs'
@@ -87,17 +88,40 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2,
 const sideName = (s: Side) => (s === 'blue' ? 'Blue' : 'Red');
 const foeOf = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 
-/**
- * Builds a timeline that agrees with an already decided result. The winner
- * gets most of the kills, towers and objectives, with enough noise that a
- * comeback or a close game can happen.
- * `winnerEdge` is the winner's win probability (higher = more one-sided).
- */
-export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, rng: Rng): MatchResult {
-  const loser = foeOf(winner);
-  const stomp = Math.max(0, Math.min(1, (winnerEdge - 0.5) * 2)); // 0 even, 1 very one-sided
-  const durationSec = Math.round(1560 + rng() * 840 - stomp * 240);
+/** How long the timed buffs last, in game seconds. */
+export const BUFF_SEC = { baron: 180, elder: 150, herald: 240 } as const;
 
+/**
+ * How much of the draft strength gap carries into the game. Objectives and gold snowball
+ * a lead, so the raw gap is damped to keep the overall win rate near the draft's
+ * win chance (tuned with scripts/simulate-game.ts).
+ */
+const GAP_DAMPING = 0.25;
+
+const DRAKE_TYPES = [
+  { name: 'Infernal', perk: '+3% AD and AP', soul: 'damage explosions' },
+  { name: 'Mountain', perk: '+5% armor and MR', soul: 'a recharging shield' },
+  { name: 'Ocean', perk: 'heals 2% missing health every 5s', soul: 'heal on damage' },
+  { name: 'Cloud', perk: '+5% out-of-combat speed', soul: 'speed bursts on ultimates' },
+  { name: 'Hextech', perk: '+5 ability haste and +5% attack speed', soul: 'chain lightning' },
+  { name: 'Chemtech', perk: '+6% tenacity and heal/shield power', soul: '+13% damage and resists when low' },
+] as const;
+
+const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+const logistic = (x: number) => 1 / (1 + Math.exp(-x));
+const ELDER_TIMER = 2100;
+const TOWERS_TO_WIN = 9;
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/**
+ * Plays the game out. `strengthDiff` is blue's draft strength minus red's. The result
+ * is not decided first: fights and objectives are drawn in time order, each leaning
+ * towards whichever team is currently stronger (draft gap, buffs, gold lead). Void
+ * Grubs, Herald, drakes, Baron and Elder add to that strength while they last, so a
+ * team that gets ahead snowballs, and a team that is behind can use Baron or Elder for
+ * a comeback chance. The game ends when one team takes its ninth tower.
+ */
+export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): MatchResult {
   const lines: PlayerLine[] = (['blue', 'red'] as Side[]).flatMap((side) =>
     ROLES.map((role) => {
       const p = lineup[side].players.find((x) => x.role === role) as SeasonPlayer;
@@ -118,19 +142,50 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
     blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
     red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
   };
+  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string) => {
+    events.push({ t, kind, side, text });
+  };
 
-  // Kills: the winner takes 55 to 78 percent of them.
-  const totalKills = randInt(14, 30, rng);
-  const winnerShare = 0.55 + 0.2 * stomp + rng() * 0.05;
-  const killTimes: number[] = [];
-  for (let i = 0; i < totalKills; i++) {
-    // Skirmishes early, more fights later.
-    killTimes.push(Math.round(150 + (durationSec - 240) * Math.pow(rng(), 0.8)));
-  }
-  killTimes.sort((a, b) => a - b);
-  killTimes.forEach((t, i) => {
-    const killerSide: Side = rng() < winnerShare ? winner : loser;
+  const fm = 1 + clampN(0.004 * strengthDiff, -0.06, 0.06);
+  const farmMult: Record<Side, number> = { blue: fm, red: 2 - fm };
+  const partial: MatchResult = { winner: 'blue', durationSec: Number.MAX_SAFE_INTEGER, events, lines, totals, farmMult };
+
+  // Buff state per side.
+  const grubs = { blue: 0, red: 0 };
+  const drakes = { blue: 0, red: 0 };
+  const heraldUntil = { blue: 0, red: 0 };
+  const baronUntil = { blue: 0, red: 0 };
+  const elderUntil = { blue: 0, red: 0 };
+
+  const bonus = (s: Side, t: number) =>
+    grubs[s] * 0.5 +
+    Math.min(4, drakes[s]) * 0.6 +
+    (drakes[s] >= 4 ? 1.5 : 0) +
+    (t < heraldUntil[s] ? 1.5 : 0) +
+    (t < baronUntil[s] ? 4 : 0) +
+    (t < elderUntil[s] ? 5 : 0);
+  /** Blue's current edge over red, in rating points. */
+  const edge = (t: number) => {
+    const goldLead = (teamGold(partial, 'blue', t) - teamGold(partial, 'red', t)) / 1000;
+    return strengthDiff * GAP_DAMPING + bonus('blue', t) - bonus('red', t) + clampN(0.35 * goldLead, -3.5, 3.5);
+  };
+  const pick = (t: number, k: number): Side => (rng() < logistic(edge(t) / k) ? 'blue' : 'red');
+
+  type Action = { t: number; run: (t: number) => void };
+  const queue: Action[] = [];
+  const at = (t: number, run: (t: number) => void) => queue.push({ t, run });
+
+  let ended = false;
+  let endT = Number.MAX_SAFE_INTEGER;
+  let winner: Side = 'blue';
+  const towerCount = { blue: 0, red: 0 };
+  const inhibCount = { blue: 0, red: 0 };
+
+  // Kills: a skirmish every 45 to 110 seconds from 2:30, won by whoever is stronger right now.
+  const kill = (t: number) => {
+    const killerSide = pick(t, 12);
     const victimSide = foeOf(killerSide);
+    const first = totals.blue.kills + totals.red.kills === 0;
     const killer = weightedPick(ROLES, (r) => KILL_WEIGHT[r] * ratingOf(killerSide, r), rng);
     const victim = weightedPick(ROLES, (r) => DEATH_WEIGHT[r] / ratingOf(victimSide, r), rng);
     const kl = lineOf(killerSide, killer);
@@ -141,115 +196,140 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
     const helpers = ROLES.filter((r) => r !== killer && rng() < 0.55 * ASSIST_WEIGHT[r]);
     helpers.forEach((r) => lineOf(killerSide, r).assists++);
     // 300 to the killer (+100 first blood) and a 150 assist pool split among helpers.
-    give(killerSide, killer, i === 0 ? 400 : 300);
+    give(killerSide, killer, first ? 400 : 300);
     if (helpers.length) helpers.forEach((r) => give(killerSide, r, 150 / helpers.length));
     else give(killerSide, killer, 150);
-    events.push({
+    add(
       t,
-      kind: i === 0 ? 'firstblood' : 'kill',
-      side: killerSide,
-      text: `${i === 0 ? 'FIRST BLOOD! ' : ''}${kl.handle} (${kl.champion}) takes down ${vl.handle} (${vl.champion})`,
-    });
-  });
-
-  const objectiveSide = (): Side => (rng() < 0.55 + 0.2 * stomp ? winner : loser);
-  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string) => {
-    events.push({ t, kind, side, text });
+      first ? 'firstblood' : 'kill',
+      killerSide,
+      `${first ? 'FIRST BLOOD! ' : ''}${kl.handle} (${kl.champion}) takes down ${vl.handle} (${vl.champion})`,
+    );
+    at(t + randInt(45, 110, rng), kill);
   };
 
-  // Neutral timers (from the game): minions 0:30, drake 5:00 then 5 min after each kill,
-  // Void Grubs 8:00, Rift Herald 15:00, Baron 20:00, Elder at 4 drakes or 35:00.
-  const ELDER_TIMER = 2100;
-  const endBuffer = durationSec - 60;
-  add(30, 'spawn', null, 'Minions spawn');
-
-  let drakeSpawn = 300;
-  let elderSpawned = false;
-  while (!elderSpawned && drakeSpawn < Math.min(endBuffer, ELDER_TIMER)) {
-    add(drakeSpawn, 'spawn', null, 'Dragon spawns');
-    const takeT = drakeSpawn + randInt(20, 150, rng);
-    if (takeT > endBuffer) break;
-    const s = objectiveSide();
-    totals[s].dragons++;
-    add(takeT, 'dragon', s, `${sideName(s)} slays a dragon (${totals[s].dragons} total)`);
-    if (totals[s].dragons >= 4) {
-      elderSpawned = true;
-      add(takeT, 'spawn', null, 'Elder Dragon spawns');
-      const elderT = takeT + randInt(40, 160, rng);
-      if (elderT < endBuffer) {
-        const es = objectiveSide();
-        add(elderT, 'elder', es, `${sideName(es)} slays the Elder Dragon!`);
-      }
-    }
-    drakeSpawn = takeT + 300;
-  }
-  if (!elderSpawned && durationSec > ELDER_TIMER + 60) {
-    add(ELDER_TIMER, 'spawn', null, 'Elder Dragon spawns');
-    const elderT = ELDER_TIMER + randInt(30, 150, rng);
-    if (elderT < endBuffer) {
-      const es = objectiveSide();
-      add(elderT, 'elder', es, `${sideName(es)} slays the Elder Dragon!`);
-    }
-  }
-
-  add(480, 'spawn', null, 'Void Grubs spawn');
-  {
-    // Three grubs in total: one team can take all three, or they can split.
-    let gs = objectiveSide();
-    let gt = 480 + randInt(40, 200, rng);
-    for (let n = 1; n <= 3; n++) {
-      add(gt, 'grubs', gs, `${sideName(gs)} takes a Void Grub (${n} of 3)`);
-      if (rng() >= 0.6) gs = objectiveSide();
-      gt += randInt(10, 70, rng);
-    }
-  }
-
-  if (durationSec > 960 + 120) {
-    add(900, 'spawn', null, 'Rift Herald spawns');
-    const hs = objectiveSide();
-    add(Math.min(endBuffer, 900 + randInt(30, 240, rng)), 'herald', hs, `${sideName(hs)} takes the Rift Herald`);
-  }
-
-  if (durationSec > 1200 + 150) {
-    add(1200, 'spawn', null, 'Baron Nashor spawns');
-    const bs: Side = rng() < 0.7 ? winner : loser;
-    totals[bs].barons++;
-    add(Math.min(durationSec - 100, 1200 + randInt(40, 500, rng)), 'baron', bs, `${sideName(bs)} takes Baron Nashor!`);
-  }
-
-  // Towers: 11 per team. The winner takes 7 to 11, the loser 1 to 5, spread over the game.
-  const winnerTowers = Math.min(11, randInt(7, 11, rng) + (stomp > 0.6 ? 1 : 0));
-  const loserTowers = Math.max(0, randInt(1, 5, rng) - (stomp > 0.6 ? 1 : 0));
-  const towerSide: Side[] = [...Array<Side>(winnerTowers).fill(winner), ...Array<Side>(loserTowers).fill(loser)];
-  const towerCount: Record<Side, number> = { blue: 0, red: 0 };
-  towerSide
-    .map((s) => ({ s, t: randInt(660, durationSec - 120, rng) }))
-    .sort((a, b) => a.t - b.t)
-    .forEach(({ s, t }) => {
-      totals[s].towers++;
-      towerCount[s]++;
-      add(t, 'tower', s, `${sideName(s)} destroys a tower (${towerCount[s]} of 11)`);
-    });
-
-  // Inhibitors: 3 per team, back up 5 minutes after they fall.
-  const inhibTimes: { s: Side; t: number }[] = [];
-  const winnerInhibs = randInt(1, 3, rng);
-  for (let i = 0; i < winnerInhibs; i++) inhibTimes.push({ s: winner, t: durationSec - randInt(30, 150, rng) });
-  if (rng() < 0.25) inhibTimes.push({ s: loser, t: randInt(1500, durationSec - 100, rng) });
-  const inhibCount: Record<Side, number> = { blue: 0, red: 0 };
-  inhibTimes
-    .sort((a, b) => a.t - b.t)
-    .forEach(({ s, t }) => {
+  // Towers from about 11:00. Eight lane towers plus the nexus pair end the game: first to nine.
+  const towerStep = (t: number) => {
+    if (ended) return;
+    const s = pick(t, 10);
+    towerCount[s]++;
+    totals[s].towers++;
+    add(t, 'tower', s, `${sideName(s)} destroys a tower (${towerCount[s]} of 11)`);
+    const n = towerCount[s];
+    if (n === 5 || n === 7 || n === TOWERS_TO_WIN) {
+      const ti = t + randInt(15, 45, rng);
       inhibCount[s]++;
-      add(t, 'inhibitor', s, `${sideName(s)} breaks an inhibitor (${inhibCount[s]} of 3)`);
-      if (t + 300 < durationSec) add(t + 300, 'spawn', null, `${sideName(foeOf(s))}'s inhibitor respawns`);
-    });
-  add(durationSec, 'nexus', winner, `${sideName(winner)} destroys the Nexus. Victory!`);
+      add(ti, 'inhibitor', s, `${sideName(s)} breaks an inhibitor (${inhibCount[s]} of 3)`);
+      at(ti + 300, (tt) => add(tt, 'spawn', null, `${sideName(foeOf(s))}'s inhibitor respawns`));
+    }
+    if (n >= TOWERS_TO_WIN) {
+      ended = true;
+      winner = s;
+      endT = t + randInt(60, 100, rng);
+      add(endT, 'nexus', s, `${sideName(s)} destroys the Nexus. Victory!`);
+      return;
+    }
+    const gap = Math.round(randInt(60, 115, rng) * (1 - 0.25 * Math.min(1, Math.abs(edge(t)) / 8)));
+    at(t + gap, towerStep);
+  };
 
+  // Void Grubs: three of them, taken one at a time, so a team can take 1, 2 or all 3.
+  const grub = (t: number, n: number, last: Side) => {
+    const s: Side = n > 1 && rng() < 0.6 ? last : pick(t, 10);
+    grubs[s]++;
+    add(t, 'grubs', s, `${sideName(s)} takes a Void Grub (${n} of 3): turret burn and Voidmites`);
+    if (n < 3) at(t + randInt(10, 70, rng), (tt) => grub(tt, n + 1, s));
+  };
+
+  // Drakes: first at 5:00, then 5 minutes after each kill. A fourth drake brings the Elder.
+  let elderSpawned = false;
+  const elder = (spawnT: number) => {
+    add(spawnT, 'spawn', null, 'Elder Dragon spawns');
+    at(spawnT + randInt(40, 160, rng), (t) => {
+      const s = pick(t, 9);
+      elderUntil[s] = t + BUFF_SEC.elder;
+      add(t, 'elder', s, `${sideName(s)} slays the Elder Dragon! Burn and execute below 20% health for ${mmss(BUFF_SEC.elder)}`);
+      at(t + BUFF_SEC.elder, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Elder Dragon buff fades`));
+      at(t + 360, elder);
+    });
+  };
+  const drake = (spawnT: number) => {
+    if (elderSpawned || spawnT >= ELDER_TIMER) return;
+    add(spawnT, 'spawn', null, 'Dragon spawns');
+    at(spawnT + randInt(20, 150, rng), (t) => {
+      if (elderSpawned) return;
+      const s = pick(t, 10);
+      const type = DRAKE_TYPES[Math.floor(rng() * DRAKE_TYPES.length)];
+      drakes[s]++;
+      totals[s].dragons++;
+      add(t, 'dragon', s, `${sideName(s)} slays the ${type.name} Drake (${drakes[s]} total): ${type.perk}`);
+      if (drakes[s] === 4) {
+        add(t, 'buff', s, `${sideName(s)} claims the ${type.name} Dragon Soul: ${type.soul}`);
+        elderSpawned = true;
+        elder(t);
+      } else {
+        drake(t + 300);
+      }
+    });
+  };
+
+  // Rift Herald (15:00) and Baron (20:00, back every 6 minutes).
+  const baron = (spawnT: number, first: boolean) => {
+    add(spawnT, 'spawn', null, 'Baron Nashor spawns');
+    at(spawnT + (first ? randInt(40, 500, rng) : randInt(40, 300, rng)), (t) => {
+      const s = pick(t, 9);
+      baronUntil[s] = t + BUFF_SEC.baron;
+      totals[s].barons++;
+      add(t, 'baron', s, `${sideName(s)} takes Baron Nashor! Hand of Baron: stronger fighters and minions for ${mmss(BUFF_SEC.baron)}`);
+      at(t + BUFF_SEC.baron, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Hand of Baron fades`));
+      at(t + 360, (tt) => baron(tt, false));
+    });
+  };
+
+  add(30, 'spawn', null, 'Minions spawn');
+  at(150 + randInt(0, 60, rng), kill);
+  at(660 + randInt(0, 120, rng), towerStep);
+  at(300, drake);
+  at(ELDER_TIMER, (t) => {
+    if (!elderSpawned) {
+      elderSpawned = true;
+      elder(t);
+    }
+  });
+  at(480, (t) => {
+    add(t, 'spawn', null, 'Void Grubs spawn');
+    at(t + randInt(40, 200, rng), (tt) => grub(tt, 1, 'blue'));
+  });
+  at(900, (t) => {
+    add(t, 'spawn', null, 'Rift Herald spawns');
+    at(t + randInt(30, 240, rng), (tt) => {
+      const s = pick(tt, 10);
+      heraldUntil[s] = tt + BUFF_SEC.herald;
+      add(tt, 'herald', s, `${sideName(s)} takes the Rift Herald: it will crash into a turret`);
+    });
+  });
+  at(1200, (t) => baron(t, true));
+  // Safety net: a game that somehow drags past 50 minutes goes to the team with more towers.
+  at(3000, (t) => {
+    if (ended) return;
+    ended = true;
+    winner = towerCount.blue === towerCount.red ? (edge(t) >= 0 ? 'blue' : 'red') : towerCount.blue > towerCount.red ? 'blue' : 'red';
+    endT = t + 60;
+    add(endT, 'nexus', winner, `${sideName(winner)} destroys the Nexus. Victory!`);
+  });
+
+  for (let guard = 0; guard < 4000 && queue.length; guard++) {
+    queue.sort((a, b) => a.t - b.t);
+    const next = queue.shift() as Action;
+    if (next.t > endT) break;
+    next.run(next.t);
+  }
+
+  const durationSec = endT;
+  const keep = events.filter((e) => e.t <= durationSec);
+  events.length = 0;
+  events.push(...keep);
   events.sort((a, b) => a.t - b.t || (a.kind === 'nexus' ? 1 : 0) - (b.kind === 'nexus' ? 1 : 0));
-  const farmMult = { blue: 1, red: 1 } as Record<Side, number>;
-  farmMult[winner] = 1.03 + 0.06 * stomp;
-  farmMult[loser] = 0.97 - 0.03 * stomp;
 
   // Objective, tower and inhibitor gold per player (kill gold was added above).
   for (const e of events) {

@@ -222,16 +222,13 @@ function finishDraft(run: CurrentRun, game: GameState, series: SeriesState): Gam
   const userStrength = draftedStrength(draft.players[side], champs(side), run.synergy);
   const oppStrength = draftedStrength(draft.players[foe(side)], champs(foe(side)), run.season.teams[series.opponent].synergy);
   const p = winProbability(userStrength, oppStrength);
-  const userWon = rng() < p;
-  const winner: Side = userWon ? side : foe(side);
-  const edge = userWon ? p : 1 - p;
+  const blueDiff = side === 'blue' ? userStrength - oppStrength : oppStrength - userStrength;
   const match = generateMatch(
     {
       blue: { players: draft.players.blue, champions: champs('blue') },
       red: { players: draft.players.red, champions: champs('red') },
     },
-    winner,
-    edge,
+    blueDiff,
     rng,
   );
   return { ...game, match, winChance: p };

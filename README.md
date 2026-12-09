@@ -51,7 +51,7 @@ it collects or transmits about you.
   best-of-5 double-elimination playoff bracket
 - A mandatory champion draft before every game (pro order, 10 bans and
   10 picks) — bans are automatic, your picks are yours
-- A skippable match viewer and a recap screen, with objective spawns on the real timers, a live scoreboard (kills, gold lead, towers, inhibitors, Void Grubs, drakes, Herald, Baron, Elder per side); the recap shows a stat strip (time, kills, gold, towers, drakes, Baron, Elder), Player of the Game, and per-player K/D/A, CS and gold that add up to the team total with a gold-sources breakdown
+- A skippable match viewer and a recap screen, with objective spawns on the real timers, objectives that change the game (Grubs, Herald, drakes, Baron and Elder give real buffs that snowball a lead and give a team behind a comeback chance), a live scoreboard (kills, gold lead, towers, inhibitors, Void Grubs, drakes, Herald, Baron, Elder per side); the recap shows a stat strip (time, kills, gold, towers, drakes, Baron, Elder), Player of the Game, and per-player K/D/A, CS and gold that add up to the team total with a gold-sources breakdown
 - Worlds: Play-Ins, Swiss and Knockouts, with real qualification slots by
   region
 - Relative player ratings computed from stats, so every era is on a fair
@@ -245,6 +245,7 @@ scripts/data-build/build-champions.py  Rebuilds data-src/champion-stats.json fro
                                       Oracle's Elixir CSVs (`python scripts/data-build/build-champions.py <csv-folder>`)
 scripts/fetch-champion-icons.js      Downloads champion icons (run on your PC) and writes
                                       src/data/championIcons.ts
+scripts/simulate-game.ts             Calibration: in-game results vs the draft win chance
 scripts/simulate-season.ts           Balance check: bot drafters play seasons
                                       (`npx tsx scripts/simulate-season.ts 300`)
 scripts/validate-teams.js            Checks data-src/worlds-teams.json

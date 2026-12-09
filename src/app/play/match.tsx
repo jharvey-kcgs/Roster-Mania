@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
-import { formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
+import { BUFF_SEC, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
 import { finishGame, useCurrentRun } from '@/state/currentRun';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
@@ -88,6 +88,17 @@ export default function MatchScreen() {
     return s;
   }, [shown]);
 
+  const activeBuffs = (s: Side) => {
+    const out: string[] = [];
+    for (const e of shown) {
+      if (e.side !== s) continue;
+      const len = e.kind === 'baron' ? BUFF_SEC.baron : e.kind === 'elder' ? BUFF_SEC.elder : e.kind === 'herald' ? BUFF_SEC.herald : 0;
+      const left = Math.ceil(e.t + len - t);
+      if (len && left > 0) out.push(`${e.kind === 'baron' ? 'BARON' : e.kind === 'elder' ? 'ELDER' : 'HERALD'} ${formatClock(left)}`);
+    }
+    return out;
+  };
+
   if (!run || !game || !match || !run.series) {
     return (
       <View style={styles.center}>
@@ -134,6 +145,11 @@ export default function MatchScreen() {
                     {formatGold(mine)}
                     {lead > 0 ? `  +${formatGold(lead)}` : ''}
                   </Text>
+                  {activeBuffs(s).map((b) => (
+                    <Text key={b} style={styles.buff}>
+                      {b}
+                    </Text>
+                  ))}
                 </View>
               );
             })}
@@ -336,6 +352,7 @@ const styles = StyleSheet.create({
   boardSide: { flex: 1, alignItems: 'center', gap: 2 },
   boardName: { fontSize: 16, fontWeight: 'bold', letterSpacing: 1 },
   gold: { fontSize: 18, fontWeight: 'bold', color: colors.accent },
+  buff: { fontSize: 12, fontWeight: 'bold', letterSpacing: 1, color: colors.accent },
   boardKills: { fontSize: 44, fontWeight: 'bold' },
   objGrid: { alignSelf: 'stretch', gap: 2, marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
   objRow: { flexDirection: 'row', alignItems: 'center' },
