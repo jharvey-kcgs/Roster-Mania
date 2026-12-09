@@ -8,7 +8,7 @@ import { LaneIcon } from '@/components/LaneIcon';
 import { TeamLogo } from '@/components/TeamLogo';
 import { REGIONS } from '@/data/regions';
 import { standings } from '@/engine/season';
-import { finishedMatches, type WorldsMatchRow, type WorldsStage, type WorldsState } from '@/engine/worlds';
+import { finishedMatches, isSeen, unseenMatches, type WorldsMatchRow, type WorldsStage } from '@/engine/worlds';
 import { addRun } from '@/state/runHistory';
 import { getSettings } from '@/state/settings';
 import { startSpectate } from '@/state/spectate';
@@ -16,6 +16,7 @@ import {
   getCurrentRun,
   markRecorded,
   simRestOfWorldsNow,
+  skipAllWorlds,
   simWorldsSeries,
   startWorlds,
   startWorldsSeries,
@@ -81,6 +82,29 @@ export default function WorldsScreen() {
   const opp = oppIdx >= 0 ? w.teams[oppIdx] : undefined;
   const activeTab: Tab = tab ?? (w.stage === 'done' ? 'knockout' : w.stage);
   const name = (i: number) => w.teams[i].name;
+  const unseen = unseenMatches(w);
+  const seenRows = (stage: Tab) => finishedMatches(w, stage).filter((r) => isSeen(w, r));
+  const swissSeen = seenRows('swiss');
+  const playInsSeen = finishedMatches(w, 'play-ins').every((r) => isSeen(w, r));
+  const swissAllSeen = finishedMatches(w, 'swiss').every((r) => isSeen(w, r));
+  // Swiss records from the matches you have caught up on.
+  const rec: Record<number, { w: number; l: number }> = {};
+  const swissTeams = [...w.direct, ...(playInsSeen && w.swiss ? w.swiss.teams.filter((t) => !w.direct.includes(t)) : [])];
+  for (const t of swissTeams) rec[t] = { w: 0, l: 0 };
+  for (const r of swissSeen) {
+    if (!rec[r.a] || !rec[r.b]) continue;
+    if (r.winsA > r.winsB) {
+      rec[r.a].w++;
+      rec[r.b].l++;
+    } else {
+      rec[r.b].w++;
+      rec[r.a].l++;
+    }
+  }
+  const swissOrder = [...swissTeams].sort((x, y) => {
+    const rank = (t: number) => (rec[t].w >= 3 ? 0 : rec[t].l >= 3 ? 2 : 1);
+    return rank(x) - rank(y) || rec[x].l - rec[y].l || rec[y].w - rec[x].w;
+  });
 
   const play = async () => {
     if (!getCurrentRun()?.series) startWorldsSeries((await getSettings()).fearless);
@@ -90,7 +114,7 @@ export default function WorldsScreen() {
 
   const watch = (row: WorldsMatchRow) => {
     startSpectate(w, row, 0);
-    router.push('/play/match');
+    router.push('/play/specdraft');
   };
 
   const rowView = (row: WorldsMatchRow, key: string) => {
@@ -121,14 +145,6 @@ export default function WorldsScreen() {
     );
   };
 
-  const swissOrder = w.swiss
-    ? [...w.swiss.teams].sort((x, y) => {
-        const s = w.swiss as NonNullable<WorldsState['swiss']>;
-        const rank = (t: number) => (s.advanced.includes(t) ? 0 : s.eliminated.includes(t) ? 2 : 1);
-        return rank(x) - rank(y) || s.losses[x] - s.losses[y] || s.wins[y] - s.wins[x];
-      })
-    : [];
-
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View>
@@ -138,7 +154,20 @@ export default function WorldsScreen() {
         </Text>
       </View>
 
-      {finish ? (
+      {unseen.length > 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>FOLLOW WORLDS</Text>
+          <Text style={styles.muted}>
+            {unseen.length} {unseen.length === 1 ? 'match has' : 'matches have'} been played. Watch the drafts and games, skip a
+            game or a series, or skip ahead.
+          </Text>
+          <AppButton label="FOLLOW WORLDS" onPress={() => router.push('/play/follow')} />
+          <AppButton variant="secondary" label="SKIP ALL MATCHES" onPress={skipAllWorlds} />
+          {finish ? <Text style={styles.muted}>Your run is over. Catch up to see the final result.</Text> : null}
+        </View>
+      ) : null}
+
+      {finish && unseen.length === 0 ? (
         <View style={styles.card}>
           <Text style={styles.cardLabel}>YOUR RESULT</Text>
           <Text style={styles.title}>{STAGE_LABELS[finish]}</Text>
@@ -202,18 +231,16 @@ export default function WorldsScreen() {
         <View style={styles.card}>
           <Text style={styles.cardLabel}>PLAY-INS · BO3 DOUBLE ELIMINATION · 1 ADVANCES</Text>
           <Text style={styles.muted}>{w.playIns.seeds.map((i) => name(i)).join(' · ')}</Text>
-          {finishedMatches(w, 'play-ins').map((row, i) => rowView(row, `p${i}`))}
+          {seenRows('play-ins').map((row, i) => rowView(row, `p${i}`))}
         </View>
       ) : null}
 
       {activeTab === 'swiss' ? (
         <View style={styles.card}>
           <Text style={styles.cardLabel}>SWISS · 3 WINS ADVANCE · 3 LOSSES OUT</Text>
-          {!w.swiss ? <Text style={styles.muted}>Starts once the Play-Ins finish.</Text> : null}
           {swissOrder.map((t) => {
-            const s = w.swiss as NonNullable<WorldsState['swiss']>;
-            const adv = s.advanced.includes(t);
-            const out = s.eliminated.includes(t);
+            const adv = rec[t].w >= 3;
+            const out = rec[t].l >= 3;
             return (
               <View key={t} style={[styles.tableRow, t === 0 && styles.rowMe]}>
                 <TeamLogo team={w.teams[t]} size={22} />
@@ -221,42 +248,32 @@ export default function WorldsScreen() {
                   {name(t)}
                 </Text>
                 <Text style={[styles.rowStat, adv && styles.win, out && styles.dim]}>
-                  {s.wins[t]}-{s.losses[t]}
+                  {rec[t].w}-{rec[t].l}
                 </Text>
                 <Text style={[styles.tag, adv && styles.win, out && styles.dim]}>{adv ? 'ADV' : out ? 'OUT' : ''}</Text>
               </View>
             );
           })}
-          {w.swiss
-            ? w.swiss.rounds
-                .slice()
-                .reverse()
-                .map((round, ri) => {
-                  const roundNo = (w.swiss as NonNullable<WorldsState['swiss']>).rounds.length - ri;
-                  const done = finishedMatches(w, 'swiss').filter((x) => x.id === `swiss-${roundNo - 1}`);
-                  const pending = round.filter((x) => x.winsA === undefined);
-                  return (
-                    <View key={roundNo} style={{ gap: 6 }}>
-                      <Text style={styles.cardLabel}>ROUND {roundNo}</Text>
-                      {done.map((row, i) => rowView({ ...row, label: row.winsA + row.winsB > 1 ? 'Bo3' : 'Bo1' }, `s${roundNo}-${i}`))}
-                      {pending.map((x, i) => (
-                        <Text key={`pend${i}`} style={styles.muted}>
-                          {name(x.a)} vs {name(x.b)} · Bo{x.bestOf}
-                        </Text>
-                      ))}
-                    </View>
-                  );
-                })
-            : null}
+          {!playInsSeen ? <Text style={styles.muted}>+ the Play-In winner, once you catch up on the Play-Ins.</Text> : null}
+          {Array.from(new Set(swissSeen.map((r) => r.id)))
+            .reverse()
+            .map((id) => (
+              <View key={id} style={{ gap: 6 }}>
+                <Text style={styles.cardLabel}>ROUND {Number(id.split('-')[1]) + 1}</Text>
+                {swissSeen
+                  .filter((r) => r.id === id)
+                  .map((row, i) => rowView({ ...row, label: row.winsA + row.winsB > 1 ? 'Bo3' : 'Bo1' }, `${id}-${i}`))}
+              </View>
+            ))}
         </View>
       ) : null}
 
       {activeTab === 'knockout' ? (
         <View style={styles.card}>
           <Text style={styles.cardLabel}>KNOCKOUT · BO5 DOUBLE ELIMINATION</Text>
-          {!w.knockout ? <Text style={styles.muted}>The 8 teams that win 3 Swiss games meet here.</Text> : null}
-          {w.knockout ? <Text style={styles.muted}>{w.knockout.seeds.map((i, k) => `${k + 1}. ${name(i)}`).join('\n')}</Text> : null}
-          {finishedMatches(w, 'knockout').map((row, i) => rowView(row, `k${i}`))}
+          {!w.knockout || !swissAllSeen ? <Text style={styles.muted}>The 8 teams that win 3 Swiss games meet here.</Text> : null}
+          {w.knockout && swissAllSeen ? <Text style={styles.muted}>{w.knockout.seeds.map((i, k) => `${k + 1}. ${name(i)}`).join('\n')}</Text> : null}
+          {seenRows('knockout').map((row, i) => rowView(row, `k${i}`))}
         </View>
       ) : null}
 

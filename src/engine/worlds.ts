@@ -39,6 +39,8 @@ export type WorldsState = {
   /** The match waiting for the player, if any. */
   userMatch?: WorldsMatchRef;
   /** Where the player went out (set the moment it happens, except the knockout). */
+  /** Games of each other-team series the player has watched or skipped, by `matchKey`. */
+  viewed?: Record<string, number>;
   userOut?: RunStage;
   finish?: RunStage;
   champion?: number;
@@ -220,3 +222,21 @@ export function finishedMatches(w: WorldsState, stage: 'play-ins' | 'swiss' | 'k
       return { stage, id: d.id, label: d.label, a: r.a, b: r.b, winsA: r.winsA, winsB: r.winsB, games: r.games };
     });
 }
+
+export const matchKey = (row: Pick<WorldsMatchRow, 'stage' | 'id' | 'a' | 'b'>) => `${row.stage}|${row.id}|${row.a}|${row.b}`;
+
+/** Every finished match in the order the tournament played them. */
+export function allMatchesInOrder(w: WorldsState): WorldsMatchRow[] {
+  return [...finishedMatches(w, 'play-ins'), ...finishedMatches(w, 'swiss'), ...finishedMatches(w, 'knockout')];
+}
+
+export const totalGames = (row: WorldsMatchRow) => row.winsA + row.winsB;
+export const gamesViewed = (w: WorldsState, row: WorldsMatchRow) => w.viewed?.[matchKey(row)] ?? 0;
+
+/** The player's own series count as seen; others are seen once every game was watched or skipped. */
+export function isSeen(w: WorldsState, row: WorldsMatchRow): boolean {
+  return row.a === 0 || row.b === 0 || gamesViewed(w, row) >= totalGames(row);
+}
+
+/** Matches played so far that the player has not caught up on yet, oldest first. */
+export const unseenMatches = (w: WorldsState): WorldsMatchRow[] => allMatchesInOrder(w).filter((r) => !isSeen(w, r));

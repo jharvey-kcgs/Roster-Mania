@@ -7,7 +7,8 @@ import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
 import { DrakeRow } from '@/components/DrakeIcon';
 import { BUFF_SEC, type DrakeKind, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
-import { finishGame, getCurrentRun, hubFor, oppTeam, useCurrentRun } from '@/state/currentRun';
+import { finishGame, getCurrentRun, hubFor, oppTeam, setWorldsViewed, useCurrentRun } from '@/state/currentRun';
+import { matchKey } from '@/engine/worlds';
 import { clearSpectate, startSpectate, useSpectate } from '@/state/spectate';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
@@ -148,7 +149,16 @@ export default function MatchScreen() {
   };
   const watchNext = () => {
     const w = getCurrentRun()?.worlds;
-    if (spec && w) startSpectate(w, spec.row, spec.gameIndex + 1);
+    if (spec && w) {
+      startSpectate(w, spec.row, spec.gameIndex + 1);
+      router.replace('/play/specdraft');
+    }
+  };
+  const continueFollow = () => {
+    if (!spec) return;
+    setWorldsViewed(matchKey(spec.row), spec.gameNumber);
+    clearSpectate();
+    router.dismissTo('/play/follow');
   };
   const next = (simRest = false) => {
     const result = finishGame(simRest);
@@ -407,8 +417,14 @@ export default function MatchScreen() {
           <Text style={styles.series} numberOfLines={2}>
             {spec.nameA} {spec.scoreA} - {spec.scoreB} {spec.nameB}
           </Text>
-          {!seriesOver ? <AppButton label={`WATCH GAME ${spec.gameNumber + 1}`} onPress={watchNext} /> : null}
-          <AppButton variant={seriesOver ? 'primary' : 'secondary'} label="BACK TO WORLDS" onPress={leaveSpectate} />
+          {spec.follow ? (
+            <AppButton label="CONTINUE" onPress={continueFollow} />
+          ) : (
+            <>
+              {!seriesOver ? <AppButton label={`WATCH GAME ${spec.gameNumber + 1}`} onPress={watchNext} /> : null}
+              <AppButton variant={seriesOver ? 'primary' : 'secondary'} label="BACK TO WORLDS" onPress={leaveSpectate} />
+            </>
+          )}
         </>
       ) : (
         <>

@@ -7,7 +7,7 @@ import { newDraft, applyPick, isDraftDone, runAuto, type DraftState } from '@/en
 import { baseStrength, draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
 import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
 import { ROLES, STAGE_LABELS, type Role, type RunPlayer } from '@/types/run';
-import { advanceWorlds, createWorlds, recordUserWorldsMatch, simRestOfWorlds, type WorldsState } from '@/engine/worlds';
+import { advanceWorlds, allMatchesInOrder, createWorlds, matchKey, totalGames, recordUserWorldsMatch, simRestOfWorlds, type WorldsState } from '@/engine/worlds';
 import { advancePlayoffs, createPlayoffs, placements, PLAYOFF_BEST_OF, recordResult, type PlayoffState, type MatchDef } from '@/engine/playoffs';
 import { simSeries, standings, teamBaseStrength } from '@/engine/season';
 import type { Season, SeasonTeam, Side } from '@/types/season';
@@ -473,6 +473,22 @@ export function simWorldsSeries() {
 export function simRestOfWorldsNow() {
   if (!state?.worlds || state.series) return;
   set({ ...state, worlds: simRestOfWorlds(state.worlds, rng) });
+}
+
+/** Records how many games of another team's series the player has watched or skipped. */
+export function setWorldsViewed(key: string, games: number) {
+  if (!state?.worlds) return;
+  const viewed = { ...(state.worlds.viewed ?? {}) };
+  viewed[key] = Math.max(viewed[key] ?? 0, games);
+  set({ ...state, worlds: { ...state.worlds, viewed } });
+}
+
+/** Marks every match played so far as seen. */
+export function skipAllWorlds() {
+  if (!state?.worlds) return;
+  const viewed = { ...(state.worlds.viewed ?? {}) };
+  for (const row of allMatchesInOrder(state.worlds)) viewed[matchKey(row)] = totalGames(row);
+  set({ ...state, worlds: { ...state.worlds, viewed } });
 }
 
 /** Moves Worlds along without the player (after being knocked out). */

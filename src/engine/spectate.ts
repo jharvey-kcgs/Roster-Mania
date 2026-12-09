@@ -1,4 +1,4 @@
-import { newDraft, runAuto } from '@/engine/draft';
+import { newDraft, runAuto, type DraftState } from '@/engine/draft';
 import { draftedStrength, generateMatch, type MatchResult } from '@/engine/matchSim';
 import { seededRng } from '@/engine/rng';
 import type { Role } from '@/types/run';
@@ -24,16 +24,16 @@ export function buildAiGame(
   order: ('a' | 'b')[],
   gameIndex: number,
   seedKey: string,
-): { match: MatchResult; aSide: Side } {
+): { match: MatchResult; aSide: Side; draft: DraftState } {
   const rng = seededRng(hash(seedKey));
   const firstSide: Side = rng() < 0.5 ? 'blue' : 'red';
   let locked: string[] = [];
-  let result: { match: MatchResult; aSide: Side } | undefined;
+  let result: { match: MatchResult; aSide: Side; draft: DraftState } | undefined;
   for (let g = 0; g <= gameIndex; g++) {
     const aSide = g % 2 === 0 ? firstSide : foe(firstSide);
     const players = { [aSide]: a.players, [foe(aSide)]: b.players } as Record<Side, typeof a.players>;
     const wantWinner: Side = order[g] === 'a' ? aSide : foe(aSide);
-    let best: { match: MatchResult; picks: Record<Side, string[]> } | undefined;
+    let best: { match: MatchResult; draft: DraftState; picks: Record<Side, string[]> } | undefined;
     for (let attempt = 0; attempt < 150; attempt++) {
       const draft = runAuto(newDraft(players, locked), null, rng);
       const champs = (s: Side) => Object.fromEntries(draft.picks[s].map((p) => [p.role, p.champion])) as Record<Role, string>;
@@ -48,12 +48,12 @@ export function buildAiGame(
         blueDiff,
         rng,
       );
-      best = { match, picks: { blue: draft.picks.blue.map((p) => p.champion), red: draft.picks.red.map((p) => p.champion) } };
+      best = { match, draft, picks: { blue: draft.picks.blue.map((p) => p.champion), red: draft.picks.red.map((p) => p.champion) } };
       if (match.winner === wantWinner) break;
     }
     const chosen = best as NonNullable<typeof best>;
     locked = [...locked, ...chosen.picks.blue, ...chosen.picks.red];
-    result = { match: chosen.match, aSide };
+    result = { match: chosen.match, aSide, draft: chosen.draft };
   }
   return result as NonNullable<typeof result>;
 }

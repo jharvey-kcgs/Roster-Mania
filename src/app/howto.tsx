@@ -79,8 +79,9 @@ const STEPS: Step[] = [
       'NA, EU, Asia-Pacific and Brazil) in a best-of-three double-elimination bracket, and one advances. ' +
       'The Swiss stage has 16 teams: best-of-one, but best-of-three when a team is one win from advancing ' +
       'or one loss from going out. Three wins advance, three losses are out, and 8 teams move on to a ' +
-      'best-of-five double-elimination Knockout. Win it all and you’re champion. Tap WATCH on any other ' +
-      'match to see it play out.',
+      'best-of-five double-elimination Knockout. Win it all and you’re champion. Follow Worlds walks you ' +
+      'through every other match from the very first Play-In game: see both rosters, then watch each ' +
+      'game’s bans, picks and match, skip a game, or skip the whole series.',
     ready: true,
   },
   {
