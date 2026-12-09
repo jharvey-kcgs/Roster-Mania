@@ -10,7 +10,7 @@ import { CHAMPIONS, championRole, signatureChampions } from '@/data/champions';
 import { comfort, comfortLabel } from '@/engine/champComfort';
 import { currentStep, openRoles } from '@/engine/draft';
 import { getSettings } from '@/state/settings';
-import { pickChampion, useCurrentRun } from '@/state/currentRun';
+import { hubFor, oppTeam, pickChampion, simRestOfSeries, useCurrentRun } from '@/state/currentRun';
 import { colors } from '@/theme/colors';
 import { SIDE_COLOR } from '@/theme/sides';
 import { ROLES, ROLE_LABELS, type Role } from '@/types/run';
@@ -60,7 +60,7 @@ export default function DraftScreen() {
   const step = currentStep(draft);
   const myTurn = !!step && step.kind === 'pick' && step.side === side;
   const mine = openRoles(draft, side);
-  const opp = run.season.teams[run.series.opponent];
+  const opp = oppTeam(run, run.series);
   const gameNumber = run.series.history.length + 1;
   const pickNo = draft.picks[side].length + 1;
 
@@ -101,6 +101,15 @@ export default function DraftScreen() {
         Game {gameNumber} vs {opp.name} {opp.subtitle} · You are{' '}
         <Text style={{ color: SIDE_COLOR[side], fontWeight: 'bold' }}>{side.toUpperCase()}</Text> side
       </Text>
+      <AppButton
+        variant="secondary"
+        label={gameNumber > 1 ? 'SIM REST OF SERIES' : 'SIM THIS SERIES'}
+        onPress={() => {
+          const hub = hubFor(run.series!.context);
+          simRestOfSeries();
+          router.dismissTo(hub);
+        }}
+      />
 
       {draft.locked.length > 0 ? (
         <View style={styles.fearless}>

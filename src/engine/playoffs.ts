@@ -1,6 +1,6 @@
-import { simSeries, teamBaseStrength } from '@/engine/season';
+import { gameOrder, simSeries, teamBaseStrength } from '@/engine/season';
 import type { Rng } from '@/engine/rng';
-import type { Season } from '@/types/season';
+import type { SeasonTeam } from '@/types/season';
 
 // Double-elimination playoffs, every series best of 5.
 // 8 teams: the classic bracket. 6 teams: seeds 1 and 2 start in the upper semifinals.
@@ -23,10 +23,12 @@ export type MatchDef = {
   b: Source;
 };
 
-export type MatchResultRecord = { a: number; b: number; winsA: number; winsB: number };
+export type MatchResultRecord = { a: number; b: number; winsA: number; winsB: number; games?: ('a' | 'b')[] };
 
 export type PlayoffState = {
-  size: 6 | 8;
+  size: 4 | 6 | 8;
+  /** Games per series (defaults to 5). */
+  bestOf?: number;
   defs: MatchDef[];
   /** seeds[0] is the 1 seed: a team index into season.teams. */
   seeds: number[];
@@ -57,6 +59,18 @@ function defs8(): MatchDef[] {
   ];
 }
 
+function defs4(): MatchDef[] {
+  return [
+    { id: 'U1A', label: 'Upper round 1', bracket: 'upper', a: s(1), b: s(4) },
+    { id: 'U1B', label: 'Upper round 1', bracket: 'upper', a: s(2), b: s(3) },
+    { id: 'UF', label: 'Upper final', bracket: 'upper', a: w('U1A'), b: w('U1B') },
+    { id: 'L1H', label: 'Lower round 1', bracket: 'lower', a: l('U1A'), b: l('U1B') },
+    { id: 'LF', label: 'Lower final', bracket: 'lower', a: l('UF'), b: w('L1H') },
+    { id: 'GF', label: 'Grand final', bracket: 'final', a: w('UF'), b: w('LF') },
+    { id: 'GF2', label: 'Grand final (reset)', bracket: 'final', a: w('UF'), b: w('LF') },
+  ];
+}
+
 function defs6(): MatchDef[] {
   return [
     { id: 'U1A', label: 'Upper round 1', bracket: 'upper', a: s(4), b: s(5) },
@@ -73,10 +87,10 @@ function defs6(): MatchDef[] {
   ];
 }
 
-/** `seeds`: team indices from the regular season, best first. Length 6 or 8. */
-export function createPlayoffs(seeds: number[]): PlayoffState {
-  const size = seeds.length === 6 ? 6 : 8;
-  return { size, defs: size === 6 ? defs6() : defs8(), seeds: seeds.slice(0, size), results: {} };
+/** `seeds`: team indices, best first. Length 4, 6 or 8. */
+export function createPlayoffs(seeds: number[], bestOf = PLAYOFF_BEST_OF): PlayoffState {
+  const size = seeds.length === 4 ? 4 : seeds.length === 6 ? 6 : 8;
+  return { size, bestOf, defs: size === 4 ? defs4() : size === 6 ? defs6() : defs8(), seeds: seeds.slice(0, size), results: {} };
 }
 
 const winnerOf = (r: MatchResultRecord) => (r.winsA > r.winsB ? r.a : r.b);
@@ -119,17 +133,25 @@ export function isPlayoffsDone(state: PlayoffState): boolean {
   return !nextMatch(state) && !!state.results.GF && (!!state.results.GF2 || isSkipped(state, state.defs.find((d) => d.id === 'GF2') as MatchDef));
 }
 
-export function recordResult(state: PlayoffState, id: string, teams: [number, number], winsA: number, winsB: number): PlayoffState {
-  return { ...state, results: { ...state.results, [id]: { a: teams[0], b: teams[1], winsA, winsB } } };
+export function recordResult(
+  state: PlayoffState,
+  id: string,
+  teams: [number, number],
+  winsA: number,
+  winsB: number,
+  games?: ('a' | 'b')[],
+): PlayoffState {
+  return { ...state, results: { ...state.results, [id]: { a: teams[0], b: teams[1], winsA, winsB, ...(games ? { games } : {}) } } };
 }
 
 /**
  * Simulates every match on rating until the next one that involves `userIndex`
  * (returned so the player can play it), or until the bracket is finished.
+ * Pass a `userIndex` of -1 to simulate everything. `season` only needs its teams.
  */
 export function advancePlayoffs(
   state: PlayoffState,
-  season: Season,
+  season: { teams: SeasonTeam[] },
   userIndex: number,
   rng: Rng,
 ): { state: PlayoffState; userMatch?: { def: MatchDef; teams: [number, number] } } {
@@ -138,8 +160,8 @@ export function advancePlayoffs(
     const m = nextMatch(s);
     if (!m) return { state: s };
     if (m.teams.includes(userIndex)) return { state: s, userMatch: m };
-    const r = simSeries(teamBaseStrength(season, m.teams[0]), teamBaseStrength(season, m.teams[1]), PLAYOFF_BEST_OF, rng);
-    s = recordResult(s, m.def.id, m.teams, r.winsA, r.winsB);
+    const r = simSeries(teamBaseStrength(season, m.teams[0]), teamBaseStrength(season, m.teams[1]), s.bestOf ?? PLAYOFF_BEST_OF, rng);
+    s = recordResult(s, m.def.id, m.teams, r.winsA, r.winsB, gameOrder(r.winsA, r.winsB, rng));
   }
   return { state: s };
 }
@@ -151,7 +173,9 @@ export function placements(state: PlayoffState): number[] {
   const byseed = (a: number, b: number) => seedOf(a) - seedOf(b);
   const final = r.GF2 ?? r.GF;
   const order: number[] = [winnerOf(final), loserOf(final), loserOf(r.LF)];
-  if (state.size === 8) {
+  if (state.size === 4) {
+    order.push(loserOf(r.L1H));
+  } else if (state.size === 8) {
     order.push(loserOf(r.L3));
     order.push(...[loserOf(r.L2J), loserOf(r.L2K)].sort(byseed));
     order.push(...[loserOf(r.L1H), loserOf(r.L1I)].sort(byseed));

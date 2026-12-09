@@ -4,12 +4,13 @@ import { useSyncExternalStore } from 'react';
 import { REGIONS, type RegionId } from '@/data/regions';
 import { ALL_TEAMS, getTeamsForRegion } from '@/data/teams';
 import { newDraft, applyPick, isDraftDone, runAuto, type DraftState } from '@/engine/draft';
-import { draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
+import { baseStrength, draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
 import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
-import { ROLES, type Role, type RunPlayer } from '@/types/run';
+import { ROLES, STAGE_LABELS, type Role, type RunPlayer } from '@/types/run';
+import { advanceWorlds, createWorlds, recordUserWorldsMatch, simRestOfWorlds, type WorldsState } from '@/engine/worlds';
 import { advancePlayoffs, createPlayoffs, placements, PLAYOFF_BEST_OF, recordResult, type PlayoffState, type MatchDef } from '@/engine/playoffs';
 import { simSeries, standings, teamBaseStrength } from '@/engine/season';
-import type { Season, Side } from '@/types/season';
+import type { Season, SeasonTeam, Side } from '@/types/season';
 
 // The run in progress (kept in memory; not saved if the app closes).
 // Screens read it with useCurrentRun() and change it with the functions below.
@@ -24,6 +25,7 @@ export type GameState = {
 };
 
 export type SeriesState = {
+  /** Index into run.season.teams, or into run.worlds.teams for a Worlds series. */
   opponent: number;
   userWins: number;
   oppWins: number;
@@ -36,8 +38,8 @@ export type SeriesState = {
   /** Fearless: the champions played in each finished game, by who played them. */
   lockedGames?: { game: number; you: string[]; them: string[] }[];
   bestOf: number;
-  /** 'playoff' series belong to a bracket match instead of a regular-season round. */
-  context: 'season' | 'playoff';
+  /** 'playoff' series belong to a bracket match, 'worlds' to the Worlds tournament. */
+  context: 'season' | 'playoff' | 'worlds';
   game?: GameState;
 };
 
@@ -51,6 +53,8 @@ export type CurrentRun = {
   playoffs?: PlayoffState;
   /** The player's next bracket match, if still alive. */
   playoffMatch?: { def: MatchDef; teams: [number, number] };
+  /** The Worlds tournament, once the player has qualified and entered it. */
+  worlds?: WorldsState;
   /** True once this run's result has been written to run history. */
   recorded?: boolean;
 };
@@ -69,6 +73,7 @@ const set = (next: CurrentRun | null) => {
 
 /** A run that is over (missed the playoffs, or lost out of Worlds contention) is not kept. */
 export function isRunEnded(run: CurrentRun): boolean {
+  if (run.worlds?.finish && run.recorded) return true;
   const region = REGIONS.find((r) => r.id === run.region);
   if (!region) return true;
   if (isSeasonOver(run.season)) {
@@ -77,6 +82,14 @@ export function isRunEnded(run: CurrentRun): boolean {
   }
   const placement = playerPlacement(run);
   return placement !== undefined && placement > region.worldsSlots;
+}
+
+/** The hub screen a series returns to when it ends. */
+export const hubFor = (context: SeriesState['context']) => (context === 'worlds' ? '/play/worlds' : '/play/season') as '/play/worlds' | '/play/season';
+
+/** The team the player is facing in a series. */
+export function oppTeam(run: CurrentRun, series: SeriesState): SeasonTeam {
+  return series.context === 'worlds' && run.worlds ? run.worlds.teams[series.opponent] : run.season.teams[series.opponent];
 }
 
 /** Saved automatically after every change, so closing the app loses nothing. */
@@ -140,6 +153,7 @@ export function describeRun(run: CurrentRun): string {
   const me = standings(run.season).find((r) => r.team === 0);
   const record = me ? `${me.seriesWins}-${me.seriesLosses}` : '';
   const placement = playerPlacement(run);
+  if (run.worlds) return `${league} · Worlds · ${run.worlds.finish ? STAGE_LABELS[run.worlds.finish] : run.worlds.stage === 'play-ins' ? 'Play-Ins' : run.worlds.stage === 'swiss' ? 'Swiss Stage' : 'Knockout'}`;
   if (placement !== undefined) return `${league} · Qualified for Worlds (${placement}${['st', 'nd', 'rd'][placement - 1] ?? 'th'}) · ${record}`;
   if (run.playoffs) return `${league} · Playoffs · ${record}`;
   if (isSeasonOver(run.season)) return `${league} · Regular season complete · ${record}`;
@@ -200,7 +214,7 @@ function sideFor(series: SeriesState, gameNumber: number): Side {
 function beginGame(run: CurrentRun, series: SeriesState): SeriesState {
   const gameNumber = series.history.length + 1;
   const side = sideFor(series, gameNumber);
-  const opp = run.season.teams[series.opponent];
+  const opp = oppTeam(run, series);
   const players = { [side]: run.season.teams[0].players, [foe(side)]: opp.players } as Record<Side, typeof opp.players>;
   const draft = runAuto(newDraft(players, series.fearless ? series.locked : []), side, rng);
   return { ...series, game: { side, draft } };
@@ -230,7 +244,7 @@ function finishDraft(run: CurrentRun, game: GameState, series: SeriesState): Gam
   const champs = (s: Side) =>
     Object.fromEntries(draft.picks[s].map((p) => [p.role, p.champion])) as Record<Role, string>;
   const userStrength = draftedStrength(draft.players[side], champs(side), run.synergy);
-  const oppStrength = draftedStrength(draft.players[foe(side)], champs(foe(side)), run.season.teams[series.opponent].synergy);
+  const oppStrength = draftedStrength(draft.players[foe(side)], champs(foe(side)), oppTeam(run, series).synergy);
   const p = winProbability(userStrength, oppStrength);
   const blueDiff = side === 'blue' ? userStrength - oppStrength : oppStrength - userStrength;
   const match = generateMatch(
@@ -257,14 +271,62 @@ export function pickChampion(role: Role, champion: string) {
   set({ ...run, series: { ...series, game: next } });
 }
 
-/** After the recap: record the game, then either start the next game or finish the series. */
-export function finishGame(): 'next-game' | 'series-over' {
+/** Plays out the rest of a series on rating alone (the player's current game counts as undecided). */
+function simRemaining(run: CurrentRun, series: SeriesState): SeriesState {
+  const p = winProbability(baseStrength(run.season.teams[0], run.synergy), baseStrength(oppTeam(run, series), oppTeam(run, series).synergy));
+  const need = Math.ceil(series.bestOf / 2);
+  let { userWins, oppWins } = series;
+  const history = [...series.history];
+  while (userWins < need && oppWins < need) {
+    const win = rng() < p;
+    if (win) userWins++;
+    else oppWins++;
+    history.push(win ? 'user' : 'opp');
+  }
+  return { ...series, userWins, oppWins, history, game: undefined };
+}
+
+/** Writes a decided series back to the season, bracket or Worlds. */
+function concludeSeries(run: CurrentRun, done: SeriesState) {
+  if (done.context === 'worlds' && run.worlds) {
+    const userIsA = run.worlds.userMatch?.teams[0] === 0;
+    const games = done.history.map((h) => ((h === 'user') === userIsA ? 'a' : 'b') as 'a' | 'b');
+    const worlds = recordUserWorldsMatch(run.worlds, done.userWins, done.oppWins, games, rng);
+    set({ ...run, worlds, series: undefined });
+    return;
+  }
+  if (done.context === 'playoff' && run.playoffs && run.playoffMatch) {
+    const m = run.playoffMatch;
+    const userIsA = m.teams[0] === 0;
+    const games = done.history.map((h) => ((h === 'user') === userIsA ? 'a' : 'b') as 'a' | 'b');
+    let po = recordResult(
+      run.playoffs,
+      m.def.id,
+      m.teams,
+      userIsA ? done.userWins : done.oppWins,
+      userIsA ? done.oppWins : done.userWins,
+      games,
+    );
+    const adv = advancePlayoffs(po, run.season, 0, rng);
+    po = adv.state;
+    set({ ...run, playoffs: po, playoffMatch: adv.userMatch, series: undefined });
+    return;
+  }
+  const season = resolveRound(run.season, done.userWins, done.oppWins, rng);
+  set({ ...run, season, series: undefined });
+}
+
+/**
+ * After the recap: record the game, then either start the next game or finish
+ * the series. With `simRest`, the remaining games are simulated on rating.
+ */
+export function finishGame(simRest = false): 'next-game' | 'series-over' {
   if (!state?.series?.game?.match) return 'series-over';
   const run = state;
   const series = run.series as SeriesState;
   const game = series.game as GameState;
   const userWon = (game.match as MatchResult).winner === game.side;
-  const updated: SeriesState = {
+  let updated: SeriesState = {
     ...series,
     userWins: series.userWins + (userWon ? 1 : 0),
     oppWins: series.oppWins + (userWon ? 0 : 1),
@@ -282,28 +344,22 @@ export function finishGame(): 'next-game' | 'series-over' {
     game: undefined,
   };
   const need = Math.ceil(series.bestOf / 2);
-  if (updated.userWins >= need || updated.oppWins >= need) {
-    if (series.context === 'playoff' && run.playoffs && run.playoffMatch) {
-      const m = run.playoffMatch;
-      const userIsA = m.teams[0] === 0;
-      let po = recordResult(
-        run.playoffs,
-        m.def.id,
-        m.teams,
-        userIsA ? updated.userWins : updated.oppWins,
-        userIsA ? updated.oppWins : updated.userWins,
-      );
-      const adv = advancePlayoffs(po, run.season, 0, rng);
-      po = adv.state;
-      set({ ...run, playoffs: po, playoffMatch: adv.userMatch, series: undefined });
-      return 'series-over';
-    }
-    const season = resolveRound(run.season, updated.userWins, updated.oppWins, rng);
-    set({ ...run, season, series: undefined });
+  const decided = () => updated.userWins >= need || updated.oppWins >= need;
+  if (!decided() && simRest) updated = simRemaining(run, updated);
+  if (decided()) {
+    concludeSeries(run, updated);
     return 'series-over';
   }
   set({ ...run, series: beginGame(run, updated) });
   return 'next-game';
+}
+
+/** From the draft screen: skip the champion draft and sim this game and the rest of the series. */
+export function simRestOfSeries() {
+  if (!state?.series) return;
+  const run = state;
+  const series = run.series as SeriesState;
+  concludeSeries(run, simRemaining(run, { ...series, game: undefined }));
 }
 
 /** Resolve the player's next series on rating alone (no champion draft). */
@@ -365,6 +421,66 @@ export function simPlayoffSeries() {
   set({ ...state, playoffs: adv.state, playoffMatch: adv.userMatch });
 }
 
+/** Enter Worlds once the playoffs are done and the player qualified. */
+export function startWorlds() {
+  if (!state || state.worlds) return;
+  const placement = playerPlacement(state);
+  const region = REGIONS.find((r) => r.id === state!.region);
+  if (placement === undefined || !region || placement > region.worldsSlots) return;
+  const worlds = createWorlds(state.season.teams[0], state.region, placement, ALL_TEAMS, rng);
+  set({ ...state, worlds });
+}
+
+/** Begin the player's next Worlds series (interactive, with a champion draft per game). */
+export function startWorldsSeries(fearless = true) {
+  if (!state?.worlds?.userMatch || state.series) return;
+  const m = state.worlds.userMatch;
+  const series: SeriesState = {
+    opponent: m.teams[0] === 0 ? m.teams[1] : m.teams[0],
+    userWins: 0,
+    oppWins: 0,
+    history: [],
+    firstSide: rng() < 0.5 ? 'blue' : 'red',
+    fearless,
+    locked: [],
+    lockedGames: [],
+    bestOf: m.bestOf,
+    context: 'worlds',
+  };
+  set({ ...state, series: beginGame(state, series) });
+}
+
+/** Resolve the player's next Worlds series on rating alone. */
+export function simWorldsSeries() {
+  if (!state?.worlds?.userMatch || state.series) return;
+  const run = state;
+  const m = (run.worlds as WorldsState).userMatch as NonNullable<WorldsState['userMatch']>;
+  const series: SeriesState = {
+    opponent: m.teams[0] === 0 ? m.teams[1] : m.teams[0],
+    userWins: 0,
+    oppWins: 0,
+    history: [],
+    firstSide: 'blue',
+    fearless: false,
+    locked: [],
+    bestOf: m.bestOf,
+    context: 'worlds',
+  };
+  concludeSeries(run, simRemaining(run, series));
+}
+
+/** Sim everything left in Worlds (used once the player is out, or on request). */
+export function simRestOfWorldsNow() {
+  if (!state?.worlds || state.series) return;
+  set({ ...state, worlds: simRestOfWorlds(state.worlds, rng) });
+}
+
+/** Moves Worlds along without the player (after being knocked out). */
+export function continueWorlds() {
+  if (!state?.worlds) return;
+  set({ ...state, worlds: advanceWorlds(state.worlds, rng) });
+}
+
 /** Final playoff placement (1-based) of the player, once the bracket is done. */
 export function playerPlacement(run: CurrentRun): number | undefined {
   if (!run.playoffs || run.playoffMatch) return undefined;
@@ -392,7 +508,14 @@ export function runRecap(run: CurrentRun): string[] {
   const pos = table.findIndex((r) => r.team === 0) + 1;
   const ord = (n: number) => `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}`;
   const placement = playerPlacement(run);
-  if (placement !== undefined && region) {
+  if (run.worlds) {
+    const w = run.worlds;
+    lines.push(
+      w.finish
+        ? `Worlds over: ${STAGE_LABELS[w.finish]}.`
+        : `At Worlds: ${w.stage === 'play-ins' ? 'Play-Ins' : w.stage === 'swiss' ? 'Swiss Stage' : 'Knockout'}${w.userMatch ? `, next is ${w.userMatch.label.toLowerCase()}` : ''}.`,
+    );
+  } else if (placement !== undefined && region) {
     lines.push(`Playoffs done: ${ord(placement)}. Qualified for Worlds (${placement <= region.directToSwiss ? 'Swiss Stage' : 'Play-Ins'}).`);
   } else if (run.playoffs) {
     lines.push(`In the playoffs${run.playoffMatch ? `: next is the ${run.playoffMatch.def.label.toLowerCase()}` : ''}.`);
@@ -402,13 +525,13 @@ export function runRecap(run: CurrentRun): string[] {
     lines.push(`Standing ${ord(pos)} of ${run.season.teams.length}, ${run.season.rounds.length - run.season.round} series left.`);
   }
   if (run.series) {
-    const opp = run.season.teams[run.series.opponent];
+    const opp = oppTeam(run, run.series);
     const g = run.series.game;
     lines.push(
       `Series vs ${opp.name} in progress (${run.series.userWins}-${run.series.oppWins}${run.series.bestOf === 5 ? ', best of 5' : ''}). ` +
         (g?.match ? 'Game finished, recap waiting.' : g ? 'Champion draft in progress.' : ''),
     );
-  } else if (!run.playoffs) {
+  } else if (!run.playoffs && !run.worlds) {
     const last = run.season.results[run.season.round - 1]?.find((x) => x && (x.a === 0 || x.b === 0));
     if (last) {
       const mine = last.a === 0 ? last.winsA : last.winsB;

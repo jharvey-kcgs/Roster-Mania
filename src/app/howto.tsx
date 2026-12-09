@@ -74,17 +74,28 @@ const STEPS: Step[] = [
   {
     title: 'Go to Worlds',
     body:
-      'Worlds has three stages: Play-Ins (best-of-three), the Swiss stage (best-of-one, with a ' +
-      'best-of-three when a team is one game from advancing or going out), and the Knockouts ' +
-      '(best-of-five). Win it all and you’re champion.',
-    ready: false,
+      '19 teams: 3 each from North America, Europe and Asia-Pacific, 4 each from Korea and China, 2 from ' +
+      'Brazil. The other teams are random squads, just like yours. The Play-Ins are 4 teams (one each from ' +
+      'NA, EU, Asia-Pacific and Brazil) in a best-of-three double-elimination bracket, and one advances. ' +
+      'The Swiss stage has 16 teams: best-of-one, but best-of-three when a team is one win from advancing ' +
+      'or one loss from going out. Three wins advance, three losses are out, and 8 teams move on to a ' +
+      'best-of-five double-elimination Knockout. Win it all and you’re champion. Tap WATCH on any other ' +
+      'match to see it play out.',
+    ready: true,
+  },
+  {
+    title: 'Play or sim, your call',
+    body:
+      'Every series is optional. Play game 1 yourself, then tap SIM REST OF SERIES to skip the rest, or ' +
+      'sim a whole series from the draft screen or the hub. Mix and match as you like.',
+    ready: true,
   },
   {
     title: 'Every run ends somewhere',
     body:
       'Win or lose, your run is saved on the home screen with where it ended, such as ' +
       '“Lost in Playoffs” or “Champion”. Then start again with a new region or a new draft.',
-    ready: false,
+    ready: true,
   },
 ];
 

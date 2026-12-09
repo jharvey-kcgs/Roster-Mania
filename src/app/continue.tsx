@@ -49,7 +49,7 @@ export default function ContinueScreen() {
               label={`CONTINUE ${region?.league ?? run.region}`}
               onPress={() => {
                 openRun(run);
-                router.push('/play/season');
+                router.push(run.worlds ? '/play/worlds' : '/play/season');
               }}
             />
           </View>

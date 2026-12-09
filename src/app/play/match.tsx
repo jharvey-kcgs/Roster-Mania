@@ -7,7 +7,8 @@ import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
 import { DrakeRow } from '@/components/DrakeIcon';
 import { BUFF_SEC, type DrakeKind, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
-import { finishGame, useCurrentRun } from '@/state/currentRun';
+import { finishGame, getCurrentRun, hubFor, oppTeam, useCurrentRun } from '@/state/currentRun';
+import { clearSpectate, startSpectate, useSpectate } from '@/state/spectate';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
 import { SIDE_COLOR } from '@/theme/sides';
@@ -36,8 +37,9 @@ const TICK_GAME_SECONDS = 30; // game time per tick
 export default function MatchScreen() {
   const router = useRouter();
   const run = useCurrentRun();
+  const spec = useSpectate();
   const game = run?.series?.game;
-  const match = game?.match;
+  const match = spec ? spec.match : game?.match;
 
   const [speed, setSpeed] = useState<ViewerSpeed>(1);
   const [t, setT] = useState(0);
@@ -53,6 +55,15 @@ export default function MatchScreen() {
       if (s.alwaysSkipViewer) setPhase('recap');
     });
   }, []);
+
+  // Watching the next game of a spectated series starts the viewer over.
+  const specToken = spec?.token;
+  useEffect(() => {
+    if (!specToken) return;
+    setT(0);
+    setPaused(false);
+    setPhase('show');
+  }, [specToken]);
 
   useEffect(() => {
     if (phase !== 'show' || !match || paused) return;
@@ -105,7 +116,7 @@ export default function MatchScreen() {
     return out;
   };
 
-  if (!run || !game || !match || !run.series) {
+  if (!match || (!spec && (!run || !game || !run.series))) {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>No game to show.</Text>
@@ -114,22 +125,35 @@ export default function MatchScreen() {
     );
   }
 
-  const opp = run.season.teams[run.series.opponent];
-  const side = game.side;
+  const live = spec ? undefined : { game: game!, series: run!.series! };
+  const opp = live ? oppTeam(run!, live.series) : undefined;
+  const side: Side = spec ? spec.aSide : (live as NonNullable<typeof live>).game.side;
   const userWon = match.winner === side;
-  const need = Math.ceil(run.series.bestOf / 2);
-  const afterUser = run.series.userWins + (userWon ? 1 : 0);
-  const afterOpp = run.series.oppWins + (userWon ? 0 : 1);
-  const seriesOver = afterUser >= need || afterOpp >= need;
-  const names: Record<Side, string> = {
-    blue: side === 'blue' ? 'YOU' : opp.name.toUpperCase(),
-    red: side === 'red' ? 'YOU' : opp.name.toUpperCase(),
-  };
+  const need = live ? Math.ceil(live.series.bestOf / 2) : 1;
+  const afterUser = live ? live.series.userWins + (userWon ? 1 : 0) : (spec as NonNullable<typeof spec>).scoreA;
+  const afterOpp = live ? live.series.oppWins + (userWon ? 0 : 1) : (spec as NonNullable<typeof spec>).scoreB;
+  const seriesOver = live ? afterUser >= need || afterOpp >= need : (spec as NonNullable<typeof spec>).gameNumber >= (spec as NonNullable<typeof spec>).gameCount;
+  const oppName = opp?.name ?? '';
+  const names: Record<Side, string> = spec
+    ? { blue: spec.names.blue.toUpperCase(), red: spec.names.red.toUpperCase() }
+    : {
+        blue: side === 'blue' ? 'YOU' : oppName.toUpperCase(),
+        red: side === 'red' ? 'YOU' : oppName.toUpperCase(),
+      };
 
-  const next = () => {
-    const result = finishGame();
+  const hub = live ? hubFor(live.series.context) : '/play/worlds';
+  const leaveSpectate = () => {
+    clearSpectate();
+    router.back();
+  };
+  const watchNext = () => {
+    const w = getCurrentRun()?.worlds;
+    if (spec && w) startSpectate(w, spec.row, spec.gameIndex + 1);
+  };
+  const next = (simRest = false) => {
+    const result = finishGame(simRest);
     if (result === 'next-game') router.replace('/play/draft');
-    else router.dismissTo('/play/season');
+    else router.dismissTo(hub);
   };
 
   const goldDiff = teamGold(match, 'blue', t) - teamGold(match, 'red', t);
@@ -306,18 +330,33 @@ export default function MatchScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={[styles.result, { color: userWon ? colors.accent : colors.danger }]}>{userWon ? 'VICTORY' : 'DEFEAT'}</Text>
-      <Text style={styles.muted}>
-        Your draft gave you a {Math.round((game.winChance ?? 0.5) * 100)}% chance to win this game.
-      </Text>
+      {spec ? (
+        <>
+          <Text style={[styles.result, { color: SIDE_COLOR[match.winner] }]} numberOfLines={2} adjustsFontSizeToFit>
+            {names[match.winner]} WIN
+          </Text>
+          <Text style={styles.muted}>
+            {spec.label} · Game {spec.gameNumber} of {spec.gameCount}
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text style={[styles.result, { color: userWon ? colors.accent : colors.danger }]}>{userWon ? 'VICTORY' : 'DEFEAT'}</Text>
+          <Text style={styles.muted}>
+            Your draft gave you a {Math.round(((live as NonNullable<typeof live>).game.winChance ?? 0.5) * 100)}% chance to win this game.
+          </Text>
+        </>
+      )}
 
       <View style={styles.statBox}>
         <Text style={styles.statTime}>GAME TIME {formatClock(match.durationSec)}</Text>
         <View style={styles.statRow}>
-          <Text style={[styles.statWho, { color: SIDE_COLOR[side] }]}>YOU</Text>
+          <Text style={[styles.statWho, { color: SIDE_COLOR[side] }]} numberOfLines={1}>
+            {spec ? (side === 'blue' ? 'BLUE SIDE' : 'RED SIDE') : 'YOU'}
+          </Text>
           <View style={{ flex: 1 }} />
           <Text style={[styles.statWho, { color: SIDE_COLOR[foeSide], textAlign: 'right' }]} numberOfLines={1}>
-            OPPONENT
+            {spec ? (foeSide === 'blue' ? 'BLUE SIDE' : 'RED SIDE') : 'OPPONENT'}
           </Text>
         </View>
         {statRows.map((r) => (
@@ -363,10 +402,23 @@ export default function MatchScreen() {
         </Pressable>
       </View>
 
-      <Text style={styles.series}>
-        Series: You {afterUser} - {afterOpp} {opp.name}
-      </Text>
-      <AppButton label={seriesOver ? 'FINISH SERIES' : `NEXT GAME (GAME ${run.series.history.length + 2})`} onPress={next} />
+      {spec ? (
+        <>
+          <Text style={styles.series} numberOfLines={2}>
+            {spec.nameA} {spec.scoreA} - {spec.scoreB} {spec.nameB}
+          </Text>
+          {!seriesOver ? <AppButton label={`WATCH GAME ${spec.gameNumber + 1}`} onPress={watchNext} /> : null}
+          <AppButton variant={seriesOver ? 'primary' : 'secondary'} label="BACK TO WORLDS" onPress={leaveSpectate} />
+        </>
+      ) : (
+        <>
+          <Text style={styles.series}>
+            Series: You {afterUser} - {afterOpp} {oppName}
+          </Text>
+          <AppButton label={seriesOver ? 'FINISH SERIES' : `NEXT GAME (GAME ${(live as NonNullable<typeof live>).series.history.length + 2})`} onPress={() => next(false)} />
+          {!seriesOver ? <AppButton variant="secondary" label="SIM REST OF SERIES" onPress={() => next(true)} /> : null}
+        </>
+      )}
     </ScrollView>
   );
 }

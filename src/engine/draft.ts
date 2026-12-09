@@ -158,7 +158,7 @@ export function aiPick(d: DraftState, rng: Rng): DraftState {
  * Runs every automatic step (all bans, and every pick by `aiSide`) until it is
  * the human's turn to pick, or the draft is over.
  */
-export function runAuto(d: DraftState, humanSide: Side, rng: Rng): DraftState {
+export function runAuto(d: DraftState, humanSide: Side | null, rng: Rng): DraftState {
   let s = d;
   for (let guard = 0; guard < 40; guard++) {
     const step = currentStep(s);

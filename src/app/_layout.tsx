@@ -37,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="play/map" options={{ title: 'Choose a Region' }} />
         <Stack.Screen name="play/roster" options={{ title: 'Draft Your Roster' }} />
         <Stack.Screen name="play/season" options={{ title: 'Season', headerBackVisible: false }} />
+        <Stack.Screen name="play/worlds" options={{ title: 'Worlds', headerBackVisible: false }} />
         <Stack.Screen name="play/draft" options={{ title: 'Champion Draft' }} />
         <Stack.Screen name="play/match" options={{ title: 'Match', headerBackVisible: false }} />
       </Stack>

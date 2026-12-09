@@ -11,8 +11,8 @@ overview for anyone else looking at the repo.*
 > versioning scripts and the EAS config. A first roster draft works
 > end to end on real Worlds team-years (team cards with lane icons), and
 > a full regional season is playable: Season Hub, champion draft, match viewer
-> and recap. The double-elimination playoffs are playable too. Worlds is **not built yet** (a run
-> that qualifies is saved as "Qualified for Worlds"). Anything
+> and recap. The double-elimination playoffs and Worlds (Play-Ins, Swiss, Knockout) are
+> playable too, with a Watch option for the other matches. Anything
 > marked *(proposed)* is the plan, not the repo. The full spec lives in
 > `Roster-Mania-Roadmap.md` (kept local, not in the repo — see `.gitignore`).
 
@@ -52,8 +52,8 @@ it collects or transmits about you.
 - A mandatory champion draft before every game (pro order, 10 bans and
   10 picks) — bans are automatic, your picks are yours
 - A skippable match viewer and a recap screen, with objective spawns on the real timers, drake counts shown as element icons, objectives that change the game (Grubs, Herald, drakes, Baron and Elder give real buffs that snowball a lead and give a team behind a comeback chance), a live scoreboard (kills, gold lead, towers, inhibitors, Void Grubs, drakes, Herald, Baron, Elder per side); the recap shows a stat strip (time, kills, gold, towers, drakes, Baron, Elder), Player of the Game, and per-player K/D/A, CS and gold that add up to the team total with a gold-sources breakdown
-- Worlds: Play-Ins, Swiss and Knockouts, with real qualification slots by
-  region
+- Worlds: 19 teams (3 each from LCS, LEC and LCP, 4 each from LCK and LPL, 2 from CBLOL), random squads for every team but yours. Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss (16 teams, Bo1, Bo3 at a win or a loss from the end, 3 wins advance, 3 losses out), Knockout (8 teams, Bo5 double elimination). WATCH replays any other match
+- Every series is optional: play game 1, then SIM REST OF SERIES, or sim the whole series from the draft screen or the hub
 - Relative player ratings computed from stats, so every era is on a fair
   footing (see [Ratings](#9-ratings))
 - Run history on the Home screen (last 5 runs and where each ended, duplicates removed)
@@ -170,7 +170,8 @@ src/
                                       you tap a champion then its player
       match.tsx                      Match viewer (pause, 1x/2x/4x, skip), stays on
                                       the feed at game end; recap has the full timeline
-      worlds.tsx, summary.tsx        (planned)
+      worlds.tsx                     (Worlds hub)
+      summary.tsx                    (planned)
 
   components/
     AppText.tsx                      Drop-in replacement for RN's <Text> —
@@ -427,8 +428,15 @@ be unit-tested and simulated tens of thousands of times without a screen.
 - **Win probability:** logistic on the strength gap between teams, where
   strength comes from player ratings, champion comfort, team comp, and
   synergy.
-- **Worlds:** Play-Ins (Bo3), Swiss (Bo1, Bo3 on a team's third win or
-  third loss), Knockouts (Bo5).
+- **Worlds:** Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss
+  (16 teams, Bo1, Bo3 on a team's third win or third loss), Knockout (8
+  teams, Bo5 double elimination). Slots: NA, EU and LCP send 2 to Swiss and 1
+  to Play-Ins; LCK and LPL send 4 to Swiss; CBLOL sends 1 to Swiss and 1 to
+  Play-Ins. Other teams are random squads; their series are decided on ratings
+  up front, and WATCH rebuilds a game (drafts and all) that agrees with the
+  recorded result. Code: `engine/worlds.ts`, `swiss.ts`, `spectate.ts`.
+- **Series options:** `finishGame(simRest)` and `simRestOfSeries()` sim the
+  rest of any series on rating alone.
 
 ---
 

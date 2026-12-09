@@ -98,8 +98,10 @@ export default function MapScreen() {
             playoffs
           </Text>
           <Text style={styles.muted}>
-            {selected.worldsSlots} Worlds slots: {selected.directToSwiss} to Swiss, {selected.toPlayIns} to
-            Play-Ins
+            {selected.worldsSlots} Worlds slots
+            {selected.toPlayIns > 0
+              ? `: ${selected.directToSwiss} to Swiss, ${selected.toPlayIns} to Play-Ins`
+              : `, all straight to Swiss`}
           </Text>
         </View>
       ) : null}

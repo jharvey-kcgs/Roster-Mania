@@ -28,21 +28,19 @@ export type RegionConfig = {
 export const REGIONS: RegionConfig[] = [
   { id: 'NA', name: 'North America', league: 'LCS', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 3, directToSwiss: 2, toPlayIns: 1 },
   { id: 'EU', name: 'Europe', league: 'LEC', leagueSize: 10, seriesPerSeason: 9, playoffTeams: 8, worldsSlots: 3, directToSwiss: 2, toPlayIns: 1 },
-  { id: 'KR', name: 'Korea', league: 'LCK', leagueSize: 10, seriesPerSeason: 26, playoffTeams: 8, worldsSlots: 4, directToSwiss: 3, toPlayIns: 1 },
-  { id: 'CN', name: 'China', league: 'LPL', leagueSize: 16, seriesPerSeason: 14, playoffTeams: 8, worldsSlots: 4, directToSwiss: 3, toPlayIns: 1 },
-  { id: 'LCP', name: 'Asia-Pacific', league: 'LCP', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 3, directToSwiss: 1, toPlayIns: 2 },
+  { id: 'KR', name: 'Korea', league: 'LCK', leagueSize: 10, seriesPerSeason: 26, playoffTeams: 8, worldsSlots: 4, directToSwiss: 4, toPlayIns: 0 },
+  { id: 'CN', name: 'China', league: 'LPL', leagueSize: 16, seriesPerSeason: 14, playoffTeams: 8, worldsSlots: 4, directToSwiss: 4, toPlayIns: 0 },
+  { id: 'LCP', name: 'Asia-Pacific', league: 'LCP', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 3, directToSwiss: 2, toPlayIns: 1 },
   { id: 'BR', name: 'Brazil', league: 'CBLOL', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 2, directToSwiss: 1, toPlayIns: 1 },
 ];
 
 export const WORLDS = {
-  /**
-   * 8 Play-In teams, 4 advance. The six regions send 7 Play-In teams (see
-   * `toPlayIns`), so one more comes from another region's qualifier.
-   */
-  playInTeams: 8,
-  playInAdvance: 4,
-  /** 12 direct (the six regions' `directToSwiss`) + 4 Play-In winners. */
+  /** 4 Play-In teams (one each from NA, EU, LCP and BR), double elimination Bo3, 1 advances. */
+  playInTeams: 4,
+  playInAdvance: 1,
+  /** 15 direct (the regions' `directToSwiss`) + the Play-In winner. */
   swissTeams: 16,
+  /** Top 8 of the Swiss stage (3 wins), double elimination Bo5. */
   knockoutTeams: 8,
 } as const;
 

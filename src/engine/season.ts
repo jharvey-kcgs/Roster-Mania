@@ -126,9 +126,22 @@ export function userPair(season: Season, round = season.round): { pair: number; 
   return undefined;
 }
 
-export function teamBaseStrength(season: Season, index: number): number {
+export function teamBaseStrength(season: { teams: SeasonTeam[] }, index: number): number {
   const team = season.teams[index];
   return baseStrength(team, team.synergy);
+}
+
+/**
+ * The order games of a decided series went in: the winner takes the last game,
+ * and the rest are shuffled. 'a' and 'b' are the two sides of the series.
+ */
+export function gameOrder(winsA: number, winsB: number, rng: Rng): ('a' | 'b')[] {
+  const aWon = winsA > winsB;
+  const rest: ('a' | 'b')[] = [
+    ...Array<'a' | 'b'>(aWon ? winsA - 1 : winsA).fill('a'),
+    ...Array<'a' | 'b'>(aWon ? winsB : winsB - 1).fill('b'),
+  ];
+  return [...shuffle(rest, rng), aWon ? 'a' : 'b'];
 }
 
 /** Rating-only series: games until someone has won the majority. */

@@ -48,9 +48,10 @@ export default function SeasonScreen() {
   useEffect(() => {
     if (!run || run.recorded || saved.current || myIndex < 0) return;
     const me = table[myIndex];
-    let endStage: 'missed-playoffs' | 'lost-playoffs' | 'qualified' | undefined;
+    // Qualified runs are recorded when Worlds ends instead.
+    let endStage: 'missed-playoffs' | 'lost-playoffs' | undefined;
     if (over && !madePlayoffs) endStage = 'missed-playoffs';
-    else if (placement !== undefined && region) endStage = placement <= region.worldsSlots ? 'qualified' : 'lost-playoffs';
+    else if (placement !== undefined && region && placement > region.worldsSlots) endStage = 'lost-playoffs';
     if (!endStage) return;
     saved.current = true;
     markRecorded();
@@ -234,16 +235,20 @@ export default function SeasonScreen() {
           </Text>
           <Text style={styles.muted}>
             {placement <= region.worldsSlots
-              ? `You qualified for Worlds, entering the ${placement <= region.directToSwiss ? 'Swiss Stage' : 'Play-Ins'}. Your run is saved: Continue it from Home once Worlds is built.`
+              ? `You qualified for Worlds, entering the ${placement <= region.directToSwiss ? 'Swiss Stage' : 'Play-Ins'}.`
               : `Only the top ${region.worldsSlots} go to Worlds, so your run ends here.`}
           </Text>
-          <AppButton
-            label={placement <= region.worldsSlots ? 'HOME (RUN SAVED)' : 'HOME'}
-            onPress={() => {
-              if (placement > region.worldsSlots) clearRun();
-              router.replace('/');
-            }}
-          />
+          {placement <= region.worldsSlots ? (
+            <AppButton label="GO TO WORLDS" onPress={() => router.push('/play/worlds')} />
+          ) : (
+            <AppButton
+              label="HOME"
+              onPress={() => {
+                clearRun();
+                router.replace('/');
+              }}
+            />
+          )}
         </View>
       ) : null}
 
