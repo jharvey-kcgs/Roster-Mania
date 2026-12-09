@@ -9,6 +9,7 @@
           "league": "",
           "worldsFinish": "Quarterfinals",
           "logo": "2014/edward-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a1/EDward_Gaming_logo.png/491px-EDward_Gaming_logo.png",
           "players": [
             {
               "username": "Korol",
@@ -42,6 +43,7 @@
           "league": "",
           "worldsFinish": "Finalist",
           "logo": "2014/royal-club.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/64/Royal_Club_2017_allmode.png/198px-Royal_Club_2017_allmode.png",
           "players": [
             {
               "username": "Cola",
@@ -75,6 +77,7 @@
           "league": "",
           "worldsFinish": "Semifinals",
           "logo": "2014/oh-my-god.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a9/Oh_My_God_logo.png/375px-Oh_My_God_logo.png",
           "players": [
             {
               "username": "Gogoing",
@@ -111,6 +114,7 @@
           "league": "",
           "worldsFinish": "Champion",
           "logo": "2014/samsung-white.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c2/Samsung_Galaxy_allmode.png/600px-Samsung_Galaxy_allmode.png",
           "players": [
             {
               "username": "Looper",
@@ -144,6 +148,7 @@
           "league": "",
           "worldsFinish": "Quarterfinals",
           "logo": "2014/najin-white-shield.png",
+          "logoUrl": "https://liquipedia.net/commons/images/7/7b/NJWS_logo.png",
           "players": [
             {
               "username": "Save",
@@ -177,6 +182,7 @@
           "league": "",
           "worldsFinish": "Semifinals",
           "logo": "2014/samsung-blue.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c2/Samsung_Galaxy_allmode.png/600px-Samsung_Galaxy_allmode.png",
           "players": [
             {
               "username": "Acorn",
@@ -212,6 +218,7 @@
           "league": "NA LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2014/tsm.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/dd/TSM_2019_darkmode.png/600px-TSM_2019_darkmode.png",
           "players": [
             {
               "username": "Dyrus",
@@ -245,6 +252,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2014/lmq.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/86/LMQ_allmode.png/600px-LMQ_allmode.png",
           "players": [
             {
               "username": "GodLike",
@@ -278,6 +286,7 @@
           "league": "NA LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2014/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "BalIs",
@@ -313,6 +322,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2014/sk-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a6/SK_Gaming_2003_darkmode.png/200px-SK_Gaming_2003_darkmode.png",
           "players": [
             {
               "username": "fredy122",
@@ -347,6 +357,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2014/alliance.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/85/Alliance_allmode.png/600px-Alliance_allmode.png",
           "players": [
             {
               "username": "Wickd",
@@ -380,6 +391,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2014/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "sOAZ",
@@ -409,12 +421,13 @@
           ]
         }
       },
-      "UNKNOWN": {
+      "LCP": {
         "dark-passage": {
           "name": "Dark Passage",
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2014/dark-passage.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/af/Dark_Passage_allmode.png/216px-Dark_Passage_allmode.png",
           "players": [
             {
               "username": "fabFabulous",
@@ -447,14 +460,13 @@
               "note": "low sample"
             }
           ]
-        }
-      },
-      "LCP": {
+        },
         "ahq-esports-club": {
           "name": "ahq eSports Club",
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2014/ahq-esports-club.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/eb/Ahq_eSports_Club.png/375px-Ahq_eSports_Club.png",
           "players": [
             {
               "username": "Prydz",
@@ -493,6 +505,7 @@
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2014/taipei-assassins.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/94/Taipei_Assassins_Logo.png/600px-Taipei_Assassins_Logo.png",
           "players": [
             {
               "username": "Achie",
@@ -533,6 +546,7 @@
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2014/kabum-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/19/KaBuM-logo.png/516px-KaBuM-logo.png",
           "players": [
             {
               "username": "Lep",
@@ -575,6 +589,7 @@
           "league": "EU LCS",
           "worldsFinish": "Semifinals",
           "logo": "2015/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Huni",
@@ -608,6 +623,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2015/h2k-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/5/52/H2k_Gaming_allmode.png/260px-H2k_Gaming_allmode.png",
           "players": [
             {
               "username": "Odoamne",
@@ -641,6 +657,7 @@
           "league": "EU LCS",
           "worldsFinish": "Semifinals",
           "logo": "2015/origen.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/85/Origen_2019_full_darkmode.png/600px-Origen_2019_full_darkmode.png",
           "players": [
             {
               "username": "sOAZ",
@@ -676,6 +693,7 @@
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2015/invictus-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Invictus_Gaming_full_darkmode.png/600px-Invictus_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "Zz1tai",
@@ -714,6 +732,7 @@
           "league": "",
           "worldsFinish": "Quarterfinals",
           "logo": "2015/edward-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a1/EDward_Gaming_logo.png/491px-EDward_Gaming_logo.png",
           "players": [
             {
               "username": "AmazingJ",
@@ -752,6 +771,7 @@
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2015/lgd-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/b/b9/LGD_Gaming_allmode_full.png/402px-LGD_Gaming_allmode_full.png",
           "players": [
             {
               "username": "Acorn",
@@ -792,6 +812,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2015/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "BalIs",
@@ -825,6 +846,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2015/counter-logic-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/86/CLG-logo.png/600px-CLG-logo.png",
           "players": [
             {
               "username": "Darshan",
@@ -858,6 +880,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2015/tsm.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/dd/TSM_2019_darkmode.png/600px-TSM_2019_darkmode.png",
           "players": [
             {
               "username": "Dyrus",
@@ -893,6 +916,7 @@
           "league": "LMS",
           "worldsFinish": "Quarterfinals",
           "logo": "2015/ahq-esports-club.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/eb/Ahq_eSports_Club.png/375px-Ahq_eSports_Club.png",
           "players": [
             {
               "username": "Ziv",
@@ -926,6 +950,7 @@
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2015/bangkok-titans.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c8/Bangkok_Titans.png/600px-Bangkok_Titans.png",
           "players": [
             {
               "username": "WarL0cK",
@@ -964,6 +989,7 @@
           "league": "LMS",
           "worldsFinish": "Quarterfinals",
           "logo": "2015/flash-wolves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/91/Flash_Wolves_allmode.png/600px-Flash_Wolves_allmode.png",
           "players": [
             {
               "username": "Steak",
@@ -999,6 +1025,7 @@
           "league": "",
           "worldsFinish": "Champion",
           "logo": "2015/sk-telecom-t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/00/SK_Telecom_T1_full_allmode.png/313px-SK_Telecom_T1_full_allmode.png",
           "players": [
             {
               "username": "MaRin",
@@ -1032,6 +1059,7 @@
           "league": "",
           "worldsFinish": "Finalist",
           "logo": "2015/rox-tigers.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/cb/ROX_Tigers_2017_allmode.png/600px-ROX_Tigers_2017_allmode.png",
           "players": [
             {
               "username": "Smeb",
@@ -1065,6 +1093,7 @@
           "league": "",
           "worldsFinish": "Quarterfinals",
           "logo": "2015/kt-rolster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c3/Kt_Rolster_darkmode.png/448px-Kt_Rolster_darkmode.png",
           "players": [
             {
               "username": "Ssumday",
@@ -1100,6 +1129,7 @@
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2015/pain-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/12/PaiN_Gaming_allmode.png/1057px-PaiN_Gaming_allmode.png",
           "players": [
             {
               "username": "Mylon",
@@ -1142,6 +1172,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2016/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2d/G2_Esports_allmode.png/173px-G2_Esports_allmode.png",
           "players": [
             {
               "username": "Expect",
@@ -1175,6 +1206,7 @@
           "league": "EU LCS",
           "worldsFinish": "Semifinals",
           "logo": "2016/h2k-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/27/H2k_Gaming_2016_allmode.png/600px-H2k_Gaming_2016_allmode.png",
           "players": [
             {
               "username": "Odoamne",
@@ -1208,6 +1240,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2016/splyce.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/b/bb/Splyce_2015_full_allmode.png/451px-Splyce_2015_full_allmode.png",
           "players": [
             {
               "username": "Wunder",
@@ -1243,6 +1276,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2016/counter-logic-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/86/CLG-logo.png/600px-CLG-logo.png",
           "players": [
             {
               "username": "Darshan",
@@ -1276,6 +1310,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2016/tsm.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/dd/TSM_2019_darkmode.png/600px-TSM_2019_darkmode.png",
           "players": [
             {
               "username": "Hauntzer",
@@ -1309,6 +1344,7 @@
           "league": "NA LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2016/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "Impact",
@@ -1344,6 +1380,7 @@
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2016/rox-tigers.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/cb/ROX_Tigers_2017_allmode.png/600px-ROX_Tigers_2017_allmode.png",
           "players": [
             {
               "username": "Smeb",
@@ -1377,6 +1414,7 @@
           "league": "LCK",
           "worldsFinish": "Finalist",
           "logo": "2016/samsung-galaxy.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c2/Samsung_Galaxy_allmode.png/600px-Samsung_Galaxy_allmode.png",
           "players": [
             {
               "username": "CuVee",
@@ -1410,6 +1448,7 @@
           "league": "LCK",
           "worldsFinish": "Champion",
           "logo": "2016/sk-telecom-t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/00/SK_Telecom_T1_full_allmode.png/313px-SK_Telecom_T1_full_allmode.png",
           "players": [
             {
               "username": "Duke",
@@ -1446,6 +1485,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2016/ahq-esports-club.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/eb/Ahq_eSports_Club.png/375px-Ahq_eSports_Club.png",
           "players": [
             {
               "username": "Ziv",
@@ -1479,6 +1519,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2016/flash-wolves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/91/Flash_Wolves_allmode.png/600px-Flash_Wolves_allmode.png",
           "players": [
             {
               "username": "MMD",
@@ -1514,6 +1555,7 @@
           "league": "CBLOL",
           "worldsFinish": "Groups",
           "logo": "2016/intz.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a3/INTZ_eSports_allmode.png/473px-INTZ_eSports_allmode.png",
           "players": [
             {
               "username": "Yang",
@@ -1549,6 +1591,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2016/edward-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a1/EDward_Gaming_logo.png/491px-EDward_Gaming_logo.png",
           "players": [
             {
               "username": "Mouse",
@@ -1584,6 +1627,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2016/royal-never-give-up.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/79/Royal_Never_Give_Up_allmode.png/600px-Royal_Never_Give_Up_allmode.png",
           "players": [
             {
               "username": "Looper",
@@ -1617,6 +1661,7 @@
           "league": "LPL",
           "worldsFinish": "Groups",
           "logo": "2016/i-may.png",
+          "logoUrl": "https://liquipedia.net/commons/images/6/65/I_May_teamcard.png",
           "players": [
             {
               "username": "AmazingJ",
@@ -1655,6 +1700,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2017/team-we.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a3/Team_WE_full_allmode.png/600px-Team_WE_full_allmode.png",
           "players": [
             {
               "username": "957",
@@ -1688,6 +1734,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2017/royal-never-give-up.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/79/Royal_Never_Give_Up_allmode.png/600px-Royal_Never_Give_Up_allmode.png",
           "players": [
             {
               "username": "Letme",
@@ -1721,6 +1768,7 @@
           "league": "LPL",
           "worldsFinish": "Groups",
           "logo": "2017/edward-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c9/EDward_Gaming_2017_darkmode.png/600px-EDward_Gaming_2017_darkmode.png",
           "players": [
             {
               "username": "Mouse",
@@ -1756,6 +1804,7 @@
           "league": "NA LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2017/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "Impact",
@@ -1789,6 +1838,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2017/immortals.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/13/Immortals_allmode.png/375px-Immortals_allmode.png",
           "players": [
             {
               "username": "Flame",
@@ -1822,6 +1872,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2017/tsm.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/dd/TSM_2019_darkmode.png/600px-TSM_2019_darkmode.png",
           "players": [
             {
               "username": "Hauntzer",
@@ -1857,6 +1908,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2017/team-one-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/4b/Team_oNe_eSports_2019_full_allmode.png/600px-Team_oNe_eSports_2019_full_allmode.png",
           "players": [
             {
               "username": "VVvert",
@@ -1887,12 +1939,13 @@
           ]
         }
       },
-      "UNKNOWN": {
+      "LCP": {
         "young-generation": {
           "name": "Young Generation",
           "league": "",
           "worldsFinish": "PlayIns",
           "logo": "2017/young-generation.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c6/Young_Generation_Logo.png/375px-Young_Generation_Logo.png",
           "players": [
             {
               "username": "yT",
@@ -1925,14 +1978,13 @@
               "note": "low sample"
             }
           ]
-        }
-      },
-      "LCP": {
+        },
         "rampage": {
           "name": "Rampage",
           "league": "LJL",
           "worldsFinish": "PlayIns",
           "logo": "2017/rampage.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f3/Rampage_Gaming.png/346px-Rampage_Gaming.png",
           "players": [
             {
               "username": "Evi",
@@ -1966,6 +2018,7 @@
           "league": "LMS",
           "worldsFinish": "PlayIns",
           "logo": "2017/hong-kong-attitude.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/60/Hong_Kong_Attitude_2017_allmode.png/600px-Hong_Kong_Attitude_2017_allmode.png",
           "players": [
             {
               "username": "Riris",
@@ -1999,6 +2052,7 @@
           "league": "",
           "worldsFinish": "Groups",
           "logo": "2017/gam-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/72/GAM_Esports_2021_full_allmode.png/900px-GAM_Esports_2021_full_allmode.png",
           "players": [
             {
               "username": "Archie",
@@ -2037,6 +2091,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2017/ahq-esports-club.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/Ahq_e-Sports_Club_2018_allmode.png/600px-Ahq_e-Sports_Club_2018_allmode.png",
           "players": [
             {
               "username": "Ziv",
@@ -2071,6 +2126,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2017/flash-wolves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/91/Flash_Wolves_allmode.png/600px-Flash_Wolves_allmode.png",
           "players": [
             {
               "username": "MMD",
@@ -2106,6 +2162,7 @@
           "league": "EU LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2017/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "sOAZ",
@@ -2139,6 +2196,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2017/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2d/G2_Esports_allmode.png/173px-G2_Esports_allmode.png",
           "players": [
             {
               "username": "Expect",
@@ -2172,6 +2230,7 @@
           "league": "EU LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2017/misfits-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/14/Misfits_Gaming_2019_full_allmode.png/600px-Misfits_Gaming_2019_full_allmode.png",
           "players": [
             {
               "username": "Alphari",
@@ -2207,6 +2266,7 @@
           "league": "LCK",
           "worldsFinish": "Champion",
           "logo": "2017/samsung-galaxy.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c2/Samsung_Galaxy_allmode.png/600px-Samsung_Galaxy_allmode.png",
           "players": [
             {
               "username": "CuVee",
@@ -2240,6 +2300,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2017/longzhu-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Longzhu_Gaming_allmode.png/600px-Longzhu_Gaming_allmode.png",
           "players": [
             {
               "username": "Khan",
@@ -2273,6 +2334,7 @@
           "league": "LCK",
           "worldsFinish": "Finalist",
           "logo": "2017/sk-telecom-t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/00/SK_Telecom_T1_full_allmode.png/313px-SK_Telecom_T1_full_allmode.png",
           "players": [
             {
               "username": "Huni",
@@ -2311,6 +2373,7 @@
           "league": "NA LCS",
           "worldsFinish": "Semifinals",
           "logo": "2018/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "Licorice",
@@ -2345,6 +2408,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2018/team-liquid.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/17/Team_Liquid_2017_darkmode.png/201px-Team_Liquid_2017_darkmode.png",
           "players": [
             {
               "username": "Impact",
@@ -2378,6 +2442,7 @@
           "league": "NA LCS",
           "worldsFinish": "Groups",
           "logo": "2018/100-thieves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/5/57/100_Thieves_full_darkmode.png/600px-100_Thieves_full_darkmode.png",
           "players": [
             {
               "username": "Ssumday",
@@ -2413,6 +2478,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2018/kabum-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/d5/KaBuM%21_Esports_2022.png/481px-KaBuM%21_Esports_2022.png",
           "players": [
             {
               "username": "Zantins",
@@ -2448,6 +2514,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2018/g-rex.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/17/G-Rex_allmode.png/600px-G-Rex_allmode.png",
           "players": [
             {
               "username": "PK",
@@ -2481,6 +2548,7 @@
           "league": "LJL",
           "worldsFinish": "PlayIns",
           "logo": "2018/detonation-focusme.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/fc/DetonatioN_Gaming_2015_darkmode.png/248px-DetonatioN_Gaming_2015_darkmode.png",
           "players": [
             {
               "username": "Evi",
@@ -2514,6 +2582,7 @@
           "league": "",
           "worldsFinish": "PlayIns",
           "logo": "2018/ascension-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/4/4d/Ascension_Gaming_full_allmode.png",
           "players": [
             {
               "username": "Rockky",
@@ -2552,6 +2621,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2018/mad-team.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/MAD_Team_full_darkmode.png/600px-MAD_Team_full_darkmode.png",
           "players": [
             {
               "username": "Liang",
@@ -2586,6 +2656,7 @@
           "league": "VCS",
           "worldsFinish": "Groups",
           "logo": "2018/phong-v-buffalo.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/dd/Phong_V%C5%A9_Buffalo_June_2018.png/422px-Phong_V%C5%A9_Buffalo_June_2018.png",
           "players": [
             {
               "username": "Zeros",
@@ -2619,6 +2690,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2018/flash-wolves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/91/Flash_Wolves_allmode.png/600px-Flash_Wolves_allmode.png",
           "players": [
             {
               "username": "Hanabi",
@@ -2654,6 +2726,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2018/edward-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c9/EDward_Gaming_2017_darkmode.png/600px-EDward_Gaming_2017_darkmode.png",
           "players": [
             {
               "username": "Ray",
@@ -2688,6 +2761,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2018/royal-never-give-up.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/79/Royal_Never_Give_Up_allmode.png/600px-Royal_Never_Give_Up_allmode.png",
           "players": [
             {
               "username": "Letme",
@@ -2721,6 +2795,7 @@
           "league": "LPL",
           "worldsFinish": "Champion",
           "logo": "2018/invictus-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Invictus_Gaming_full_darkmode.png/600px-Invictus_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "TheShy",
@@ -2757,6 +2832,7 @@
           "league": "EU LCS",
           "worldsFinish": "Semifinals",
           "logo": "2018/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2d/G2_Esports_allmode.png/173px-G2_Esports_allmode.png",
           "players": [
             {
               "username": "Wunder",
@@ -2790,6 +2866,7 @@
           "league": "EU LCS",
           "worldsFinish": "Groups",
           "logo": "2018/team-vitality.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f4/Team_Vitality_allmode.png/156px-Team_Vitality_allmode.png",
           "players": [
             {
               "username": "Cabochard",
@@ -2823,6 +2900,7 @@
           "league": "EU LCS",
           "worldsFinish": "Finalist",
           "logo": "2018/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Bwipo",
@@ -2858,6 +2936,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2018/kt-rolster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c3/Kt_Rolster_darkmode.png/448px-Kt_Rolster_darkmode.png",
           "players": [
             {
               "username": "Smeb",
@@ -2891,6 +2970,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2018/dn-soopers.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/0e/DN_SOOPers_full_allmode.png/600px-DN_SOOPers_full_allmode.png",
           "players": [
             {
               "username": "Kiin",
@@ -2924,6 +3004,7 @@
           "league": "LCK",
           "worldsFinish": "Groups",
           "logo": "2018/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/b/ba/Gen.G_Esports_darkmode.png/236px-Gen.G_Esports_darkmode.png",
           "players": [
             {
               "username": "CuVee",
@@ -2961,6 +3042,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2019/clutch-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/96/Clutch_Gaming_Dignitas.png/600px-Clutch_Gaming_Dignitas.png",
           "players": [
             {
               "username": "Huni",
@@ -2994,6 +3076,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2019/team-liquid.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/3/3f/Team_liquid_logo_2019.png/176px-Team_liquid_logo_2019.png",
           "players": [
             {
               "username": "Impact",
@@ -3027,6 +3110,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2019/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "Licorice",
@@ -3063,6 +3147,7 @@
           "league": "LJL",
           "worldsFinish": "PlayIns",
           "logo": "2019/detonation-focusme.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/fc/DetonatioN_Gaming_2015_darkmode.png/248px-DetonatioN_Gaming_2015_darkmode.png",
           "players": [
             {
               "username": "Evi",
@@ -3096,6 +3181,7 @@
           "league": "",
           "worldsFinish": "PlayIns",
           "logo": "2019/mega.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/ce/MEGA_Esports_2017_full_allmode.png/600px-MEGA_Esports_2017_full_allmode.png",
           "players": [
             {
               "username": "Rockky",
@@ -3134,6 +3220,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2019/hong-kong-attitude.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/60/Hong_Kong_Attitude_2017_allmode.png/600px-Hong_Kong_Attitude_2017_allmode.png",
           "players": [
             {
               "username": "3z",
@@ -3167,6 +3254,7 @@
           "league": "VCS",
           "worldsFinish": "PlayIns",
           "logo": "2019/lowkey-esports-vietnam.png",
+          "logoUrl": "https://liquipedia.net/commons/images/8/87/Lowkey_Esports_darkmode.png",
           "players": [
             {
               "username": "Hani",
@@ -3200,6 +3288,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2019/ahq-esports-club.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/Ahq_e-Sports_Club_2018_allmode.png/600px-Ahq_e-Sports_Club_2018_allmode.png",
           "players": [
             {
               "username": "Ziv",
@@ -3233,6 +3322,7 @@
           "league": "LMS",
           "worldsFinish": "Groups",
           "logo": "2019/j-team.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/16/J_Team_full_darkmode.png/600px-J_Team_full_darkmode.png",
           "players": [
             {
               "username": "Rest",
@@ -3266,6 +3356,7 @@
           "league": "VCS",
           "worldsFinish": "Groups",
           "logo": "2019/gam-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/72/GAM_Esports_2021_full_allmode.png/900px-GAM_Esports_2021_full_allmode.png",
           "players": [
             {
               "username": "Zeros",
@@ -3301,6 +3392,7 @@
           "league": "LEC",
           "worldsFinish": "Quarterfinals",
           "logo": "2019/splyce.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/43/Splyce_2017_allmode.png/600px-Splyce_2017_allmode.png",
           "players": [
             {
               "username": "Vizicsacsi",
@@ -3334,6 +3426,7 @@
           "league": "LEC",
           "worldsFinish": "Quarterfinals",
           "logo": "2019/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Bwipo",
@@ -3367,6 +3460,7 @@
           "league": "LEC",
           "worldsFinish": "Finalist",
           "logo": "2019/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9e/G2_Esports_2020_full_darkmode.png/600px-G2_Esports_2020_full_darkmode.png",
           "players": [
             {
               "username": "Wunder",
@@ -3402,6 +3496,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2019/dplus-kia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/3/3c/DAMWON_Gaming_allmode.png/400px-DAMWON_Gaming_allmode.png",
           "players": [
             {
               "username": "Nuguri",
@@ -3435,6 +3530,7 @@
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2019/sk-telecom-t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/00/SK_Telecom_T1_full_allmode.png/313px-SK_Telecom_T1_full_allmode.png",
           "players": [
             {
               "username": "Khan",
@@ -3468,6 +3564,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2019/griffin.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/df/Griffin_2018_allmode_full.png/600px-Griffin_2018_allmode_full.png",
           "players": [
             {
               "username": "Sw0rd",
@@ -3503,6 +3600,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2019/flamengo-mdl.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/64/Flamengo_eSports_Logo.png/255px-Flamengo_eSports_Logo.png",
           "players": [
             {
               "username": "Robo",
@@ -3538,6 +3636,7 @@
           "league": "LPL",
           "worldsFinish": "Groups",
           "logo": "2019/royal-never-give-up.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/79/Royal_Never_Give_Up_allmode.png/600px-Royal_Never_Give_Up_allmode.png",
           "players": [
             {
               "username": "Langx",
@@ -3571,6 +3670,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2019/invictus-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Invictus_Gaming_full_darkmode.png/600px-Invictus_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "TheShy",
@@ -3604,6 +3704,7 @@
           "league": "LPL",
           "worldsFinish": "Champion",
           "logo": "2019/funplus-phoenix.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f9/FunPlus_Phoenix_2019_allmode.png/372px-FunPlus_Phoenix_2019_allmode.png",
           "players": [
             {
               "username": "GimGoon",
@@ -3641,6 +3742,7 @@
           "league": "LEC",
           "worldsFinish": "PlayIns",
           "logo": "2020/mad-lions-koi.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f4/MAD_Lions_2019_solid.png/177px-MAD_Lions_2019_solid.png",
           "players": [
             {
               "username": "Orome",
@@ -3674,6 +3776,7 @@
           "league": "LEC",
           "worldsFinish": "Groups",
           "logo": "2020/rogue.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c8/Rogue_2021_darkmode.png/600px-Rogue_2021_darkmode.png",
           "players": [
             {
               "username": "Finn",
@@ -3707,6 +3810,7 @@
           "league": "LEC",
           "worldsFinish": "Quarterfinals",
           "logo": "2020/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Bwipo",
@@ -3740,6 +3844,7 @@
           "league": "LEC",
           "worldsFinish": "Semifinals",
           "logo": "2020/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9e/G2_Esports_2020_full_darkmode.png/600px-G2_Esports_2020_full_darkmode.png",
           "players": [
             {
               "username": "Wunder",
@@ -3775,6 +3880,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2020/intz.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a3/INTZ_eSports_allmode.png/473px-INTZ_eSports_allmode.png",
           "players": [
             {
               "username": "Tay",
@@ -3810,6 +3916,7 @@
           "league": "PCS",
           "worldsFinish": "Groups",
           "logo": "2020/psg-talon.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/09/PSG_Talon_allmode.png/269px-PSG_Talon_allmode.png",
           "players": [
             {
               "username": "Hanabi",
@@ -3846,6 +3953,7 @@
           "league": "LJL",
           "worldsFinish": "PlayIns",
           "logo": "2020/v3-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9c/V3_Esports.png/462px-V3_Esports.png",
           "players": [
             {
               "username": "Paz",
@@ -3879,6 +3987,7 @@
           "league": "PCS",
           "worldsFinish": "Groups",
           "logo": "2020/machi-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a3/Machi_Esports_2020_darkmode.png/600px-Machi_Esports_2020_darkmode.png",
           "players": [
             {
               "username": "PK",
@@ -3914,6 +4023,7 @@
           "league": "LPL",
           "worldsFinish": "Groups",
           "logo": "2020/lgd-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/d2/LGD_Gaming_2016_allmode_full.png/429px-LGD_Gaming_2016_allmode_full.png",
           "players": [
             {
               "username": "Langx",
@@ -3947,6 +4057,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2020/top-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2e/Top_Esports_full_allmode.png/600px-Top_Esports_full_allmode.png",
           "players": [
             {
               "username": "369",
@@ -3980,6 +4091,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2020/jd-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/3/36/JD_Gaming_2019_summer.png/465px-JD_Gaming_2019_summer.png",
           "players": [
             {
               "username": "Zoom",
@@ -4013,6 +4125,7 @@
           "league": "LPL",
           "worldsFinish": "Finalist",
           "logo": "2020/suning.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/fa/Suning_2019_allmode.png/600px-Suning_2019_allmode.png",
           "players": [
             {
               "username": "Bin",
@@ -4048,6 +4161,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2020/team-liquid.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/05/Team_Liquid_2020_darkmode.png/176px-Team_Liquid_2020_darkmode.png",
           "players": [
             {
               "username": "Impact",
@@ -4081,6 +4195,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2020/flyquest.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/6b/FlyQuest_2018_allmode.png/210px-FlyQuest_2018_allmode.png",
           "players": [
             {
               "username": "Solo",
@@ -4114,6 +4229,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2020/tsm.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/dd/TSM_2019_darkmode.png/600px-TSM_2019_darkmode.png",
           "players": [
             {
               "username": "BrokenBlade",
@@ -4149,6 +4265,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2020/kiwoom-drx.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/e1/DRX_allmode.png/200px-DRX_allmode.png",
           "players": [
             {
               "username": "Doran",
@@ -4182,6 +4299,7 @@
           "league": "LCK",
           "worldsFinish": "Champion",
           "logo": "2020/dplus-kia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/3/3c/DAMWON_Gaming_allmode.png/400px-DAMWON_Gaming_allmode.png",
           "players": [
             {
               "username": "Nuguri",
@@ -4215,6 +4333,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2020/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/b/ba/Gen.G_Esports_darkmode.png/236px-Gen.G_Esports_darkmode.png",
           "players": [
             {
               "username": "Rascal",
@@ -4252,6 +4371,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2021/hanwha-life-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/7c/Hanwha_Life_Esports_full_darkmode.png/600px-Hanwha_Life_Esports_full_darkmode.png",
           "players": [
             {
               "username": "Morgan",
@@ -4285,6 +4405,7 @@
           "league": "LCK",
           "worldsFinish": "Finalist",
           "logo": "2021/dplus-kia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f6/DAMWON_Gaming_2021_darkmode.png/148px-DAMWON_Gaming_2021_darkmode.png",
           "players": [
             {
               "username": "Khan",
@@ -4318,6 +4439,7 @@
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2021/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/b/ba/Gen.G_Esports_darkmode.png/236px-Gen.G_Esports_darkmode.png",
           "players": [
             {
               "username": "Rascal",
@@ -4351,6 +4473,7 @@
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2021/t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/T1_2019_full_allmode.png/600px-T1_2019_full_allmode.png",
           "players": [
             {
               "username": "Canna",
@@ -4386,6 +4509,7 @@
           "league": "LPL",
           "worldsFinish": "Groups",
           "logo": "2021/lng-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/80/LNG_Esports_2024_allmode.png/600px-LNG_Esports_2024_allmode.png",
           "players": [
             {
               "username": "Ale",
@@ -4419,6 +4543,7 @@
           "league": "LPL",
           "worldsFinish": "Groups",
           "logo": "2021/funplus-phoenix.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/20/FunPlus_Phoenix_2021_allmode.png/600px-FunPlus_Phoenix_2021_allmode.png",
           "players": [
             {
               "username": "Nuguri",
@@ -4452,6 +4577,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2021/royal-never-give-up.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/79/Royal_Never_Give_Up_allmode.png/600px-Royal_Never_Give_Up_allmode.png",
           "players": [
             {
               "username": "Xiaohu",
@@ -4485,6 +4611,7 @@
           "league": "LPL",
           "worldsFinish": "Champion",
           "logo": "2021/edward-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c9/EDward_Gaming_2017_darkmode.png/600px-EDward_Gaming_2017_darkmode.png",
           "players": [
             {
               "username": "Flandre",
@@ -4520,6 +4647,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2021/red-canids.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/3/3b/Red_Canids_allmode.png/900px-Red_Canids_allmode.png",
           "players": [
             {
               "username": "Guigo",
@@ -4549,12 +4677,13 @@
           ]
         }
       },
-      "UNKNOWN": {
+      "LCP": {
         "peace": {
           "name": "PEACE",
           "league": "",
           "worldsFinish": "PlayIns",
           "logo": "2021/peace.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f3/PEACE_OCE_allmode.png/600px-PEACE_OCE_allmode.png",
           "players": [
             {
               "username": "Vizicsacsi",
@@ -4582,14 +4711,13 @@
               "rating": 91
             }
           ]
-        }
-      },
-      "LCP": {
+        },
         "detonation-focusme": {
           "name": "DetonatioN FocusMe",
           "league": "LJL",
           "worldsFinish": "Groups",
           "logo": "2021/detonation-focusme.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/fc/DetonatioN_Gaming_2015_darkmode.png/248px-DetonatioN_Gaming_2015_darkmode.png",
           "players": [
             {
               "username": "Evi",
@@ -4623,6 +4751,7 @@
           "league": "PCS",
           "worldsFinish": "PlayIns",
           "logo": "2021/beyond-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Beyond_Gaming_full_darkmode.png/600px-Beyond_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "Liang",
@@ -4656,6 +4785,7 @@
           "league": "PCS",
           "worldsFinish": "Groups",
           "logo": "2021/psg-talon.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/09/PSG_Talon_allmode.png/269px-PSG_Talon_allmode.png",
           "players": [
             {
               "username": "Hanabi",
@@ -4691,6 +4821,7 @@
           "league": "LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2021/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "Fudge",
@@ -4724,6 +4855,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2021/100-thieves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/5/57/100_Thieves_full_darkmode.png/600px-100_Thieves_full_darkmode.png",
           "players": [
             {
               "username": "Ssumday",
@@ -4757,6 +4889,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2021/team-liquid.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/05/Team_Liquid_2020_darkmode.png/176px-Team_Liquid_2020_darkmode.png",
           "players": [
             {
               "username": "Alphari",
@@ -4792,6 +4925,7 @@
           "league": "LEC",
           "worldsFinish": "Groups",
           "logo": "2021/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Adam",
@@ -4826,6 +4960,7 @@
           "league": "LEC",
           "worldsFinish": "Quarterfinals",
           "logo": "2021/mad-lions-koi.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f4/MAD_Lions_2019_solid.png/177px-MAD_Lions_2019_solid.png",
           "players": [
             {
               "username": "Armut",
@@ -4859,6 +4994,7 @@
           "league": "LEC",
           "worldsFinish": "Groups",
           "logo": "2021/rogue.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c8/Rogue_2021_darkmode.png/600px-Rogue_2021_darkmode.png",
           "players": [
             {
               "username": "Odoamne",
@@ -4896,6 +5032,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2022/dplus-kia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f6/DAMWON_Gaming_2021_darkmode.png/148px-DAMWON_Gaming_2021_darkmode.png",
           "players": [
             {
               "username": "Nuguri",
@@ -4924,77 +5061,12 @@
             }
           ]
         },
-        "liiv-sandbox": {
-          "name": "Liiv SANDBOX",
-          "league": "LCK",
-          "worldsFinish": "PlayIns",
-          "logo": "2022/liiv-sandbox.png",
-          "players": [
-            {
-              "username": "Dove",
-              "role": "Top",
-              "rating": 64
-            },
-            {
-              "username": "Croco",
-              "role": "Jungle",
-              "rating": 81
-            },
-            {
-              "username": "Clozer",
-              "role": "Mid",
-              "rating": 79
-            },
-            {
-              "username": "Prince",
-              "role": "ADC",
-              "rating": 94
-            },
-            {
-              "username": "Kael",
-              "role": "Support",
-              "rating": 87
-            }
-          ]
-        },
-        "kt-rolster": {
-          "name": "KT Rolster",
-          "league": "LCK",
-          "worldsFinish": "PlayIns",
-          "logo": "2022/kt-rolster.png",
-          "players": [
-            {
-              "username": "Rascal",
-              "role": "Top",
-              "rating": 81
-            },
-            {
-              "username": "Cuzz",
-              "role": "Jungle",
-              "rating": 81
-            },
-            {
-              "username": "VicLa",
-              "role": "Mid",
-              "rating": 84
-            },
-            {
-              "username": "Aiming",
-              "role": "ADC",
-              "rating": 92
-            },
-            {
-              "username": "Life",
-              "role": "Support",
-              "rating": 88
-            }
-          ]
-        },
         "kiwoom-drx": {
           "name": "Kiwoom DRX",
           "league": "LCK",
           "worldsFinish": "Champion",
           "logo": "2022/kiwoom-drx.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/e1/DRX_allmode.png/200px-DRX_allmode.png",
           "players": [
             {
               "username": "Kingen",
@@ -5028,6 +5100,7 @@
           "league": "LCK",
           "worldsFinish": "Finalist",
           "logo": "2022/t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/T1_2019_full_allmode.png/600px-T1_2019_full_allmode.png",
           "players": [
             {
               "username": "Zeus",
@@ -5061,6 +5134,7 @@
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2022/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/07/Gen.G_Esports_2026_allmode.png/600px-Gen.G_Esports_2026_allmode.png",
           "players": [
             {
               "username": "Doran",
@@ -5096,6 +5170,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2022/royal-never-give-up.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/79/Royal_Never_Give_Up_allmode.png/600px-Royal_Never_Give_Up_allmode.png",
           "players": [
             {
               "username": "Breathe",
@@ -5129,6 +5204,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2022/edward-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c9/EDward_Gaming_2017_darkmode.png/600px-EDward_Gaming_2017_darkmode.png",
           "players": [
             {
               "username": "Flandre",
@@ -5157,77 +5233,12 @@
             }
           ]
         },
-        "victory-five": {
-          "name": "Victory Five",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2022/victory-five.png",
-          "players": [
-            {
-              "username": "Rich",
-              "role": "Top",
-              "rating": 94
-            },
-            {
-              "username": "Karsa",
-              "role": "Jungle",
-              "rating": 78
-            },
-            {
-              "username": "Rookie",
-              "role": "Mid",
-              "rating": 95
-            },
-            {
-              "username": "Photic",
-              "role": "ADC",
-              "rating": 97
-            },
-            {
-              "username": "ppgod",
-              "role": "Support",
-              "rating": 82
-            }
-          ]
-        },
-        "lng-esports": {
-          "name": "LNG Esports",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2022/lng-esports.png",
-          "players": [
-            {
-              "username": "Ale",
-              "role": "Top",
-              "rating": 79
-            },
-            {
-              "username": "Tarzan",
-              "role": "Jungle",
-              "rating": 85
-            },
-            {
-              "username": "Doinb",
-              "role": "Mid",
-              "rating": 91
-            },
-            {
-              "username": "Light",
-              "role": "ADC",
-              "rating": 97
-            },
-            {
-              "username": "LvMao",
-              "role": "Support",
-              "rating": 76
-            }
-          ]
-        },
         "jd-gaming": {
           "name": "JD Gaming",
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2022/jd-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f3/JD_Gaming_2021_full_allmode.png/600px-JD_Gaming_2021_full_allmode.png",
           "players": [
             {
               "username": "369",
@@ -5261,6 +5272,7 @@
           "league": "LPL",
           "worldsFinish": "Groups",
           "logo": "2022/top-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2e/Top_Esports_full_allmode.png/600px-Top_Esports_full_allmode.png",
           "players": [
             {
               "username": "Wayward",
@@ -5296,6 +5308,7 @@
           "league": "LEC",
           "worldsFinish": "PlayIns",
           "logo": "2022/mad-lions-koi.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f4/MAD_Lions_2019_solid.png/177px-MAD_Lions_2019_solid.png",
           "players": [
             {
               "username": "Armut",
@@ -5329,6 +5342,7 @@
           "league": "LEC",
           "worldsFinish": "Groups",
           "logo": "2022/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Wunder",
@@ -5362,6 +5376,7 @@
           "league": "LEC",
           "worldsFinish": "Groups",
           "logo": "2022/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9e/G2_Esports_2020_full_darkmode.png/600px-G2_Esports_2020_full_darkmode.png",
           "players": [
             {
               "username": "BrokenBlade",
@@ -5395,6 +5410,7 @@
           "league": "LEC",
           "worldsFinish": "Quarterfinals",
           "logo": "2022/rogue.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/c/c8/Rogue_2021_darkmode.png/600px-Rogue_2021_darkmode.png",
           "players": [
             {
               "username": "Odoamne",
@@ -5430,6 +5446,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2022/evil-geniuses.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/78/Evil_Geniuses_2020_full_darkmode.png/600px-Evil_Geniuses_2020_full_darkmode.png",
           "players": [
             {
               "username": "Impact",
@@ -5463,6 +5480,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2022/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f8/Cloud9_allmode.png/279px-Cloud9_allmode.png",
           "players": [
             {
               "username": "Fudge",
@@ -5496,6 +5514,7 @@
           "league": "LCS",
           "worldsFinish": "Groups",
           "logo": "2022/100-thieves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/5/57/100_Thieves_full_darkmode.png/600px-100_Thieves_full_darkmode.png",
           "players": [
             {
               "username": "Ssumday",
@@ -5531,6 +5550,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2022/loud.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/e2/LOUD_2025_full_allmode.png/900px-LOUD_2025_full_allmode.png",
           "players": [
             {
               "username": "Robo",
@@ -5566,6 +5586,7 @@
           "league": "PCS",
           "worldsFinish": "PlayIns",
           "logo": "2022/beyond-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Beyond_Gaming_full_darkmode.png/600px-Beyond_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "Likai",
@@ -5599,6 +5620,7 @@
           "league": "LJL",
           "worldsFinish": "PlayIns",
           "logo": "2022/detonation-focusme.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/fc/DetonatioN_Gaming_2015_darkmode.png/248px-DetonatioN_Gaming_2015_darkmode.png",
           "players": [
             {
               "username": "Evi",
@@ -5632,6 +5654,7 @@
           "league": "VCS",
           "worldsFinish": "PlayIns",
           "logo": "2022/saigon-buffalo.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/df/Saigon_Buffalo_full_allmode.png/600px-Saigon_Buffalo_full_allmode.png",
           "players": [
             {
               "username": "Hasmed",
@@ -5665,6 +5688,7 @@
           "league": "PCS",
           "worldsFinish": "Groups",
           "logo": "2022/ctbc-flying-oyster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/86/CTBC_Flying_Oyster_2022_allmode.png/900px-CTBC_Flying_Oyster_2022_allmode.png",
           "players": [
             {
               "username": "Rest",
@@ -5698,6 +5722,7 @@
           "league": "VCS",
           "worldsFinish": "Groups",
           "logo": "2022/gam-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/72/GAM_Esports_2021_full_allmode.png/900px-GAM_Esports_2021_full_allmode.png",
           "players": [
             {
               "username": "Kiaya",
@@ -5735,6 +5760,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2023/lng-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/80/LNG_Esports_2024_allmode.png/600px-LNG_Esports_2024_allmode.png",
           "players": [
             {
               "username": "Zika",
@@ -5763,77 +5789,12 @@
             }
           ]
         },
-        "edward-gaming": {
-          "name": "EDward Gaming",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2023/edward-gaming.png",
-          "players": [
-            {
-              "username": "Ale",
-              "role": "Top",
-              "rating": 83
-            },
-            {
-              "username": "Jiejie",
-              "role": "Jungle",
-              "rating": 94
-            },
-            {
-              "username": "FoFo",
-              "role": "Mid",
-              "rating": 95
-            },
-            {
-              "username": "Uzi",
-              "role": "ADC",
-              "rating": 72
-            },
-            {
-              "username": "Meiko",
-              "role": "Support",
-              "rating": 83
-            }
-          ]
-        },
-        "top-esports": {
-          "name": "Top Esports",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2023/top-esports.png",
-          "players": [
-            {
-              "username": "Wayward",
-              "role": "Top",
-              "rating": 69
-            },
-            {
-              "username": "Tian",
-              "role": "Jungle",
-              "rating": 85
-            },
-            {
-              "username": "Rookie",
-              "role": "Mid",
-              "rating": 93
-            },
-            {
-              "username": "JackeyLove",
-              "role": "ADC",
-              "rating": 98
-            },
-            {
-              "username": "Mark",
-              "role": "Support",
-              "rating": 93
-            }
-          ]
-        },
         "weibo-gaming": {
           "name": "Weibo Gaming",
           "league": "LPL",
           "worldsFinish": "Finalist",
           "logo": "2023/weibo-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/0e/Weibo_Gaming_full_darkmode.png/600px-Weibo_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "TheShy",
@@ -5867,6 +5828,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2023/jd-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f3/JD_Gaming_2021_full_allmode.png/600px-JD_Gaming_2021_full_allmode.png",
           "players": [
             {
               "username": "369",
@@ -5900,6 +5862,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2023/bilibili-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/74/Bilibili_Gaming_2021_full_allmode.png/600px-Bilibili_Gaming_2021_full_allmode.png",
           "players": [
             {
               "username": "Bin",
@@ -5935,6 +5898,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2023/kt-rolster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/8e/Kt_Rolster_2026_full_darkmode.png/600px-Kt_Rolster_2026_full_darkmode.png",
           "players": [
             {
               "username": "Kiin",
@@ -5963,44 +5927,12 @@
             }
           ]
         },
-        "hanwha-life-esports": {
-          "name": "Hanwha Life Esports",
-          "league": "LCK",
-          "worldsFinish": "PlayIns",
-          "logo": "2023/hanwha-life-esports.png",
-          "players": [
-            {
-              "username": "Kingen",
-              "role": "Top",
-              "rating": 74
-            },
-            {
-              "username": "Grizzly",
-              "role": "Jungle",
-              "rating": 74
-            },
-            {
-              "username": "Zeka",
-              "role": "Mid",
-              "rating": 80
-            },
-            {
-              "username": "Viper",
-              "role": "ADC",
-              "rating": 90
-            },
-            {
-              "username": "Life",
-              "role": "Support",
-              "rating": 70
-            }
-          ]
-        },
         "dplus-kia": {
           "name": "Dplus Kia",
           "league": "LCK",
           "worldsFinish": "Swiss",
           "logo": "2023/dplus-kia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/ab/Dplus_full_darkmode.png/600px-Dplus_full_darkmode.png",
           "players": [
             {
               "username": "Canna",
@@ -6029,44 +5961,12 @@
             }
           ]
         },
-        "kiwoom-drx": {
-          "name": "Kiwoom DRX",
-          "league": "LCK",
-          "worldsFinish": "PlayIns",
-          "logo": "2023/kiwoom-drx.png",
-          "players": [
-            {
-              "username": "Rascal",
-              "role": "Top",
-              "rating": 67
-            },
-            {
-              "username": "Croco",
-              "role": "Jungle",
-              "rating": 70
-            },
-            {
-              "username": "FATE",
-              "role": "Mid",
-              "rating": 73
-            },
-            {
-              "username": "Paduck",
-              "role": "ADC",
-              "rating": 66
-            },
-            {
-              "username": "BeryL",
-              "role": "Support",
-              "rating": 62
-            }
-          ]
-        },
         "t1": {
           "name": "T1",
           "league": "LCK",
           "worldsFinish": "Champion",
           "logo": "2023/t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/T1_2019_full_allmode.png/600px-T1_2019_full_allmode.png",
           "players": [
             {
               "username": "Zeus",
@@ -6100,6 +6000,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2023/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/07/Gen.G_Esports_2026_allmode.png/600px-Gen.G_Esports_2026_allmode.png",
           "players": [
             {
               "username": "Doran",
@@ -6130,44 +6031,12 @@
         }
       },
       "NA": {
-        "golden-guardians": {
-          "name": "Golden Guardians",
-          "league": "LCS",
-          "worldsFinish": "PlayIns",
-          "logo": "2023/golden-guardians.png",
-          "players": [
-            {
-              "username": "Licorice",
-              "role": "Top",
-              "rating": 86
-            },
-            {
-              "username": "River",
-              "role": "Jungle",
-              "rating": 94
-            },
-            {
-              "username": "Gori",
-              "role": "Mid",
-              "rating": 86
-            },
-            {
-              "username": "Stixxay",
-              "role": "ADC",
-              "rating": 80
-            },
-            {
-              "username": "huhi",
-              "role": "Support",
-              "rating": 85
-            }
-          ]
-        },
         "team-liquid": {
           "name": "Team Liquid",
           "league": "LCS",
           "worldsFinish": "Swiss",
           "logo": "2023/team-liquid.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/6f/Team_Liquid_2023_darkmode.png/176px-Team_Liquid_2023_darkmode.png",
           "players": [
             {
               "username": "Summit",
@@ -6201,6 +6070,7 @@
           "league": "LCS",
           "worldsFinish": "Swiss",
           "logo": "2023/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a2/Cloud9_2023_full_allmode.png/900px-Cloud9_2023_full_allmode.png",
           "players": [
             {
               "username": "Fudge",
@@ -6234,6 +6104,7 @@
           "league": "LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2023/nrg.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/de/NRG_2020_darkmode.png/814px-NRG_2020_darkmode.png",
           "players": [
             {
               "username": "Dhokla",
@@ -6269,6 +6140,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2023/team-bds.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/60/Team_BDS_2021_allmode.png/166px-Team_BDS_2021_allmode.png",
           "players": [
             {
               "username": "Adam",
@@ -6302,6 +6174,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2023/mad-lions-koi.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/1e/MAD_Lions_May_2023_allmode.png/176px-MAD_Lions_May_2023_allmode.png",
           "players": [
             {
               "username": "Chasy",
@@ -6335,6 +6208,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2023/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9e/G2_Esports_2020_full_darkmode.png/600px-G2_Esports_2020_full_darkmode.png",
           "players": [
             {
               "username": "BrokenBlade",
@@ -6368,6 +6242,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2023/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Oscarinin",
@@ -6403,6 +6278,7 @@
           "league": "PCS",
           "worldsFinish": "PlayIns",
           "logo": "2023/psg-talon.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/09/PSG_Talon_allmode.png/269px-PSG_Talon_allmode.png",
           "players": [
             {
               "username": "Azhi",
@@ -6436,6 +6312,7 @@
           "league": "VCS",
           "worldsFinish": "Swiss",
           "logo": "2023/gam-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/72/GAM_Esports_2021_full_allmode.png/900px-GAM_Esports_2021_full_allmode.png",
           "players": [
             {
               "username": "Kiaya",
@@ -6469,6 +6346,7 @@
           "league": "LJL",
           "worldsFinish": "PlayIns",
           "logo": "2023/detonation-focusme.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/08/DetonatioN_FocusMe_2022_full_darkmode.png/900px-DetonatioN_FocusMe_2022_full_darkmode.png",
           "players": [
             {
               "username": "apaMEN",
@@ -6503,6 +6381,7 @@
           "league": "PCS",
           "worldsFinish": "PlayIns",
           "logo": "2023/ctbc-flying-oyster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/86/CTBC_Flying_Oyster_2022_allmode.png/900px-CTBC_Flying_Oyster_2022_allmode.png",
           "players": [
             {
               "username": "Rest",
@@ -6536,6 +6415,7 @@
           "league": "VCS",
           "worldsFinish": "PlayIns",
           "logo": "2023/team-whales.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/88/Team_Whales_Vietnam_2022_full_darkmode.png/600px-Team_Whales_Vietnam_2022_full_darkmode.png",
           "players": [
             {
               "username": "Sparda",
@@ -6571,6 +6451,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2023/loud.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/e2/LOUD_2025_full_allmode.png/900px-LOUD_2025_full_allmode.png",
           "players": [
             {
               "username": "Robo",
@@ -6608,6 +6489,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2024/weibo-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/0e/Weibo_Gaming_full_darkmode.png/600px-Weibo_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "Breathe",
@@ -6641,6 +6523,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2024/lng-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/80/LNG_Esports_2024_allmode.png/600px-LNG_Esports_2024_allmode.png",
           "players": [
             {
               "username": "Zika",
@@ -6669,77 +6552,12 @@
             }
           ]
         },
-        "ninjas-in-pyjamas": {
-          "name": "Ninjas in Pyjamas",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2024/ninjas-in-pyjamas.png",
-          "players": [
-            {
-              "username": "shanji",
-              "role": "Top",
-              "rating": 86
-            },
-            {
-              "username": "Leyan",
-              "role": "Jungle",
-              "rating": 90
-            },
-            {
-              "username": "Rookie",
-              "role": "Mid",
-              "rating": 97
-            },
-            {
-              "username": "Photic",
-              "role": "ADC",
-              "rating": 88
-            },
-            {
-              "username": "Zhuo",
-              "role": "Support",
-              "rating": 91
-            }
-          ]
-        },
-        "jd-gaming": {
-          "name": "JD Gaming",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2024/jd-gaming.png",
-          "players": [
-            {
-              "username": "Flandre",
-              "role": "Top",
-              "rating": 81
-            },
-            {
-              "username": "Kanavi",
-              "role": "Jungle",
-              "rating": 98
-            },
-            {
-              "username": "Yagao",
-              "role": "Mid",
-              "rating": 72
-            },
-            {
-              "username": "Ruler",
-              "role": "ADC",
-              "rating": 90
-            },
-            {
-              "username": "MISSING",
-              "role": "Support",
-              "rating": 87
-            }
-          ]
-        },
         "bilibili-gaming": {
           "name": "Bilibili Gaming",
           "league": "LPL",
           "worldsFinish": "Finalist",
           "logo": "2024/bilibili-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/74/Bilibili_Gaming_2021_full_allmode.png/600px-Bilibili_Gaming_2021_full_allmode.png",
           "players": [
             {
               "username": "Bin",
@@ -6773,6 +6591,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2024/top-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2e/Top_Esports_full_allmode.png/600px-Top_Esports_full_allmode.png",
           "players": [
             {
               "username": "369",
@@ -6808,6 +6627,7 @@
           "league": "LCK",
           "worldsFinish": "Champion",
           "logo": "2024/t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/T1_2019_full_allmode.png/600px-T1_2019_full_allmode.png",
           "players": [
             {
               "username": "Zeus",
@@ -6841,6 +6661,7 @@
           "league": "LCK",
           "worldsFinish": "Swiss",
           "logo": "2024/dplus-kia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/ab/Dplus_full_darkmode.png/600px-Dplus_full_darkmode.png",
           "players": [
             {
               "username": "Kingen",
@@ -6869,77 +6690,12 @@
             }
           ]
         },
-        "kt-rolster": {
-          "name": "KT Rolster",
-          "league": "LCK",
-          "worldsFinish": "PlayIns",
-          "logo": "2024/kt-rolster.png",
-          "players": [
-            {
-              "username": "PerfecT",
-              "role": "Top",
-              "rating": 73
-            },
-            {
-              "username": "Pyosik",
-              "role": "Jungle",
-              "rating": 78
-            },
-            {
-              "username": "Bdd",
-              "role": "Mid",
-              "rating": 95
-            },
-            {
-              "username": "Deft",
-              "role": "ADC",
-              "rating": 92
-            },
-            {
-              "username": "BeryL",
-              "role": "Support",
-              "rating": 74
-            }
-          ]
-        },
-        "bnk-fearx": {
-          "name": "BNK FEARX",
-          "league": "LCK",
-          "worldsFinish": "PlayIns",
-          "logo": "2024/bnk-fearx.png",
-          "players": [
-            {
-              "username": "Clear",
-              "role": "Top",
-              "rating": 75
-            },
-            {
-              "username": "Raptor",
-              "role": "Jungle",
-              "rating": 80
-            },
-            {
-              "username": "Clozer",
-              "role": "Mid",
-              "rating": 74
-            },
-            {
-              "username": "Hena",
-              "role": "ADC",
-              "rating": 71
-            },
-            {
-              "username": "Duro",
-              "role": "Support",
-              "rating": 71
-            }
-          ]
-        },
         "gen-g": {
           "name": "Gen.G",
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2024/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/07/Gen.G_Esports_2026_allmode.png/600px-Gen.G_Esports_2026_allmode.png",
           "players": [
             {
               "username": "Kiin",
@@ -6973,6 +6729,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2024/hanwha-life-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/7c/Hanwha_Life_Esports_full_darkmode.png/600px-Hanwha_Life_Esports_full_darkmode.png",
           "players": [
             {
               "username": "Doran",
@@ -7008,6 +6765,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2024/mad-lions-koi.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/1/1e/MAD_Lions_May_2023_allmode.png/176px-MAD_Lions_May_2023_allmode.png",
           "players": [
             {
               "username": "Myrwn",
@@ -7041,6 +6799,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2024/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Oscarinin",
@@ -7074,6 +6833,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2024/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9e/G2_Esports_2020_full_darkmode.png/600px-G2_Esports_2020_full_darkmode.png",
           "players": [
             {
               "username": "BrokenBlade",
@@ -7109,6 +6869,7 @@
           "league": "VCS",
           "worldsFinish": "PlayIns",
           "logo": "2024/mgn-vikings-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/81/Vikings_Esports_2023_allmode.png/190px-Vikings_Esports_2023_allmode.png",
           "players": [
             {
               "username": "Nanaue",
@@ -7142,6 +6903,7 @@
           "league": "PCS",
           "worldsFinish": "Swiss",
           "logo": "2024/psg-talon.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f3/PSG_Talon_2024_darkmode.png/268px-PSG_Talon_2024_darkmode.png",
           "players": [
             {
               "username": "Azhi",
@@ -7175,6 +6937,7 @@
           "league": "VCS",
           "worldsFinish": "Swiss",
           "logo": "2024/gam-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/72/GAM_Esports_2021_full_allmode.png/900px-GAM_Esports_2021_full_allmode.png",
           "players": [
             {
               "username": "Kiaya",
@@ -7208,6 +6971,7 @@
           "league": "LJL",
           "worldsFinish": "PlayIns",
           "logo": "2024/fukuoka-softbank-hawks-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/26/Fukuoka_SoftBank_Hawks_2024_darkmode.png/600px-Fukuoka_SoftBank_Hawks_2024_darkmode.png",
           "players": [
             {
               "username": "Evi",
@@ -7243,6 +7007,7 @@
           "league": "CBLOL",
           "worldsFinish": "Swiss",
           "logo": "2024/pain-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/6d/PaiN_Gaming_2017_darkmode.png/900px-PaiN_Gaming_2017_darkmode.png",
           "players": [
             {
               "username": "Wizer",
@@ -7278,6 +7043,7 @@
           "league": "LCS",
           "worldsFinish": "PlayIns",
           "logo": "2024/100-thieves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/5/57/100_Thieves_full_darkmode.png/600px-100_Thieves_full_darkmode.png",
           "players": [
             {
               "username": "Sniper",
@@ -7311,6 +7077,7 @@
           "league": "LCS",
           "worldsFinish": "Swiss",
           "logo": "2024/team-liquid.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/28/Team_Liquid_2024_full_darkmode.png/900px-Team_Liquid_2024_full_darkmode.png",
           "players": [
             {
               "username": "Impact",
@@ -7344,6 +7111,7 @@
           "league": "LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2024/flyquest.png",
+          "logoUrl": "https://liquipedia.net/leagueoflegends/File:FlyQuest_2024_full_lightmode.png",
           "players": [
             {
               "username": "Bwipo",
@@ -7381,6 +7149,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2025/top-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2e/Top_Esports_full_allmode.png/600px-Top_Esports_full_allmode.png",
           "players": [
             {
               "username": "369",
@@ -7414,6 +7183,7 @@
           "league": "LPL",
           "worldsFinish": "PlayIns",
           "logo": "2025/invictus-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Invictus_Gaming_full_darkmode.png/600px-Invictus_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "TheShy",
@@ -7442,77 +7212,12 @@
             }
           ]
         },
-        "jd-gaming": {
-          "name": "JD Gaming",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2025/jd-gaming.png",
-          "players": [
-            {
-              "username": "Xiaoxu",
-              "role": "Top",
-              "rating": 70
-            },
-            {
-              "username": "Xun",
-              "role": "Jungle",
-              "rating": 88
-            },
-            {
-              "username": "Scout",
-              "role": "Mid",
-              "rating": 82
-            },
-            {
-              "username": "Peyz",
-              "role": "ADC",
-              "rating": 94
-            },
-            {
-              "username": "Zhuo",
-              "role": "Support",
-              "rating": 94
-            }
-          ]
-        },
-        "weibo-gaming": {
-          "name": "Weibo Gaming",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2025/weibo-gaming.png",
-          "players": [
-            {
-              "username": "Breathe",
-              "role": "Top",
-              "rating": 79
-            },
-            {
-              "username": "Tian",
-              "role": "Jungle",
-              "rating": 87
-            },
-            {
-              "username": "Xiaohu",
-              "role": "Mid",
-              "rating": 84
-            },
-            {
-              "username": "Light",
-              "role": "ADC",
-              "rating": 84
-            },
-            {
-              "username": "Crisp",
-              "role": "Support",
-              "rating": 92
-            }
-          ]
-        },
         "bilibili-gaming": {
           "name": "Bilibili Gaming",
           "league": "LPL",
           "worldsFinish": "Swiss",
           "logo": "2025/bilibili-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/74/Bilibili_Gaming_2021_full_allmode.png/600px-Bilibili_Gaming_2021_full_allmode.png",
           "players": [
             {
               "username": "Bin",
@@ -7546,6 +7251,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2025/anyone-s-legend.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a4/Anyone%27s_Legend_full_darkmode.png/600px-Anyone%27s_Legend_full_darkmode.png",
           "players": [
             {
               "username": "Flandre",
@@ -7581,6 +7287,7 @@
           "league": "LCK",
           "worldsFinish": "Champion",
           "logo": "2025/t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/T1_2019_full_allmode.png/600px-T1_2019_full_allmode.png",
           "players": [
             {
               "username": "Doran",
@@ -7614,6 +7321,7 @@
           "league": "LCK",
           "worldsFinish": "Finalist",
           "logo": "2025/kt-rolster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/8e/Kt_Rolster_2026_full_darkmode.png/600px-Kt_Rolster_2026_full_darkmode.png",
           "players": [
             {
               "username": "PerfecT",
@@ -7647,6 +7355,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2025/hanwha-life-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/7c/Hanwha_Life_Esports_full_darkmode.png/600px-Hanwha_Life_Esports_full_darkmode.png",
           "players": [
             {
               "username": "Zeus",
@@ -7680,6 +7389,7 @@
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2025/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/07/Gen.G_Esports_2026_allmode.png/600px-Gen.G_Esports_2026_allmode.png",
           "players": [
             {
               "username": "Kiin",
@@ -7715,6 +7425,7 @@
           "league": "LCP",
           "worldsFinish": "Swiss",
           "logo": "2025/team-secret-whales.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Secret_Whales_full_darkmode.png/600px-Secret_Whales_full_darkmode.png",
           "players": [
             {
               "username": "Hiro02",
@@ -7749,6 +7460,7 @@
           "league": "LCP",
           "worldsFinish": "Quarterfinals",
           "logo": "2025/ctbc-flying-oyster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/86/CTBC_Flying_Oyster_2022_allmode.png/900px-CTBC_Flying_Oyster_2022_allmode.png",
           "players": [
             {
               "username": "Rest",
@@ -7783,6 +7495,7 @@
           "league": "LCP",
           "worldsFinish": "Swiss",
           "logo": "2025/psg-talon.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/dd/PSG_Talon_2025_full_allmode.png/600px-PSG_Talon_2025_full_allmode.png",
           "players": [
             {
               "username": "Azhi",
@@ -7818,6 +7531,7 @@
           "league": "LTA S",
           "worldsFinish": "Swiss",
           "logo": "2025/vivo-keyd-stars.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a8/Keyd_Stars_2022_full_darkmode.png/900px-Keyd_Stars_2022_full_darkmode.png",
           "players": [
             {
               "username": "Boal",
@@ -7853,6 +7567,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2025/fnatic.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/e/ea/Fnatic_2020_full_darkmode.png/600px-Fnatic_2020_full_darkmode.png",
           "players": [
             {
               "username": "Oscarinin",
@@ -7886,6 +7601,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2025/movistar-koi.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/6c/Movistar_KOI_2025_allmode.png/600px-Movistar_KOI_2025_allmode.png",
           "players": [
             {
               "username": "Myrwn",
@@ -7919,6 +7635,7 @@
           "league": "LEC",
           "worldsFinish": "Quarterfinals",
           "logo": "2025/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9e/G2_Esports_2020_full_darkmode.png/600px-G2_Esports_2020_full_darkmode.png",
           "players": [
             {
               "username": "BrokenBlade",
@@ -7954,6 +7671,7 @@
           "league": "LTA N",
           "worldsFinish": "Swiss",
           "logo": "2025/100-thieves.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/5/57/100_Thieves_full_darkmode.png/600px-100_Thieves_full_darkmode.png",
           "players": [
             {
               "username": "Dhokla",
@@ -7987,6 +7705,7 @@
           "league": "LTA N",
           "worldsFinish": "Swiss",
           "logo": "2025/flyquest.png",
+          "logoUrl": "https://liquipedia.net/leagueoflegends/File:FlyQuest_2024_full_lightmode.png",
           "players": [
             {
               "username": "Bwipo",
@@ -8024,6 +7743,7 @@
           "league": "LPL",
           "worldsFinish": "Semifinals",
           "logo": "2026/invictus-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Invictus_Gaming_full_darkmode.png/600px-Invictus_Gaming_full_darkmode.png",
           "players": [
             {
               "username": "TheShy",
@@ -8057,6 +7777,7 @@
           "league": "LPL",
           "worldsFinish": "Quarterfinals",
           "logo": "2026/top-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/2e/Top_Esports_full_allmode.png/600px-Top_Esports_full_allmode.png",
           "players": [
             {
               "username": "369",
@@ -8086,77 +7807,12 @@
             }
           ]
         },
-        "team-we": {
-          "name": "Team WE",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2026/team-we.png",
-          "players": [
-            {
-              "username": "Cube",
-              "role": "Top",
-              "rating": 64
-            },
-            {
-              "username": "Monki",
-              "role": "Jungle",
-              "rating": 70
-            },
-            {
-              "username": "Karis",
-              "role": "Mid",
-              "rating": 67
-            },
-            {
-              "username": "About",
-              "role": "ADC",
-              "rating": 83
-            },
-            {
-              "username": "Erha",
-              "role": "Support",
-              "rating": 92
-            }
-          ]
-        },
-        "jd-gaming": {
-          "name": "JD Gaming",
-          "league": "LPL",
-          "worldsFinish": "PlayIns",
-          "logo": "2026/jd-gaming.png",
-          "players": [
-            {
-              "username": "Xiaoxu",
-              "role": "Top",
-              "rating": 78
-            },
-            {
-              "username": "JunJia",
-              "role": "Jungle",
-              "rating": 83
-            },
-            {
-              "username": "HongQ",
-              "role": "Mid",
-              "rating": 94
-            },
-            {
-              "username": "GALA",
-              "role": "ADC",
-              "rating": 84
-            },
-            {
-              "username": "Vampire",
-              "role": "Support",
-              "rating": 91
-            }
-          ]
-        },
         "bilibili-gaming": {
           "name": "Bilibili Gaming",
           "league": "LPL",
           "worldsFinish": "Champion",
           "logo": "2026/bilibili-gaming.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/74/Bilibili_Gaming_2021_full_allmode.png/600px-Bilibili_Gaming_2021_full_allmode.png",
           "players": [
             {
               "username": "Bin",
@@ -8190,6 +7846,7 @@
           "league": "LPL",
           "worldsFinish": "Swiss",
           "logo": "2026/anyone-s-legend.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a4/Anyone%27s_Legend_full_darkmode.png/600px-Anyone%27s_Legend_full_darkmode.png",
           "players": [
             {
               "username": "Breathe",
@@ -8225,6 +7882,7 @@
           "league": "LEC",
           "worldsFinish": "Quarterfinals",
           "logo": "2026/karmine-corp.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/ae/Karmine_Corp_full_allmode.png/600px-Karmine_Corp_full_allmode.png",
           "players": [
             {
               "username": "Canna",
@@ -8258,6 +7916,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2026/movistar-koi.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/6/6c/Movistar_KOI_2025_allmode.png/600px-Movistar_KOI_2025_allmode.png",
           "players": [
             {
               "username": "Myrwn",
@@ -8291,6 +7950,7 @@
           "league": "LEC",
           "worldsFinish": "Swiss",
           "logo": "2026/g2-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/9/9e/G2_Esports_2020_full_darkmode.png/600px-G2_Esports_2020_full_darkmode.png",
           "players": [
             {
               "username": "BrokenBlade",
@@ -8326,6 +7986,7 @@
           "league": "LCS",
           "worldsFinish": "PlayIns",
           "logo": "2026/cloud9.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/a2/Cloud9_2023_full_allmode.png/900px-Cloud9_2023_full_allmode.png",
           "players": [
             {
               "username": "Thanatos",
@@ -8359,6 +8020,7 @@
           "league": "LCS",
           "worldsFinish": "Swiss",
           "logo": "2026/team-liquid.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/2/28/Team_Liquid_2024_full_darkmode.png/900px-Team_Liquid_2024_full_darkmode.png",
           "players": [
             {
               "username": "Morgan",
@@ -8392,6 +8054,7 @@
           "league": "LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2026/lyon.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/47/LYON_2025_full_allmode.png/900px-LYON_2025_full_allmode.png",
           "players": [
             {
               "username": "Dhokla",
@@ -8427,6 +8090,7 @@
           "league": "LCP",
           "worldsFinish": "PlayIns",
           "logo": "2026/mvk-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/7f/MVK_Esports_full_allmode.png/900px-MVK_Esports_full_allmode.png",
           "players": [
             {
               "username": "Kratos",
@@ -8460,6 +8124,7 @@
           "league": "LCP",
           "worldsFinish": "Swiss",
           "logo": "2026/ctbc-flying-oyster.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/8/86/CTBC_Flying_Oyster_2022_allmode.png/900px-CTBC_Flying_Oyster_2022_allmode.png",
           "players": [
             {
               "username": "Rest",
@@ -8493,6 +8158,7 @@
           "league": "LCP",
           "worldsFinish": "Swiss",
           "logo": "2026/team-secret-whales.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/4/40/Secret_Whales_full_darkmode.png/600px-Secret_Whales_full_darkmode.png",
           "players": [
             {
               "username": "Pun",
@@ -8528,6 +8194,7 @@
           "league": "CBLOL",
           "worldsFinish": "PlayIns",
           "logo": "2026/furia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/ad/FURIA_Esports_full_darkmode.png/900px-FURIA_Esports_full_darkmode.png",
           "players": [
             {
               "username": "Guigo",
@@ -8561,6 +8228,7 @@
           "league": "CBLOL",
           "worldsFinish": "Swiss",
           "logo": "2026/l-s.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/d/d3/LOS_full_allmode.png/600px-LOS_full_allmode.png",
           "players": [
             {
               "username": "Zest",
@@ -8596,6 +8264,7 @@
           "league": "LCK",
           "worldsFinish": "Finalist",
           "logo": "2026/gen-g.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/0/07/Gen.G_Esports_2026_allmode.png/600px-Gen.G_Esports_2026_allmode.png",
           "players": [
             {
               "username": "Kiin",
@@ -8629,6 +8298,7 @@
           "league": "LCK",
           "worldsFinish": "Swiss",
           "logo": "2026/hanwha-life-esports.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/7/7c/Hanwha_Life_Esports_full_darkmode.png/600px-Hanwha_Life_Esports_full_darkmode.png",
           "players": [
             {
               "username": "Zeus",
@@ -8662,6 +8332,7 @@
           "league": "LCK",
           "worldsFinish": "Quarterfinals",
           "logo": "2026/dplus-kia.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/a/ab/Dplus_full_darkmode.png/600px-Dplus_full_darkmode.png",
           "players": [
             {
               "username": "Siwoo",
@@ -8695,6 +8366,7 @@
           "league": "LCK",
           "worldsFinish": "Semifinals",
           "logo": "2026/t1.png",
+          "logoUrl": "https://liquipedia.net/commons/images/thumb/f/f0/T1_2019_full_allmode.png/600px-T1_2019_full_allmode.png",
           "players": [
             {
               "username": "Doran",

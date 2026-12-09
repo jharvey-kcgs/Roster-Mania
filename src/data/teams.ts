@@ -1,7 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 // Change this one import when the hand-edited file replaces the generated one.
-import worldsJson from '../../data-src/worlds-teams.generated.json';
+import worldsJson from '../../data-src/worlds-teams.json';
 import { TEAM_LOGOS } from '@/data/teamLogos';
 import type { RegionId } from '@/data/regions';
 import type { Role } from '@/types/run';
