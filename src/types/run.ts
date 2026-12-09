@@ -41,6 +41,8 @@ export type RunPlayer = {
   teamId: string;
   teamName: string;
   year: number;
+  /** 60 to 99. Hidden while drafting; revealed on the roster summary. */
+  rating: number;
 };
 
 export type RunRecord = {

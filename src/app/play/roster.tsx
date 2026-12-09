@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -9,6 +9,9 @@ import { TeamCard } from '@/components/TeamCard';
 import { REGIONS } from '@/data/regions';
 import { ALL_TEAMS, getTeamsForRegion } from '@/data/teams';
 import { drawTeams } from '@/engine/rosterDraw';
+import { ratingTier, rosterOverall, synergyBonus, synergyPairs } from '@/engine/ratings';
+import { startRun } from '@/state/currentRun';
+import { getSettings } from '@/state/settings';
 import { colors } from '@/theme/colors';
 import { ROLES, ROLE_LABELS, type Role, type RunPlayer } from '@/types/run';
 import type { TeamEntry } from '@/types/team';
@@ -32,6 +35,10 @@ export default function RosterDraftScreen() {
 
   const [picks, setPicks] = useState<RunPlayer[]>([]);
   const [options, setOptions] = useState<TeamEntry[]>(() => drawTeams(pool, 3));
+  const [ratingHints, setRatingHints] = useState(false);
+  useEffect(() => {
+    void getSettings().then((s) => setRatingHints(s.ratingHints));
+  }, []);
   const [openTeam, setOpenTeam] = useState<TeamEntry | null>(null);
 
   const openRoles = ROLES.filter((r) => !picks.some((p) => p.role === r));
@@ -49,11 +56,14 @@ export default function RosterDraftScreen() {
         teamId: openTeam.id,
         teamName: openTeam.name,
         year: openTeam.year,
+        rating: player.rating,
       },
     ]);
     setOpenTeam(null);
     setOptions(drawTeams(pool, 3));
   };
+
+  const pairs = done ? synergyPairs(picks, ALL_TEAMS) : [];
 
   const restart = () => {
     setPicks([]);
@@ -84,6 +94,9 @@ export default function RosterDraftScreen() {
                 <Text style={styles.playerRowHandle} numberOfLines={1}>{openTeam.starters[r].handle}</Text>
                 <Text style={styles.muted}>{open ? ROLE_LABELS[r] : `${ROLE_LABELS[r]} filled by ${taken?.handle}`}</Text>
               </View>
+              {ratingHints && open ? (
+                <Text style={styles.tier}>{ratingTier(openTeam.starters[r].rating)}</Text>
+              ) : null}
             </Pressable>
           );
         })}
@@ -149,12 +162,32 @@ export default function RosterDraftScreen() {
                   <Text style={styles.muted}>
                     {p.teamName} {p.year}
                   </Text>
+                  <Text style={styles.summaryRating}>{p.rating}</Text>
                 </View>
               );
             })}
           </View>
-          <Text style={styles.muted}>The regular season comes next (not built yet).</Text>
-          <AppButton label="DRAFT AGAIN" onPress={restart} />
+          <View style={styles.summary}>
+            <Text style={styles.title}>Team rating {rosterOverall(picks)}</Text>
+            {pairs.length > 0 ? (
+              <>
+                <Text style={styles.muted}>
+                  Chemistry +{synergyBonus(pairs.length)}: former teammates {pairs.map(([a, b]) => `${a} + ${b}`).join(', ')}.
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.muted}>No chemistry bonus: none of your players were teammates.</Text>
+            )}
+          </View>
+          <AppButton
+            label="START SEASON"
+            onPress={() => {
+              if (!regionConfig) return;
+              startRun(regionConfig.id, picks);
+              router.replace('/play/season');
+            }}
+          />
+          <AppButton label="DRAFT AGAIN" variant="secondary" onPress={restart} />
           <AppButton label="HOME" variant="secondary" onPress={() => router.replace('/')} />
         </>
       )}
@@ -201,5 +234,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tier: { fontSize: 28, fontWeight: 'bold', color: colors.accent },
+  summaryRating: { fontSize: 20, fontWeight: 'bold', color: colors.accent },
   summaryHandle: { fontSize: 20, fontWeight: 'bold', flexShrink: 1 },
 });

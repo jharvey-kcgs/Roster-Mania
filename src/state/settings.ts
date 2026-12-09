@@ -8,12 +8,15 @@ export type Settings = {
   alwaysSkipViewer: boolean;
   /** Show champion comfort badges during the draft. */
   draftHints: boolean;
+  /** Show a rating tier (S to D) next to players while drafting your roster. */
+  ratingHints: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   viewerSpeed: 1,
   alwaysSkipViewer: false,
   draftHints: true,
+  ratingHints: false,
 };
 
 const KEY = 'rosterMania.settings';

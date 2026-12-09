@@ -8,7 +8,7 @@ import { colors } from '@/theme/colors';
 const FAQ: { q: string; a: string }[] = [
   {
     q: 'How do I play?',
-    a: 'Tap How to Play on the home screen for a step-by-step walkthrough. In short: pick a region, draft five players from past Worlds teams, play the season, and try to win Worlds.',
+    a: 'Tap How to Play on the home screen for a step-by-step walkthrough. In short: pick a region, draft five players from past Worlds teams, play the season (every game starts with a champion draft), and try to win Worlds.',
   },
   {
     q: 'Which teams and years are in the game?',
@@ -16,7 +16,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'How are players rated?',
-    a: 'Each player gets a rating from 60 to 99 based on their stats compared with other players in the same role and year, plus a small bonus for how far their team went at Worlds. That keeps different eras fair.',
+    a: 'Each player gets a rating from 60 to 99 based on their stats compared with other players in the same role and year, plus a small bonus for how far their team went at Worlds. That keeps different eras fair. The numbers are hidden while you draft, so you pick using what you know about the players; they are revealed when your roster is complete. Settings has an optional Rating hints switch that shows a tier from S to D.',
   },
   {
     q: 'Is Roster Mania free?',
@@ -28,7 +28,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Where does the data come from?',
-    a: 'Player statistics come from Oracle’s Elixir, and team logos from Liquipedia. Champion names and icons come from Riot Games’ public Data Dragon. Team names and logos belong to their respective owners. All of it is bundled in the app.',
+    a: 'Player statistics come from Oracle’s Elixir, and team logos from Liquipedia. Champion names and each player’s champion history come from Oracle’s Elixir too (champion icons are not in the app yet). Team names and logos belong to their respective owners. All of it is bundled in the app.',
   },
   {
     q: 'Is this an official Riot Games app?',

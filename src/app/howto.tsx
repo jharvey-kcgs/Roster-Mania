@@ -30,25 +30,31 @@ const STEPS: Step[] = [
     title: 'Know your ratings',
     body:
       'Every player is rated from 60 to 99 for their own year and role, so a star from 2014 and a star ' +
-      'from 2025 compete on even terms. Players who have played together get a small bonus, ' +
-      'so a roster of teammates can beat a roster of strangers.',
-    ready: false,
+      'from 2025 compete on even terms. The numbers are hidden while you draft: you choose using what you ' +
+      'know about the players. (Settings has an optional Rating hints switch that shows a tier from S to D.) ' +
+      'When your roster is complete you see every rating, your team rating, and a chemistry bonus if any of ' +
+      'your players were teammates.',
+    ready: true,
   },
   {
     title: 'Play the regional season',
     body:
       'Your roster plays a season of best-of-three series against random teams from your region. ' +
       'The number of series matches the real league: for example 7 in North America and 26 in Korea. ' +
-      'Finish high enough and you reach the playoffs.',
-    ready: false,
+      'Each series is a Season Hub visit: see your next opponent, then play it, or simulate it to save time ' +
+      '(handy in a 26-series Korean season). Finish in the top spots of the standings to reach the playoffs. ' +
+      '(The playoffs themselves are coming soon; for now a season ends with the standings.)',
+    ready: true,
   },
   {
     title: 'Draft champions before every game',
     body:
       'Before every game you take part in a pro-style champion draft. Bans are automatic. You pick your ' +
       'champions and the other side picks theirs. Your players play best on champions they were good ' +
-      'on that year, so picks matter.',
-    ready: false,
+      'on that year, so picks matter. Tap a champion, then choose which of your players takes it. ' +
+      'After the draft you can watch the game play out, speed it up, or skip to the recap, which shows ' +
+      'your win chance and every player’s kills, deaths and assists.',
+    ready: true,
   },
   {
     title: 'Win the playoffs',

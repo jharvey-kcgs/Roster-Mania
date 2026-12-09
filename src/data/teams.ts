@@ -18,6 +18,7 @@ const ROLE_BY_JSON: Record<string, Role> = {
   ADC: 'adc',
   Support: 'support',
 };
+const DEFAULT_RATING = 70; // only used if a rating is missing in the JSON
 const REGION_IDS: RegionId[] = ['NA', 'EU', 'KR', 'CN', 'LCP', 'BR'];
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -31,7 +32,11 @@ function build(file: WorldsFile): TeamEntry[] {
         const starters = {} as TeamEntry['starters'];
         for (const p of t.players) {
           const role = ROLE_BY_JSON[p.role];
-          if (role) starters[role] = { playerId: slug(p.username), handle: p.username };
+          if (role) starters[role] = {
+              playerId: slug(p.username),
+              handle: p.username,
+              rating: typeof p.rating === 'number' ? p.rating : DEFAULT_RATING,
+            };
         }
         if (Object.keys(starters).length !== 5) continue; // incomplete roster: skip
         const logo: ImageSourcePropType | undefined = TEAM_LOGOS[`${year}/${region}/${id}`];

@@ -9,9 +9,10 @@ overview for anyone else looking at the repo.*
 > validated): Home with run history, Settings, About & FAQ, a placeholder
 > region list driven by the real season rules, Rajdhani, the theme, the
 > versioning scripts and the EAS config. A first roster draft works
-> end to end on real Worlds team-years (team cards with lane icons). The
-> champion draft, match viewer and Worlds are **not built
-> yet**. Anything
+> end to end on real Worlds team-years (team cards with lane icons), and
+> a full regional season is playable: Season Hub, champion draft, match viewer
+> and recap. Playoffs and Worlds are **not built yet** (a season ends with the
+> standings; only a missed-playoffs run is saved to history). Anything
 > marked *(proposed)* is the plan, not the repo. The full spec lives in
 > `Roster-Mania-Roadmap.md` (kept local, not in the repo — see `.gitignore`).
 
@@ -160,7 +161,11 @@ src/
       roster.tsx                     Roster draft: five draws, three team
                                       cards each, one player per role.
                                       Teams come from data/teams.ts
-      season.tsx, draft.tsx, match.tsx, recap.tsx,
+      season.tsx                     Season hub: next opponent, PLAY / SIM
+                                      buttons, standings with playoff line
+      draft.tsx                      Champion draft: auto bans, AI picks,
+                                      you tap a champion then its player
+      match.tsx                      Match viewer (1x/2x/4x, skip) then recap
       worlds.tsx, summary.tsx        (planned)
 
   components/
@@ -168,6 +173,7 @@ src/
                                       applies Rajdhani. Every screen imports
                                       Text from here.
     AppButton.tsx                    Primary / secondary button
+    TeamLogo.tsx                     Small logo or monogram for lists
     LaneIcon.tsx                     Role icon for Top / Jungle / Mid / ADC /
                                       Support (optional `dimmed` for an
                                       unfilled roster slot)
@@ -196,12 +202,23 @@ src/
 
   types/run.ts                       Role, RunStage + labels, RunRecord
   types/team.ts                      TeamEntry (a Worlds team-year + starters)
+  types/season.ts                    Season, SeasonTeam, SeasonPlayer, Side
+
+  state/currentRun.ts                The run in progress (in memory): season,
+                                      series, game; screens subscribe to it
+  data/champions.ts                  Champion list + per-player champion history
+                                      (from data-src/champion-stats.json)
 
   engine/
     rosterDraw.ts                    drawTeams: N distinct random team-years
                                       per draw (pure, takes an rng)
-    (planned) ratings, comfort, compBonus, draftAI, matchSim, timeline,
-    season, playoffs, swiss, worlds
+    rng.ts                           Seedable rng, shuffle, weighted pick
+    ratings.ts                       Tiers, roster overall, chemistry
+    champComfort.ts                  Champion comfort (0-1) and its rating effect
+    draft.ts                         Pro draft order, auto bans, AI picks
+    matchSim.ts                      Win probability (WIN_K), match timeline
+    season.ts                        Schedule (round robin), standings, sims
+    (planned) compBonus, playoffs, swiss, worlds
 
 assets/
   icon.png, adaptive-icon.png       App icon (gold shield with five player
@@ -213,6 +230,10 @@ assets/
                                      transparent PNGs, gold/brown)
 
 scripts/bump-version.js              Same as League Base / Cooking Base
+scripts/data-build/build-champions.py  Rebuilds data-src/champion-stats.json from the
+                                      Oracle's Elixir CSVs (`python scripts/data-build/build-champions.py <csv-folder>`)
+scripts/simulate-season.ts           Balance check: bot drafters play seasons
+                                      (`npx tsx scripts/simulate-season.ts 300`)
 scripts/validate-teams.js            Checks data-src/worlds-teams.json
 scripts/fetch-logos.js               Downloads each team's logoUrl into
                                       assets/images/teams/ and regenerates
@@ -222,6 +243,8 @@ scripts/data-build/                  build-map.mjs regenerates src/data/worldMap
                                       first draft of the JSON from Oracle's
                                       Elixir CSVs; region-overrides.json
 data-src/worlds-teams.json           THE team data (hand-maintained)
+data-src/champion-stats.json         Champions and each player-year's champion
+                                      history (generated; bundled)
 assets/images/teams/<year>/<id>.png  Downloaded logos (bundled)
 ```
 
@@ -239,7 +262,7 @@ Project root also has `app.config.js`, `eas.json`, `version.json`
   `node scripts/validate-teams.js` (and `node scripts/fetch-logos.js` if you
   added a `logoUrl`)
 - **Tune difficulty** → rating-to-win-probability constants in
-  `matchSim.ts`, then re-run `scripts/simulate-runs.ts` to see the effect
+  `matchSim.ts` (`WIN_K`) and `engine/ratings.ts`, then re-run `npx tsx scripts/simulate-season.ts` to see the effect
 
 ### Docs to update when something changes
 
@@ -391,6 +414,15 @@ becomes a percentile within (year, role), then maps to 60–99. The first draft 
 `scripts/data-build/build-worlds-from-oe.py` (2014 to 2026); after that the
 ratings are plain numbers in the JSON that you can edit by hand. Players with
 under 10 games are pulled toward the middle and noted `low sample`.
+
+**Ratings are hidden during the roster draft** so players choose with their
+own knowledge instead of reading numbers. The roster summary reveals every
+rating, the team rating (average of the five) and a chemistry bonus (+1 per
+pair of former teammates, capped at +3, starting values). An optional
+Settings switch, *Rating hints* (off by default), shows a coarse tier next to
+each player on the team screen: S 94+, A 87+, B 79+, C 71+, D below. The
+helpers are in `src/engine/ratings.ts`. Difficulty is not tuned yet; that
+comes from simulating runs once the season engine exists.
 
 As in League Base, don't trust a guess about data quality: spot-check the
 computed ratings against known greats after every rebuild, and bump the

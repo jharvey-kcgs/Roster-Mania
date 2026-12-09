@@ -1,0 +1,219 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+
+import { AppButton } from '@/components/AppButton';
+import { Text } from '@/components/AppText';
+import { LaneIcon } from '@/components/LaneIcon';
+import { CHAMPIONS, championRole, signatureChampions } from '@/data/champions';
+import { comfort, comfortLabel } from '@/engine/champComfort';
+import { currentStep, openRoles } from '@/engine/draft';
+import { getSettings } from '@/state/settings';
+import { pickChampion, useCurrentRun } from '@/state/currentRun';
+import { colors } from '@/theme/colors';
+import { SIDE_COLOR } from '@/theme/sides';
+import { ROLES, ROLE_LABELS, type Role } from '@/types/run';
+import type { Side } from '@/types/season';
+
+// Champion draft: bans are automatic, the opponent's picks are automatic, and
+// you pick champions on your turns. Tap a champion, then the player who plays it.
+export default function DraftScreen() {
+  const router = useRouter();
+  const run = useCurrentRun();
+  const game = run?.series?.game;
+  const [hints, setHints] = useState(true);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Role | 'all'>('all');
+
+  useEffect(() => {
+    void getSettings().then((s) => setHints(s.draftHints));
+  }, []);
+
+  // When the last pick lands the match is ready: go watch it.
+  useEffect(() => {
+    if (game?.match) router.replace('/play/match');
+  }, [game?.match, router]);
+
+  const champions = useMemo(() => {
+    const taken = new Set(game?.draft.taken ?? []);
+    return CHAMPIONS.filter((c) => !taken.has(c) && (filter === 'all' || championRole(c) === filter));
+  }, [game?.draft.taken, filter]);
+
+  if (!run || !game || !run.series) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>No game in progress.</Text>
+        <AppButton label="BACK" onPress={() => router.back()} />
+      </View>
+    );
+  }
+
+  const { draft, side } = game;
+  const foeSide: Side = side === 'blue' ? 'red' : 'blue';
+  const step = currentStep(draft);
+  const myTurn = !!step && step.kind === 'pick' && step.side === side;
+  const mine = openRoles(draft, side);
+  const opp = run.season.teams[run.series.opponent];
+  const gameNumber = run.series.history.length + 1;
+  const pickNo = draft.picks[side].length + 1;
+
+  const lock = (role: Role) => {
+    if (!selected) return;
+    pickChampion(role, selected);
+    setSelected(null);
+  };
+
+  const rosterColumn = (s: Side, label: string) => (
+    <View style={styles.col}>
+      <Text style={[styles.colTitle, { color: SIDE_COLOR[s] }]} numberOfLines={1}>
+        {label}
+      </Text>
+      {ROLES.map((r) => {
+        const p = draft.players[s].find((x) => x.role === r);
+        const pick = draft.picks[s].find((x) => x.role === r);
+        return (
+          <View key={r} style={styles.slot}>
+            <LaneIcon role={r} size={20} dimmed={!pick} />
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.slotName}>
+                {p?.handle}
+              </Text>
+              <Text numberOfLines={1} style={[styles.slotChamp, !pick && styles.muted]}>
+                {pick?.champion ?? '—'}
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Text style={styles.muted}>
+        Game {gameNumber} vs {opp.name} {opp.subtitle} · You are{' '}
+        <Text style={{ color: SIDE_COLOR[side], fontWeight: 'bold' }}>{side.toUpperCase()}</Text> side
+      </Text>
+
+      <View style={styles.bans}>
+        <Text style={styles.banLine} numberOfLines={2}>
+          <Text style={{ color: SIDE_COLOR[side] }}>Your bans: </Text>
+          {draft.bans[side].join(', ') || '—'}
+        </Text>
+        <Text style={styles.banLine} numberOfLines={2}>
+          <Text style={{ color: SIDE_COLOR[foeSide] }}>Their bans: </Text>
+          {draft.bans[foeSide].join(', ') || '—'}
+        </Text>
+      </View>
+
+      <View style={styles.cols}>
+        {rosterColumn(side, 'YOU')}
+        {rosterColumn(foeSide, opp.name.toUpperCase())}
+      </View>
+
+      {myTurn ? (
+        <>
+          <Text style={styles.title}>Your pick ({pickNo} of 5)</Text>
+          <Text style={styles.muted}>Tap a champion, then choose which player takes it.</Text>
+
+          {selected ? (
+            <View style={styles.assign}>
+              <Text style={styles.assignTitle}>{selected}</Text>
+              {mine.map((role) => {
+                const p = draft.players[side].find((x) => x.role === role);
+                if (!p) return null;
+                const c = comfort(p.year, p.playerId, role, selected);
+                return (
+                  <Pressable key={role} onPress={() => lock(role)} style={({ pressed }) => [styles.assignRow, pressed && { opacity: 0.8 }]}>
+                    <LaneIcon role={role} size={28} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.assignName}>
+                        {p.handle} · {ROLE_LABELS[role]}
+                      </Text>
+                      {hints ? (
+                        <Text style={styles.muted}>
+                          {comfortLabel(c)}
+                          {signatureChampions(p.year, p.playerId, 2).length
+                            ? ` · plays ${signatureChampions(p.year, p.playerId, 2).join(', ')}`
+                            : ''}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text style={styles.lockText}>LOCK IN</Text>
+                  </Pressable>
+                );
+              })}
+              <AppButton label="CANCEL" variant="secondary" onPress={() => setSelected(null)} />
+            </View>
+          ) : null}
+
+          <View style={styles.filters}>
+            {(['all', ...ROLES] as const).map((f) => (
+              <Pressable key={f} onPress={() => setFilter(f)} style={[styles.filter, filter === f && styles.filterOn]}>
+                <Text style={[styles.filterText, filter === f && { color: colors.accentText }]}>
+                  {f === 'all' ? 'All' : ROLE_LABELS[f]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={styles.grid}>
+            {champions.map((c) => (
+              <Pressable
+                key={c}
+                onPress={() => setSelected(c)}
+                style={[styles.champ, selected === c && styles.champOn]}
+              >
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.champText}>
+                  {c}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : (
+        <Text style={styles.muted}>Waiting…</Text>
+      )}
+
+      <View>
+        <Text style={styles.logTitle}>DRAFT LOG</Text>
+        {draft.log.slice(-8).map((l, i) => (
+          <Text key={`${draft.log.length}-${i}`} style={styles.log}>
+            {l}
+          </Text>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  content: { padding: 16, gap: 12 },
+  muted: { fontSize: 15, color: colors.textMuted },
+  title: { fontSize: 24, fontWeight: 'bold' },
+  bans: { backgroundColor: colors.surface, borderRadius: 10, padding: 10, gap: 4, borderWidth: 1, borderColor: colors.border },
+  banLine: { fontSize: 15 },
+  cols: { flexDirection: 'row', gap: 10 },
+  col: { flex: 1, backgroundColor: colors.surface, borderRadius: 10, padding: 10, gap: 6, borderWidth: 1, borderColor: colors.border },
+  colTitle: { fontSize: 15, fontWeight: 'bold', letterSpacing: 1 },
+  slot: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  slotName: { fontSize: 15, fontWeight: 'bold' },
+  slotChamp: { fontSize: 14 },
+  assign: { backgroundColor: colors.surfaceAlt, borderRadius: 12, borderWidth: 1, borderColor: colors.accent, padding: 12, gap: 8 },
+  assignTitle: { fontSize: 24, fontWeight: 'bold', color: colors.accent },
+  assignRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 10, padding: 10 },
+  assignName: { fontSize: 18, fontWeight: 'bold' },
+  lockText: { fontSize: 14, fontWeight: 'bold', color: colors.accent },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  filter: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  filterOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  filterText: { fontSize: 15, fontWeight: 'bold' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  champ: { width: '31.5%', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+  champOn: { borderColor: colors.accent },
+  champText: { fontSize: 15 },
+  logTitle: { fontSize: 13, fontWeight: 'bold', letterSpacing: 1.5, color: colors.accent, marginBottom: 4 },
+  log: { fontSize: 14, color: colors.textMuted },
+});

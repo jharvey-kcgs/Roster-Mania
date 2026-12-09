@@ -6,6 +6,8 @@ import type { Role } from '@/types/run';
 export type TeamPlayer = {
   playerId: string;
   handle: string;
+  /** 60 to 99, relative to the player's own year and role. */
+  rating: number;
 };
 
 /**

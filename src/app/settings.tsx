@@ -72,6 +72,16 @@ export default function SettingsScreen() {
           </View>
           <Switch value={settings.draftHints} onValueChange={(value) => change({ draftHints: value })} />
         </View>
+        <View style={styles.row}>
+          <View style={styles.rowText}>
+            <Text style={styles.label}>Rating hints</Text>
+            <Text style={styles.help}>
+              Show a tier (S to D) next to each player while you draft your roster. Off by default: ratings
+              are revealed when your roster is complete.
+            </Text>
+          </View>
+          <Switch value={settings.ratingHints} onValueChange={(value) => change({ ratingHints: value })} />
+        </View>
       </View>
 
       <AppButton label="About & FAQ" variant="secondary" onPress={() => router.push('/about')} />
