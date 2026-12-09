@@ -7,7 +7,7 @@ import { Text } from '@/components/AppText';
 import { LaneIcon } from '@/components/LaneIcon';
 import { TeamCard } from '@/components/TeamCard';
 import { REGIONS } from '@/data/regions';
-import { SAMPLE_TEAMS } from '@/data/sampleTeams';
+import { ALL_TEAMS, getTeamsForRegion } from '@/data/teams';
 import { drawTeams } from '@/engine/rosterDraw';
 import { colors } from '@/theme/colors';
 import { ROLES, ROLE_LABELS, type Role, type RunPlayer } from '@/types/run';
@@ -17,8 +17,8 @@ import type { TeamEntry } from '@/types/team';
 // Each draw shows three different team-years; tapping a card takes that
 // team's player for the role being drafted.
 //
-// Uses SAMPLE_TEAMS until the real region JSON exists (the region param isn't
-// used to filter yet).
+// Teams come from the bundled Worlds JSON (src/data/teams.ts), filtered to the
+// region picked on the map.
 export default function RosterDraftScreen() {
   const router = useRouter();
   const { region } = useLocalSearchParams<{ region?: string }>();
@@ -28,7 +28,11 @@ export default function RosterDraftScreen() {
   const role: Role | undefined = ROLES[picks.length];
 
   // A fresh set of three whenever the role being drafted changes.
-  const options = useMemo(() => (role ? drawTeams(SAMPLE_TEAMS, 3) : []), [role]);
+  const pool = useMemo(
+    () => (regionConfig ? getTeamsForRegion(regionConfig.id) : ALL_TEAMS),
+    [regionConfig],
+  );
+  const options = useMemo(() => (role ? drawTeams(pool, 3) : []), [role, pool]);
 
   const pick = (team: TeamEntry) => {
     if (!role) return;
@@ -50,7 +54,7 @@ export default function RosterDraftScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {regionConfig && (
         <Text style={styles.muted}>
-          {regionConfig.league} · {regionConfig.name} · sample teams for now
+          {regionConfig.league} · {regionConfig.name} · {pool.length} team-years
         </Text>
       )}
 
