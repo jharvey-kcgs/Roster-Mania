@@ -132,33 +132,45 @@ export default function MatchScreen() {
     else router.dismissTo('/play/season');
   };
 
+  const goldDiff = teamGold(match, 'blue', t) - teamGold(match, 'red', t);
+  const leadSide: Side | null = Math.abs(goldDiff) < 100 ? null : goldDiff > 0 ? 'blue' : 'red';
+  const leadAmount = Math.abs(goldDiff);
+
+  const sideCol = (s: Side) => (
+    <View key={s} style={styles.boardSide}>
+      <Text style={[styles.boardName, { color: SIDE_COLOR[s] }]} numberOfLines={1} adjustsFontSizeToFit>
+        {names[s]}
+      </Text>
+      <Text style={[styles.boardKills, { color: SIDE_COLOR[s] }]}>{score[s].kills}</Text>
+      <Text style={styles.gold}>{formatGold(teamGold(match, s, t))}</Text>
+      {activeBuffs(s).map((b) => (
+        <Text key={b} style={styles.buff}>
+          {b}
+        </Text>
+      ))}
+    </View>
+  );
+
   if (phase === 'show') {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         <View style={styles.board}>
           <Text style={styles.clock}>{formatClock(Math.min(t, match.durationSec))}</Text>
           <View style={styles.boardRow}>
-            {(['blue', 'red'] as Side[]).map((s) => {
-              const mine = teamGold(match, s, t);
-              const lead = mine - teamGold(match, foe(s), t);
-              return (
-                <View key={s} style={styles.boardSide}>
-                  <Text style={[styles.boardName, { color: SIDE_COLOR[s] }]} numberOfLines={1} adjustsFontSizeToFit>
-                    {names[s]}
-                  </Text>
-                  <Text style={[styles.boardKills, { color: SIDE_COLOR[s] }]}>{score[s].kills}</Text>
-                  <Text style={styles.gold}>
-                    {formatGold(mine)}
-                    {lead > 0 ? `  +${formatGold(lead)}` : ''}
-                  </Text>
-                  {activeBuffs(s).map((b) => (
-                    <Text key={b} style={styles.buff}>
-                      {b}
-                    </Text>
-                  ))}
-                </View>
-              );
-            })}
+            {sideCol('blue')}
+            <View style={styles.leadBox}>
+              <Text style={styles.leadLabel}>GOLD</Text>
+              {leadSide ? (
+                <Text style={[styles.leadVal, { color: SIDE_COLOR[leadSide] }]}>
+                  {leadSide === 'blue' ? '◀ ' : ''}
+                  {formatGold(leadAmount)}
+                  {leadSide === 'red' ? ' ▶' : ''}
+                </Text>
+              ) : (
+                <Text style={[styles.leadVal, { color: colors.textMuted }]}>EVEN</Text>
+              )}
+            </View>
+            {sideCol('red')}
           </View>
           <View style={styles.objGrid}>
             {OBJECTIVE_ROWS.map(([key, label]) => (
@@ -368,6 +380,9 @@ const styles = StyleSheet.create({
   clock: { fontSize: 34, fontWeight: 'bold' },
   boardRow: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
   boardSide: { flex: 1, alignItems: 'center', gap: 2 },
+  leadBox: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  leadLabel: { fontSize: 11, fontWeight: 'bold', letterSpacing: 1.5, color: colors.textMuted },
+  leadVal: { fontSize: 18, fontWeight: 'bold' },
   boardName: { fontSize: 16, fontWeight: 'bold', letterSpacing: 1 },
   gold: { fontSize: 18, fontWeight: 'bold', color: colors.accent },
   buff: { fontSize: 12, fontWeight: 'bold', letterSpacing: 1, color: colors.accent },
