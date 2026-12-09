@@ -10,6 +10,8 @@ import { finishGame, useCurrentRun } from '@/state/currentRun';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
 import { SIDE_COLOR } from '@/theme/sides';
+
+const NEUTRAL_DOT = '#8A93A6';
 import { ROLES } from '@/types/run';
 import type { Side } from '@/types/season';
 
@@ -62,6 +64,7 @@ export default function MatchScreen() {
       red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
     };
     for (const e of shown) {
+      if (!e.side) continue;
       if (e.kind === 'kill' || e.kind === 'firstblood') s[e.side].kills++;
       else if (e.kind === 'tower') s[e.side].towers++;
       else if (e.kind === 'dragon') s[e.side].dragons++;
@@ -139,11 +142,11 @@ export default function MatchScreen() {
         ) : null}
 
         <View style={styles.feed}>
-          {shown.length === 0 ? <Text style={styles.muted}>Minions spawn at 1:05. Laning phase…</Text> : null}
+          {shown.length === 0 ? <Text style={styles.muted}>Laning phase…</Text> : null}
           {[...shown].reverse().map((e, i) => (
             <View key={`${e.t}-${e.kind}-${i}`} style={styles.event}>
               <Text style={styles.eventTime}>{formatClock(e.t)}</Text>
-              <View style={[styles.dot, { backgroundColor: SIDE_COLOR[e.side] }]} />
+              <View style={[styles.dot, { backgroundColor: e.side ? SIDE_COLOR[e.side] : NEUTRAL_DOT }]} />
               <Text style={[styles.eventText, e.kind === 'nexus' && { fontWeight: 'bold' }]}>{e.text}</Text>
             </View>
           ))}
@@ -203,7 +206,7 @@ export default function MatchScreen() {
         {match.events.map((e, i) => (
           <View key={`${e.t}-${e.kind}-${i}`} style={styles.event}>
             <Text style={styles.eventTime}>{formatClock(e.t)}</Text>
-            <View style={[styles.dot, { backgroundColor: SIDE_COLOR[e.side] }]} />
+            <View style={[styles.dot, { backgroundColor: e.side ? SIDE_COLOR[e.side] : NEUTRAL_DOT }]} />
             <Text style={[styles.eventText, e.kind === 'nexus' && { fontWeight: 'bold' }]}>{e.text}</Text>
           </View>
         ))}

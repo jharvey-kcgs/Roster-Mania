@@ -41,10 +41,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
   },
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
   secondary: { backgroundColor: colors.surface, borderColor: colors.border },
   pressed: { opacity: 0.8 },
-  label: { fontSize: 20, fontWeight: 'bold', letterSpacing: 1 },
+  label: { fontSize: 20, fontWeight: 'bold', letterSpacing: 1, textAlign: 'center' },
 });

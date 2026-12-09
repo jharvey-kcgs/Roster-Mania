@@ -100,7 +100,6 @@ export default function DraftScreen() {
         <View style={styles.fearless}>
           <View style={styles.fearlessHead}>
             <Text style={styles.fearlessTitle}>FEARLESS BANS</Text>
-            <Text style={styles.fearlessHint}>Top to Support</Text>
           </View>
           <View style={styles.fearlessGrid}>
             <View style={styles.fearlessGameCol} />

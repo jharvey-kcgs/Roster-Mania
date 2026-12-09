@@ -249,9 +249,9 @@ export default function SeasonScreen() {
 
       {!isRunEnded(run) ? (
         <View style={styles.simRow}>
-          <AppButton label="SAVE RUN" style={styles.flex} onPress={() => router.replace('/')} />
+          <AppButton label={'SAVE\nRUN'} style={styles.flex} onPress={() => router.replace('/')} />
           <AppButton
-            label="ABANDON RUN"
+            label={'ABANDON\nRUN'}
             variant="secondary"
             style={styles.flex}
             onPress={() => {

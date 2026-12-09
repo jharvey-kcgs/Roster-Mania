@@ -35,7 +35,10 @@ export function draftedStrength(
 export type MatchEventKind =
   | 'firstblood'
   | 'kill'
+  | 'spawn'
   | 'dragon'
+  | 'elder'
+  | 'grubs'
   | 'herald'
   | 'tower'
   | 'inhibitor'
@@ -46,7 +49,7 @@ export type MatchEvent = {
   /** Seconds into the game. */
   t: number;
   kind: MatchEventKind;
-  side: Side; // the side that gained the point
+  side: Side | null; // the side that gained the point; null for neutral spawn events
   text: string;
 };
 
@@ -134,48 +137,91 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
   });
 
   const objectiveSide = (): Side => (rng() < 0.55 + 0.2 * stomp ? winner : loser);
-  const add = (t: number, kind: MatchEventKind, side: Side, text: string) => {
+  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string) => {
     events.push({ t, kind, side, text });
   };
 
-  // Dragons from 5:00 every 5 to 7 minutes; herald around 9 to 13.
-  let dt = 300 + randInt(0, 60, rng);
-  while (dt < durationSec - 240) {
+  // Neutral timers (from the game): minions 0:30, drake 5:00 then 5 min after each kill,
+  // Void Grubs 8:00, Rift Herald 15:00, Baron 20:00, Elder at 4 drakes or 35:00.
+  const ELDER_TIMER = 2100;
+  const endBuffer = durationSec - 60;
+  add(30, 'spawn', null, 'Minions spawn');
+
+  let drakeSpawn = 300;
+  let elderSpawned = false;
+  while (!elderSpawned && drakeSpawn < Math.min(endBuffer, ELDER_TIMER)) {
+    add(drakeSpawn, 'spawn', null, 'Dragon spawns');
+    const takeT = drakeSpawn + randInt(20, 150, rng);
+    if (takeT > endBuffer) break;
     const s = objectiveSide();
     totals[s].dragons++;
-    add(dt, 'dragon', s, `${sideName(s)} slays a dragon (${totals[s].dragons} total)`);
-    dt += 300 + randInt(30, 150, rng);
+    add(takeT, 'dragon', s, `${sideName(s)} slays a dragon (${totals[s].dragons} total)`);
+    if (totals[s].dragons >= 4) {
+      elderSpawned = true;
+      add(takeT, 'spawn', null, 'Elder Dragon spawns');
+      const elderT = takeT + randInt(40, 160, rng);
+      if (elderT < endBuffer) {
+        const es = objectiveSide();
+        add(elderT, 'elder', es, `${sideName(es)} slays the Elder Dragon!`);
+      }
+    }
+    drakeSpawn = takeT + 300;
   }
-  add(randInt(540, 780, rng), 'herald', objectiveSide(), 'Rift Herald taken');
+  if (!elderSpawned && durationSec > ELDER_TIMER + 60) {
+    add(ELDER_TIMER, 'spawn', null, 'Elder Dragon spawns');
+    const elderT = ELDER_TIMER + randInt(30, 150, rng);
+    if (elderT < endBuffer) {
+      const es = objectiveSide();
+      add(elderT, 'elder', es, `${sideName(es)} slays the Elder Dragon!`);
+    }
+  }
 
-  // Towers: the winner takes 7 to 11, the loser 1 to 5, spread over the game.
-  const winnerTowers = randInt(7, 11, rng) + (stomp > 0.6 ? 1 : 0);
-  const loserTowers = randInt(1, 5, rng) - (stomp > 0.6 ? 1 : 0);
-  const towerSide: Side[] = [
-    ...Array<Side>(winnerTowers).fill(winner),
-    ...Array<Side>(Math.max(0, loserTowers)).fill(loser),
-  ];
+  add(480, 'spawn', null, 'Void Grubs spawn');
+  {
+    const gs = objectiveSide();
+    add(480 + randInt(40, 240, rng), 'grubs', gs, `${sideName(gs)} takes the Void Grubs`);
+  }
+
+  if (durationSec > 960 + 120) {
+    add(900, 'spawn', null, 'Rift Herald spawns');
+    const hs = objectiveSide();
+    add(Math.min(endBuffer, 900 + randInt(30, 240, rng)), 'herald', hs, `${sideName(hs)} takes the Rift Herald`);
+  }
+
+  if (durationSec > 1200 + 150) {
+    add(1200, 'spawn', null, 'Baron Nashor spawns');
+    const bs: Side = rng() < 0.7 ? winner : loser;
+    totals[bs].barons++;
+    add(Math.min(durationSec - 100, 1200 + randInt(40, 500, rng)), 'baron', bs, `${sideName(bs)} takes Baron Nashor!`);
+  }
+
+  // Towers: 11 per team. The winner takes 7 to 11, the loser 1 to 5, spread over the game.
+  const winnerTowers = Math.min(11, randInt(7, 11, rng) + (stomp > 0.6 ? 1 : 0));
+  const loserTowers = Math.max(0, randInt(1, 5, rng) - (stomp > 0.6 ? 1 : 0));
+  const towerSide: Side[] = [...Array<Side>(winnerTowers).fill(winner), ...Array<Side>(loserTowers).fill(loser)];
+  const towerCount: Record<Side, number> = { blue: 0, red: 0 };
   towerSide
     .map((s) => ({ s, t: randInt(660, durationSec - 120, rng) }))
     .sort((a, b) => a.t - b.t)
     .forEach(({ s, t }) => {
       totals[s].towers++;
-      add(t, 'tower', s, `${sideName(s)} destroys a tower (${totals[s].towers} total)`);
+      towerCount[s]++;
+      add(t, 'tower', s, `${sideName(s)} destroys a tower (${towerCount[s]} of 11)`);
     });
 
-  // Baron once the game is long enough; inhibitors near the end.
-  if (durationSec > 1500) {
-    const s = rng() < 0.7 ? winner : loser;
-    totals[s].barons++;
-    add(randInt(1380, durationSec - 200, rng), 'baron', s, `${sideName(s)} takes Baron Nashor!`);
-  }
-  const inhibs = randInt(1, 3, rng);
-  for (let i = 0; i < inhibs; i++) {
-    add(durationSec - randInt(30, 150, rng), 'inhibitor', winner, `${sideName(winner)} breaks an inhibitor`);
-  }
-  if (rng() < 0.25) {
-    add(randInt(1500, durationSec - 100, rng), 'inhibitor', loser, `${sideName(loser)} breaks an inhibitor`);
-  }
+  // Inhibitors: 3 per team, back up 5 minutes after they fall.
+  const inhibTimes: { s: Side; t: number }[] = [];
+  const winnerInhibs = randInt(1, 3, rng);
+  for (let i = 0; i < winnerInhibs; i++) inhibTimes.push({ s: winner, t: durationSec - randInt(30, 150, rng) });
+  if (rng() < 0.25) inhibTimes.push({ s: loser, t: randInt(1500, durationSec - 100, rng) });
+  const inhibCount: Record<Side, number> = { blue: 0, red: 0 };
+  inhibTimes
+    .sort((a, b) => a.t - b.t)
+    .forEach(({ s, t }) => {
+      inhibCount[s]++;
+      add(t, 'inhibitor', s, `${sideName(s)} breaks an inhibitor (${inhibCount[s]} of 3)`);
+      if (t + 300 < durationSec) add(t + 300, 'spawn', null, `${sideName(foeOf(s))}'s inhibitor respawns`);
+    });
   add(durationSec, 'nexus', winner, `${sideName(winner)} destroys the Nexus. Victory!`);
 
   events.sort((a, b) => a.t - b.t || (a.kind === 'nexus' ? 1 : 0) - (b.kind === 'nexus' ? 1 : 0));
