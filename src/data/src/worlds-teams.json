@@ -7111,7 +7111,8 @@
           "league": "LCS",
           "worldsFinish": "Quarterfinals",
           "logo": "2024/flyquest.png",
-          "logoUrl": "https://liquipedia.net/leagueoflegends/File:FlyQuest_2024_full_lightmode.png",
+          "logoUrl": "https://liquipedia.net/leagueoflegends/Special:FilePath/FlyQuest_2024_full_lightmode.png",
+          "logoOnLight": true,
           "players": [
             {
               "username": "Bwipo",
@@ -7705,7 +7706,8 @@
           "league": "LTA N",
           "worldsFinish": "Swiss",
           "logo": "2025/flyquest.png",
-          "logoUrl": "https://liquipedia.net/leagueoflegends/File:FlyQuest_2024_full_lightmode.png",
+          "logoUrl": "https://liquipedia.net/leagueoflegends/Special:FilePath/FlyQuest_2024_full_lightmode.png",
+          "logoOnLight": true,
           "players": [
             {
               "username": "Bwipo",

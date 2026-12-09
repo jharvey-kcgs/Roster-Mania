@@ -38,7 +38,9 @@ export function TeamCard({ team, highlightRole, selected = false, onPress, style
 
       <View style={styles.header}>
         {team.logo ? (
-          <Image source={team.logo} style={styles.logo} resizeMode="contain" />
+          <View style={[styles.logoWrap, team.logoOnLight && styles.logoDisc]}>
+            <Image source={team.logo} style={team.logoOnLight ? styles.logoInDisc : styles.logo} resizeMode="contain" />
+          </View>
         ) : (
           <View style={[styles.logo, styles.monogram]}>
             <Text style={styles.monogramText}>{initials(team.name)}</Text>
@@ -106,6 +108,10 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   logo: { width: 56, height: 56 },
+  logoWrap: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  // Only for logos drawn for light backgrounds (logoOnLight in the JSON).
+  logoDisc: { borderRadius: 28, backgroundColor: '#EAF0FF' },
+  logoInDisc: { width: 42, height: 42 },
   monogram: {
     borderRadius: 28,
     borderWidth: 2,

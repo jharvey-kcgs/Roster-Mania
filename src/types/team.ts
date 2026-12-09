@@ -23,5 +23,7 @@ export type TeamEntry = {
    * shows a monogram instead.
    */
   logo?: ImageSourcePropType;
+  /** True for logos drawn for a light background: TeamCard puts a light disc behind them. */
+  logoOnLight?: boolean;
   starters: Record<Role, TeamPlayer>;
 };

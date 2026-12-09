@@ -8,7 +8,7 @@ import type { Role } from '@/types/run';
 import type { TeamEntry } from '@/types/team';
 
 type JsonPlayer = { username: string; role: string; rating?: number | null };
-type JsonTeam = { name: string; logo?: string; players: JsonPlayer[] };
+type JsonTeam = { name: string; logo?: string; logoOnLight?: boolean; players: JsonPlayer[] };
 type WorldsFile = { years: Record<string, Record<string, Record<string, JsonTeam>>> };
 
 const ROLE_BY_JSON: Record<string, Role> = {
@@ -41,6 +41,7 @@ function build(file: WorldsFile): TeamEntry[] {
           year: Number(year),
           region: region as RegionId,
           logo,
+          logoOnLight: t.logoOnLight === true,
           starters,
         });
       }
