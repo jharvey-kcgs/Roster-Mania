@@ -420,7 +420,7 @@ be unit-tested and simulated tens of thousands of times without a screen.
 - **Season:** one Bo3 per opponent (capped at 10), standings by series
   wins, then game differential, then head-to-head.
 - **Playoffs:** double elimination, every series Bo5 (`engine/playoffs.ts`):
-  6 teams in the 8-team leagues, 8 elsewhere, grand-final reset. Placement
+  6 teams in the 8-team leagues, 8 elsewhere, single Bo5 grand final (no reset). Placement
   decides Worlds: top 3 for LCS/LEC/LCP, top 4 for LCK/LPL, top 2 for CBLOL.
 - **Champion draft:** pro order — 3 bans each, 3 picks each, 2 bans each,
   2 picks each (10 and 10). Bans are automatic; picks are manual for the

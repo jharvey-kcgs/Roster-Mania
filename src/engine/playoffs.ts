@@ -5,7 +5,7 @@ import type { SeasonTeam } from '@/types/season';
 // Double-elimination playoffs, every series best of 5.
 // 8 teams: the classic bracket. 6 teams: seeds 1 and 2 start in the upper semifinals.
 // Lower-bracket drop-ins cross over so teams avoid an immediate rematch.
-// Grand final: if the lower-bracket team wins it, a second grand final is played.
+// Grand final: a single Bo5, no bracket reset (like the real LoL events).
 
 export const PLAYOFF_BEST_OF = 5;
 
@@ -104,11 +104,9 @@ function resolve(state: PlayoffState, src: Source): number | undefined {
   return 'winner' in src ? winnerOf(r) : loserOf(r);
 }
 
-/** The reset game is only played if the lower-bracket team wins the first grand final. */
+/** There is no bracket reset: the GF2 slot is never played (kept so old saves still load). */
 function isSkipped(state: PlayoffState, def: MatchDef): boolean {
-  if (def.id !== 'GF2') return false;
-  const gf = state.results.GF;
-  return !!gf && winnerOf(gf) === gf.a;
+  return def.id === 'GF2' && !state.results.GF2;
 }
 
 export function participants(state: PlayoffState, def: MatchDef): [number, number] | undefined {
