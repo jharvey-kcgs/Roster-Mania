@@ -194,8 +194,14 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
 
   add(480, 'spawn', null, 'Void Grubs spawn');
   {
-    const gs = objectiveSide();
-    add(480 + randInt(40, 240, rng), 'grubs', gs, `${sideName(gs)} takes the Void Grubs`);
+    // Three grubs in total: one team can take all three, or they can split.
+    let gs = objectiveSide();
+    let gt = 480 + randInt(40, 200, rng);
+    for (let n = 1; n <= 3; n++) {
+      add(gt, 'grubs', gs, `${sideName(gs)} takes a Void Grub (${n} of 3)`);
+      if (rng() >= 0.6) gs = objectiveSide();
+      gt += randInt(10, 70, rng);
+    }
   }
 
   if (durationSec > 960 + 120) {
@@ -252,7 +258,7 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
     if (e.kind === 'tower') giveAll(s, 120);
     else if (e.kind === 'inhibitor') giveAll(s, 10);
     else if (e.kind === 'dragon') give(s, 'jungle', 25);
-    else if (e.kind === 'grubs') give(s, 'jungle', 90);
+    else if (e.kind === 'grubs') give(s, 'jungle', 30);
     else if (e.kind === 'herald') {
       giveAll(s, 20);
       give(s, 'jungle', 100);
@@ -295,7 +301,7 @@ const EVENT_GOLD: Partial<Record<MatchEventKind, number>> = {
   tower: 600,
   inhibitor: 50,
   dragon: 25,
-  grubs: 90,
+  grubs: 30,
   herald: 200,
   baron: 1525,
   elder: 1350,
