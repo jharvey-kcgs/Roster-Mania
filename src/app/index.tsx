@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/AppButton';
 import { REGIONS } from '@/data/regions';
 import { Text } from '@/components/AppText';
-import { describeRun, listSavedRuns, openRun, type CurrentRun } from '@/state/currentRun';
+import { listSavedRuns, type CurrentRun } from '@/state/currentRun';
 import { getRuns } from '@/state/runHistory';
 import { colors } from '@/theme/colors';
 import { STAGE_LABELS, type RunRecord } from '@/types/run';
@@ -23,7 +23,7 @@ export default function HomeScreen() {
         if (active) setSaved(all);
       });
       getRuns().then((all) => {
-        if (active) setRuns(all.slice(0, 3));
+        if (active) setRuns(all.slice(0, 5));
       });
       return () => {
         active = false;
@@ -43,24 +43,16 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.buttons}>
-        {saved.map((run, i) => (
-          <View key={run.region} style={styles.savedBlock}>
-            <AppButton
-              label={`CONTINUE ${REGIONS.find((r) => r.id === run.region)?.league ?? run.region}`}
-              variant={i === 0 ? 'primary' : 'secondary'}
-              onPress={() => {
-                openRun(run);
-                router.push('/play/season');
-              }}
-            />
-            <Text style={styles.savedLine}>{describeRun(run)}</Text>
-          </View>
-        ))}
-        <AppButton
-          label={saved.length ? 'START ANOTHER RUN' : 'PLAY'}
-          variant={saved.length ? 'secondary' : 'primary'}
-          onPress={() => router.push('/play/map')}
-        />
+        <AppButton label={saved.length ? 'START ANOTHER RUN' : 'START A RUN'} onPress={() => router.push('/play/map')} />
+        {saved.length ? (
+          <>
+            <AppButton label="CONTINUE RUN" variant="secondary" onPress={() => router.push('/continue')} />
+            <Text style={styles.savedLine}>
+              {saved.length === 1 ? '1 run in progress' : `${saved.length} runs in progress`}
+            </Text>
+          </>
+        ) : null}
+        <AppButton label="HOW TO PLAY" variant="secondary" onPress={() => router.push('/howto')} />
       </View>
 
       <View style={styles.history}>
@@ -72,15 +64,17 @@ export default function HomeScreen() {
             <View key={run.id} style={styles.runRow}>
               <Text style={styles.runStage}>{STAGE_LABELS[run.endStage]}</Text>
               <Text style={styles.muted}>
-                {run.region} · {run.seasonWins}-{run.seasonLosses}
+                {REGIONS.find((r) => r.id === run.region)?.league ?? run.region} · {run.seasonWins}-{run.seasonLosses}
               </Text>
             </View>
           ))
         )}
       </View>
 
-      <Text style={styles.footer} onPress={() => router.push('/about')}>
-        About & FAQ
+      <Text style={styles.footer}>
+        <Text onPress={() => router.push('/about')}>About & FAQ</Text>
+        {'   ·   '}
+        <Text onPress={() => router.push('/settings')}>Settings</Text>
       </Text>
     </SafeAreaView>
   );
@@ -98,8 +92,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '35deg' }],
     opacity: 0.6,
   },
-  savedBlock: { gap: 4 },
-  savedLine: { fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: -4 },
+  savedLine: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: -6 },
   laneAlt: { left: '30%', transform: [{ rotate: '-20deg' }], opacity: 0.35 },
   hero: { alignItems: 'center', marginTop: 56 },
   title: { fontSize: 44, fontWeight: 'bold', letterSpacing: 3, color: colors.accent, textAlign: 'center' },

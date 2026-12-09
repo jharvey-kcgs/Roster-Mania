@@ -15,6 +15,7 @@ import {
   clearRun,
   getCurrentRun,
   isRunEnded,
+  markRecorded,
   playerPlacement,
   simNextSeries,
   simPlayoffSeries,
@@ -45,13 +46,14 @@ export default function SeasonScreen() {
 
   // A run that ends here (missed the playoffs, or the bracket is done) is recorded once.
   useEffect(() => {
-    if (!run || saved.current || myIndex < 0) return;
+    if (!run || run.recorded || saved.current || myIndex < 0) return;
     const me = table[myIndex];
     let endStage: 'missed-playoffs' | 'lost-playoffs' | 'qualified' | undefined;
     if (over && !madePlayoffs) endStage = 'missed-playoffs';
     else if (placement !== undefined && region) endStage = placement <= region.worldsSlots ? 'qualified' : 'lost-playoffs';
     if (!endStage) return;
     saved.current = true;
+    markRecorded();
     void addRun({
       id: String(Date.now()),
       date: new Date().toISOString(),

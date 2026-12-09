@@ -51,6 +51,8 @@ export type CurrentRun = {
   playoffs?: PlayoffState;
   /** The player's next bracket match, if still alive. */
   playoffMatch?: { def: MatchDef; teams: [number, number] };
+  /** True once this run's result has been written to run history. */
+  recorded?: boolean;
 };
 
 let state: CurrentRun | null = null;
@@ -368,4 +370,44 @@ export function playerPlacement(run: CurrentRun): number | undefined {
   })();
   const i = order?.indexOf(0);
   return i === undefined || i < 0 ? undefined : i + 1;
+}
+
+/** Marks the run's result as written to history (so reopening the hub never records it twice). */
+export function markRecorded() {
+  if (state && !state.recorded) set({ ...state, recorded: true });
+}
+
+/** A few lines for the Continue screen: where the saved run stands. */
+export function runRecap(run: CurrentRun): string[] {
+  const lines: string[] = [];
+  const region = REGIONS.find((r) => r.id === run.region);
+  const table = standings(run.season);
+  const pos = table.findIndex((r) => r.team === 0) + 1;
+  const ord = (n: number) => `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}`;
+  const placement = playerPlacement(run);
+  if (placement !== undefined && region) {
+    lines.push(`Playoffs done: ${ord(placement)}. Qualified for Worlds (${placement <= region.directToSwiss ? 'Swiss Stage' : 'Play-Ins'}).`);
+  } else if (run.playoffs) {
+    lines.push(`In the playoffs${run.playoffMatch ? `: next is the ${run.playoffMatch.def.label.toLowerCase()}` : ''}.`);
+  } else if (isSeasonOver(run.season)) {
+    lines.push(`Regular season over: finished ${ord(pos)} of ${run.season.teams.length}.`);
+  } else {
+    lines.push(`Standing ${ord(pos)} of ${run.season.teams.length}, ${run.season.rounds.length - run.season.round} series left.`);
+  }
+  if (run.series) {
+    const opp = run.season.teams[run.series.opponent];
+    const g = run.series.game;
+    lines.push(
+      `Series vs ${opp.name} in progress (${run.series.userWins}-${run.series.oppWins}${run.series.bestOf === 5 ? ', best of 5' : ''}). ` +
+        (g?.match ? 'Game finished, recap waiting.' : g ? 'Champion draft in progress.' : ''),
+    );
+  } else if (!run.playoffs) {
+    const last = run.season.results[run.season.round - 1]?.find((x) => x && (x.a === 0 || x.b === 0));
+    if (last) {
+      const mine = last.a === 0 ? last.winsA : last.winsB;
+      const theirs = last.a === 0 ? last.winsB : last.winsA;
+      lines.push(`Last series: ${mine > theirs ? 'won' : 'lost'} ${mine}-${theirs} vs ${run.season.teams[last.a === 0 ? last.b : last.a].name}.`);
+    }
+  }
+  return lines;
 }
