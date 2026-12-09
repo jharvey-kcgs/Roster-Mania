@@ -18,11 +18,12 @@ const STEPS: Step[] = [
   {
     title: 'Draft your roster',
     body:
-      'You build a five-player roster in five draws: Top, Jungle, Mid, ADC, then Support. ' +
+      'You build a five-player roster in five draws, and you choose the order. ' +
       'Each draw shows three team cards from past years, such as MAD Lions 2021. Every card shows the ' +
-      'team, the year and all five starters with their lane icons. Tap the card you like and you take ' +
-      'that team’s player for the role being drafted, highlighted in gold. Each draw is new, ' +
-      'so you only ever choose from three teams.',
+      'team, the year and all five starters with their lane icons. Tap any player on any card whose ' +
+      'role you still need (he turns gold), then press the draft button. You can take a Mid first and a ' +
+      'Jungle next, whatever you like. Roles you have already filled are dimmed. After each pick you ' +
+      'get three new teams.',
     ready: true,
   },
   {

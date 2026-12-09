@@ -8,10 +8,12 @@ import type { TeamEntry } from '@/types/team';
 
 type Props = {
   team: TeamEntry;
-  /** The role being drafted: that player is emphasized. */
-  highlightRole?: Role;
+  /** Roles still open on the roster. When given, those players are tappable. */
+  openRoles?: readonly Role[];
+  /** The role of the player currently chosen on this card (gold). */
+  selectedRole?: Role;
+  onSelectPlayer?: (role: Role) => void;
   selected?: boolean;
-  onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -25,7 +27,7 @@ const CORNERS = ['tl', 'tr', 'bl', 'br'] as const;
 
 // A team-year: logo, name, year, and the five starters with their lane icons
 // (Top, Jungle, Mid on the first row; ADC, Support on the second).
-export function TeamCard({ team, highlightRole, selected = false, onPress, style }: Props) {
+export function TeamCard({ team, openRoles, selectedRole, onSelectPlayer, selected = false, style }: Props) {
   const label =
     `${team.name} ${team.year}. ` +
     ROLES.map((r) => `${ROLE_LABELS[r]}: ${team.starters[r].handle}`).join(', ');
@@ -58,35 +60,35 @@ export function TeamCard({ team, highlightRole, selected = false, onPress, style
 
       <View style={styles.players}>
         {ROLES.map((role) => {
-          const highlighted = role === highlightRole;
+          const open = !openRoles || openRoles.includes(role);
+          const chosen = role === selectedRole;
+          const tappable = !!onSelectPlayer && open;
           return (
-            <View key={role} style={styles.player}>
-              <LaneIcon role={role} size={18} dimmed={highlightRole !== undefined && !highlighted} />
+            <Pressable
+              key={role}
+              disabled={!tappable}
+              accessibilityRole="button"
+              accessibilityLabel={`${ROLE_LABELS[role]}: ${team.starters[role].handle}`}
+              onPress={() => onSelectPlayer?.(role)}
+              style={[styles.player, chosen && styles.playerChosen]}
+            >
+              <LaneIcon role={role} size={18} dimmed={!open} />
               <Text
                 numberOfLines={1}
-                style={[styles.playerName, highlighted && styles.playerNameHighlighted]}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={[styles.playerName, !open && styles.playerNameClosed, chosen && styles.playerNameHighlighted]}
               >
                 {team.starters[role].handle}
               </Text>
-            </View>
+            </Pressable>
           );
         })}
       </View>
     </View>
   );
 
-  if (!onPress) return card;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [pressed && styles.pressed]}
-    >
-      {card}
-    </Pressable>
-  );
+  return card;
 }
 
 const styles = StyleSheet.create({
@@ -99,7 +101,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   cardSelected: { borderColor: colors.accent },
-  pressed: { opacity: 0.85 },
   corner: {
     position: 'absolute',
     width: 14,
@@ -132,7 +133,13 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 4,
     paddingRight: 4,
+    paddingLeft: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
+  playerChosen: { borderColor: colors.accent },
+  playerNameClosed: { opacity: 0.4 },
   playerName: { flexShrink: 1, fontSize: 17, color: colors.card.text },
   playerNameHighlighted: { fontWeight: 'bold', color: colors.accent },
 });

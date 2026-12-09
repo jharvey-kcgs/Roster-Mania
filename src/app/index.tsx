@@ -32,7 +32,7 @@ export default function HomeScreen() {
       <View pointerEvents="none" style={[styles.lane, styles.laneAlt]} />
 
       <View style={styles.hero}>
-        <Text style={styles.title}>ROSTER MANIA</Text>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>ROSTER MANIA</Text>
         <Text style={styles.tagline}>Draft a roster. Win Worlds.</Text>
       </View>
 
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   },
   laneAlt: { left: '30%', transform: [{ rotate: '-20deg' }], opacity: 0.35 },
   hero: { alignItems: 'center', marginTop: 56 },
-  title: { fontSize: 52, fontWeight: 'bold', letterSpacing: 4, color: colors.accent },
+  title: { fontSize: 44, fontWeight: 'bold', letterSpacing: 3, color: colors.accent, textAlign: 'center' },
   tagline: { fontSize: 20, color: colors.textMuted, marginTop: 4 },
   buttons: { gap: 12 },
   history: {
