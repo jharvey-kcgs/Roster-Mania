@@ -51,8 +51,9 @@ Deleting the app, or using Clear History in Settings, removes it.
 ## Game data
 
 Team names, player names, ratings and champion information shown in the
-game come from publicly available esports statistics and from Riot Games'
-public Data Dragon, and are bundled into the app when it's built. The app
+game come from publicly available esports statistics (Oracle's Elixir),
+Liquipedia (team logos) and Riot Games' public Data Dragon, and are bundled
+into the app when it's built. The app
 does not fetch anything while you play.
 
 Roster Mania is an unofficial fan project and isn't endorsed by Riot

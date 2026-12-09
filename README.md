@@ -32,7 +32,7 @@ overview for anyone else looking at the repo.*
 
 Roster Mania is a free fan-made roguelike for League of Legends esports
 fans. Pick a region, draft a five-player roster from past Worlds teams
-(2011 to 2026), play a regional season with a full interactive champion
+(2014 to 2026), play a regional season with a full interactive champion
 draft before every game, and try to win Worlds. Every run ends somewhere
 — missed playoffs, a Swiss exit, a finals loss, or the trophy — and then
 you start again. No account, no backend, no ads, no purchases, no
@@ -143,7 +143,11 @@ src/
     _layout.tsx                      Loads Rajdhani, holds the splash until
                                       fonts are ready, root Stack + header
                                       styling
-    index.tsx                        Home: title, Play, Settings, last 3 runs
+    index.tsx                        Home: title, Play, How to Play, Settings,
+                                      last 3 runs
+    howto.tsx                        How to Play: step-by-step walkthrough;
+                                      each step is flagged PLAYABLE NOW or
+                                      COMING SOON (flip `ready` as it's built)
     settings.tsx                     Viewer speed, always-skip-viewer, draft
                                       hints (default on), About link, clear
                                       history
@@ -207,7 +211,15 @@ assets/
                                      transparent PNGs, gold/brown)
 
 scripts/bump-version.js              Same as League Base / Cooking Base
-data-src/, scripts/build-*.ts        (planned) raw stats and the data build
+scripts/validate-teams.js            Checks data-src/worlds-teams.json
+scripts/fetch-logos.js               Downloads each team's logoUrl into
+                                      assets/images/teams/ and regenerates
+                                      src/data/teamLogos.ts (run on your PC)
+scripts/data-build/                  One-time: build-worlds-from-oe.py made the
+                                      first draft of the JSON from Oracle's
+                                      Elixir CSVs; region-overrides.json
+data-src/worlds-teams.json           THE team data (hand-maintained)
+assets/images/teams/<year>/<id>.png  Downloaded logos (bundled)
 ```
 
 Project root also has `app.config.js`, `eas.json`, `version.json`
@@ -220,10 +232,24 @@ Project root also has `app.config.js`, `eas.json`, `version.json`
 - **Change a screen** → the matching file in `src/app/`
 - **Change game rules** (slots, series counts, formats) → `src/engine/` and
   the constants at the top of each file, never inside a screen
-- **Change player or team data** → the JSON in `data-src/`, then re-run
-  `npm run build:ratings`
+- **Change player, team or logo data** → `data-src/worlds-teams.json`, then
+  `node scripts/validate-teams.js` (and `node scripts/fetch-logos.js` if you
+  added a `logoUrl`)
 - **Tune difficulty** → rating-to-win-probability constants in
   `matchSim.ts`, then re-run `scripts/simulate-runs.ts` to see the effect
+
+### Docs to update when something changes
+
+- **A feature becomes playable** → flip its `ready` flag in
+  `src/app/howto.tsx`, add or edit its entry in the FAQ in
+  `src/app/about.tsx`, and update this README's structure and status.
+- **Anything that touches the network, data sources or permissions** →
+  `PRIVACY.md` and the App Store privacy answers in
+  `Roster-Mania-Store-Info.md`.
+- **A feature or number that's in the store description** (years covered,
+  regions, formats) → `Roster-Mania-Store-Info.md`.
+- **Decisions, scope, open questions** → `Roster-Mania-Roadmap.md` (and its
+  copy in the Claude Project).
 
 ---
 
@@ -275,30 +301,59 @@ system font.
 
 ## 7. Game data & the JSON files
 
-*(Proposed.)* One JSON file per region, plus champions and computed
-ratings. All of it ships inside the app.
+All data ships inside the app. The single source is
+**`data-src/worlds-teams.json`**, laid out as year, then region, then team:
 
-- **Regions:** NA (LCS), EU (LEC), KR (LCK), CN (LPL), LCP, BR (CBLOL).
-  Historical regions (LMS, PCS, VCS, LJL, and so on) are folded into LCP.
-- **Teams:** one entry per team-year that attended Worlds, 2011 to 2026,
-  with its five starters.
-- **Player seasons:** per player, per year: role, games, stats, and a
-  champion pool (champion, games, wins).
-- **Champions:** names, tags and icons from Riot's Data Dragon, pulled once
-  at build time by `scripts/build-champions.ts` and bundled.
+```json
+{ "schemaVersion": 1, "lastUpdated": "2026-12-08",
+  "years": { "2021": { "EU": { "mad": {
+      "name": "MAD Lions", "league": "LEC", "worldsFinish": "Quarterfinals",
+      "logo": "2021/mad.png", "logoUrl": "https://liquipedia.net/...png",
+      "logoOnLight": false,
+      "players": [ { "username": "Armut", "role": "Top", "rating": 80 } ] } } } } }
+```
 
-Schema sketch and open questions (which regions TCL, CIS, LLA and OCE fall
-into) live in `Roster-Mania-Roadmap.md`. As with League Base's
-`teams.json`, there is no code change needed to fix a data entry — edit
-the JSON and rebuild.
+- **Regions:** `NA` (LCS), `EU` (LEC), `KR` (LCK), `CN` (LPL), `LCP`, `BR`
+  (CBLOL). LMS, PCS, VCS, LJL and Southeast Asia are folded into LCP; TCL,
+  CIS, LLA and OCE teams are left out.
+- **Teams:** one entry per team that attended Worlds, **2014 to 2026**
+  (239 team-years). 2011 to 2013 are not included: there is no stats data
+  for them.
+- **Players:** exactly one per role (`Top`, `Jungle`, `Mid`, `ADC`,
+  `Support`) with a `rating` of 60 to 99. The same `username` on two teams is
+  the same player (that is how synergy will work). Optional `note` fields are
+  reminders (low sample, a sub who played at Worlds) and are not read by the app.
+- **Gotcha: don't repeat a region key in one year.** Two `"LCP"` blocks in the
+  same year are legal JSON but the second silently replaces the first, so the
+  first block's teams vanish. Run `node scripts/validate-teams.js` (it
+  reads the file strictly) after every edit.
+- **Champions:** names, tags and icons from Riot's Data Dragon, pulled at
+  build time and bundled *(planned)*.
+- **`src/data/teams.ts`** turns the JSON into the `TeamEntry[]` the game uses,
+  and **skips any region that isn't one of the six** (e.g. a leftover
+  `UNKNOWN`) and any team without five players.
+
+Schema notes and open questions live in `Roster-Mania-Roadmap.md`.
 
 **Team logos ship inside the app.** The app makes no network requests (that's
 what keeps the privacy policy and `ITSAppUsesNonExemptEncryption: false`
 honest), so unlike League Base, which loads Liquipedia logo URLs at runtime,
-every team-year's logo has to be a bundled image. `TeamEntry.logo` takes a
-`require(...)` result; the data build step will generate that lookup from a
-logo file per team-year. Until a logo exists, `TeamCard` shows a gold
-monogram. Logo sourcing is still open (see `Roster-Mania-Roadmap.md`).
+every team-year's logo is a bundled image:
+
+1. Put a Liquipedia **direct image link** (a `commons/images/...png` link, not
+   a `File:` page) in the entry's `logoUrl`. Prefer the `darkmode` or
+   `allmode` version: the card background is dark.
+2. Run `node scripts/fetch-logos.js` on your PC. It saves
+   `assets/images/teams/<year>/<id>.png`, skips files it already has
+   (`--force` re-downloads), never deletes, and regenerates
+   `src/data/teamLogos.ts`.
+3. A logo that can't be downloaded (Liquipedia sometimes blocks a link): save
+   it by hand to the same path and run the script again.
+4. A logo drawn for a light background (`lightmode`) can't be seen on the
+   dark card: set `"logoOnLight": true` and the card puts a light disc
+   behind it.
+
+Teams without a logo show their initials in a gold circle.
 
 ---
 
@@ -328,9 +383,11 @@ be unit-tested and simulated tens of thousands of times without a screen.
 Ratings are **computed from stats**, not hand-entered, and are **relative
 to the player's own year and role** — a 2016 Faker can rate above a 2026
 Faker while both are elite. The composite of role-weighted stat z-scores
-becomes a percentile within (year, role), then maps to 60–99. Early years
-(2011 to 2013) have thin stats, so the JSON supports a `ratingOverride`
-for gaps.
+becomes a percentile within (year, role), then maps to 60–99. The first draft of every rating in
+`worlds-teams.json` was computed this way from Oracle's Elixir match data by
+`scripts/data-build/build-worlds-from-oe.py` (2014 to 2026); after that the
+ratings are plain numbers in the JSON that you can edit by hand. Players with
+under 10 games are pulled toward the middle and noted `low sample`.
 
 As in League Base, don't trust a guess about data quality: spot-check the
 computed ratings against known greats after every rebuild, and bump the

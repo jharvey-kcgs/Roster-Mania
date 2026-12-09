@@ -7,6 +7,18 @@ import { colors } from '@/theme/colors';
 // FAQ entries are added as each user-facing feature lands.
 const FAQ: { q: string; a: string }[] = [
   {
+    q: 'How do I play?',
+    a: 'Tap How to Play on the home screen for a step-by-step walkthrough. In short: pick a region, draft five players from past Worlds teams, play the season, and try to win Worlds.',
+  },
+  {
+    q: 'Which teams and years are in the game?',
+    a: 'Every team that has played at Worlds from 2014 to 2026, grouped by region. Teams from the earliest years (2011 to 2013) are not included yet.',
+  },
+  {
+    q: 'How are players rated?',
+    a: 'Each player gets a rating from 60 to 99 based on their stats compared with other players in the same role and year, plus a small bonus for how far their team went at Worlds. That keeps different eras fair.',
+  },
+  {
     q: 'Is Roster Mania free?',
     a: 'Yes, and it will stay free. No ads, no purchases, no accounts.',
   },
@@ -16,7 +28,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Where does the data come from?',
-    a: 'Teams, players and ratings are based on publicly available esports statistics. Champion names and icons come from Riot Games’ public Data Dragon. All of it is bundled in the app.',
+    a: 'Player statistics come from Oracle’s Elixir, and team logos from Liquipedia. Champion names and icons come from Riot Games’ public Data Dragon. Team names and logos belong to their respective owners. All of it is bundled in the app.',
   },
   {
     q: 'Is this an official Riot Games app?',

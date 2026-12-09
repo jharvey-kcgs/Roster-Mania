@@ -38,6 +38,7 @@ export default function HomeScreen() {
 
       <View style={styles.buttons}>
         <AppButton label="PLAY" onPress={() => router.push('/play/map')} />
+        <AppButton label="HOW TO PLAY" variant="secondary" onPress={() => router.push('/howto')} />
         <AppButton label="SETTINGS" variant="secondary" onPress={() => router.push('/settings')} />
       </View>
 
