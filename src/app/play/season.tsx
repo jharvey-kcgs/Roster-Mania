@@ -246,14 +246,18 @@ export default function SeasonScreen() {
       ) : null}
 
       {!isRunEnded(run) ? (
-        <AppButton
-          label="ABANDON RUN"
-          variant="secondary"
-          onPress={() => {
-            clearRun();
-            router.replace('/');
-          }}
-        />
+        <View style={styles.simRow}>
+          <AppButton label="SAVE RUN" style={styles.flex} onPress={() => router.replace('/')} />
+          <AppButton
+            label="ABANDON RUN"
+            variant="secondary"
+            style={styles.flex}
+            onPress={() => {
+              clearRun();
+              router.replace('/');
+            }}
+          />
+        </View>
       ) : null}
 
       {run.playoffs ? (

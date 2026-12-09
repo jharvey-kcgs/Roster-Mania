@@ -162,7 +162,8 @@ src/
                                       cards each, one player per role.
                                       Teams come from data/teams.ts
       season.tsx                     Season hub: next opponent, PLAY / SIM
-                                      buttons, standings with playoff line
+                                      buttons, SAVE RUN (back to Home) / ABANDON
+                                      RUN, standings with playoff line
       draft.tsx                      Champion draft: auto bans, AI picks,
                                       you tap a champion then its player
       match.tsx                      Match viewer (pause, 1x/2x/4x, skip), stays on
