@@ -51,7 +51,7 @@ it collects or transmits about you.
   best-of-5 double-elimination playoff bracket
 - A mandatory champion draft before every game (pro order, 10 bans and
   10 picks) — bans are automatic, your picks are yours
-- A skippable match viewer and a recap screen
+- A skippable match viewer and a recap screen, with objective spawns on the real timers and a live team gold total with the lead
 - Worlds: Play-Ins, Swiss and Knockouts, with real qualification slots by
   region
 - Relative player ratings computed from stats, so every era is on a fair

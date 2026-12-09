@@ -5,15 +5,16 @@ import { useRouter } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
-import { formatClock, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
+import { formatClock, formatGold, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
 import { finishGame, useCurrentRun } from '@/state/currentRun';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
 import { SIDE_COLOR } from '@/theme/sides';
-
-const NEUTRAL_DOT = '#8A93A6';
 import { ROLES } from '@/types/run';
 import type { Side } from '@/types/season';
+
+const NEUTRAL_DOT = '#8A93A6';
+const foe = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 
 const TICK_MS = 400; // real time per tick at 1x
 const TICK_GAME_SECONDS = 30; // game time per tick
@@ -115,6 +116,12 @@ export default function MatchScreen() {
                 <Text style={styles.muted}>
                   Towers {score[s].towers} · Drakes {score[s].dragons} · Baron {score[s].barons}
                 </Text>
+                <Text style={styles.gold}>
+                  {formatGold(teamGold(match, s, t))}
+                  {teamGold(match, s, t) > teamGold(match, foe(s), t)
+                    ? `  +${formatGold(teamGold(match, s, t) - teamGold(match, foe(s), t))}`
+                    : ''}
+                </Text>
               </View>
             ))}
           </View>
@@ -191,7 +198,8 @@ export default function MatchScreen() {
       <Text style={[styles.result, { color: userWon ? colors.accent : colors.danger }]}>{userWon ? 'VICTORY' : 'DEFEAT'}</Text>
       <Text style={styles.muted}>
         {formatClock(match.durationSec)} · Kills {match.totals.blue.kills}-{match.totals.red.kills} · Towers{' '}
-        {match.totals.blue.towers}-{match.totals.red.towers}
+        {match.totals.blue.towers}-{match.totals.red.towers} · Gold{' '}
+        {formatGold(teamGold(match, 'blue', match.durationSec))}-{formatGold(teamGold(match, 'red', match.durationSec))}
       </Text>
       <Text style={styles.muted}>
         Your draft gave you a {Math.round((game.winChance ?? 0.5) * 100)}% chance to win this game.
@@ -233,6 +241,7 @@ const styles = StyleSheet.create({
   boardRow: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
   boardSide: { flex: 1, alignItems: 'center', gap: 2 },
   boardName: { fontSize: 16, fontWeight: 'bold', letterSpacing: 1 },
+  gold: { fontSize: 18, fontWeight: 'bold', color: colors.accent },
   boardKills: { fontSize: 44, fontWeight: 'bold' },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   speed: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },

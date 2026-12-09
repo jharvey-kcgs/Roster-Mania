@@ -69,6 +69,8 @@ export type MatchResult = {
   events: MatchEvent[];
   lines: PlayerLine[];
   totals: Record<Side, { kills: number; towers: number; dragons: number; barons: number }>;
+  /** Farm speed per side (about 1). Optional so older saved games still load. */
+  farmMult?: Record<Side, number>;
 };
 
 type Lineup = Record<Side, { players: readonly SeasonPlayer[]; champions: Record<Role, string> }>;
@@ -225,7 +227,41 @@ export function generateMatch(lineup: Lineup, winner: Side, winnerEdge: number, 
   add(durationSec, 'nexus', winner, `${sideName(winner)} destroys the Nexus. Victory!`);
 
   events.sort((a, b) => a.t - b.t || (a.kind === 'nexus' ? 1 : 0) - (b.kind === 'nexus' ? 1 : 0));
-  return { winner, durationSec, events, lines, totals };
+  const farmMult = { blue: 1, red: 1 } as Record<Side, number>;
+  farmMult[winner] = 1.03 + 0.06 * stomp;
+  farmMult[loser] = 0.97 - 0.03 * stomp;
+  return { winner, durationSec, events, lines, totals, farmMult };
 }
+
+// ---- Team gold ------------------------------------------------------------
+// Team gold at time t: starting gold, passive income (20.4g per 10s from 1:50 for
+// each of five players), farm at about the pro average (~880g/min (scaled up from 759 so totals match pro games) per team from
+// 1:05), plus gold from kills, structures and objectives. Kill gold counts 300
+// plus the 150 assist pool; towers use an average of about 600 (incl. plates).
+const EVENT_GOLD: Partial<Record<MatchEventKind, number>> = {
+  kill: 450,
+  firstblood: 550,
+  tower: 600,
+  inhibitor: 50,
+  dragon: 25,
+  grubs: 90,
+  herald: 200,
+  baron: 1525,
+  elder: 1350,
+};
+
+export function teamGold(match: MatchResult, side: Side, t: number): number {
+  const sec = Math.min(t, match.durationSec);
+  const passive = sec > 110 ? ((sec - 110) / 10) * 20.4 * 5 : 0;
+  const farm = sec > 65 ? ((sec - 65) / 60) * 880 * (match.farmMult?.[side] ?? 1) : 0;
+  let gold = 2500 + passive + farm;
+  for (const e of match.events) {
+    if (e.t <= sec && e.side === side) gold += EVENT_GOLD[e.kind] ?? 0;
+  }
+  return Math.round(gold);
+}
+
+/** 41230 -> "41.2k" */
+export const formatGold = (g: number) => `${(g / 1000).toFixed(1)}k`;
 
 export { clock as formatClock };
