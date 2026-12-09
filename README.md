@@ -153,7 +153,7 @@ src/
                                       COMING SOON (flip `ready` as it's built)
     settings.tsx                     Viewer speed, always-skip-viewer, draft
                                       hints (default on), About link, clear
-                                      history
+                                      run history, delete all saved runs
     about.tsx                        About + FAQ + version/variant + the
                                       fan-project disclaimer
     play/

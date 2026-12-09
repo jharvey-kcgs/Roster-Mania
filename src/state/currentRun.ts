@@ -176,6 +176,16 @@ export function clearRun() {
   if (region) void AsyncStorage.removeItem(slotKey(region)).catch(() => undefined);
 }
 
+/** Deletes every saved run (all regions) and the run in memory. */
+export async function deleteAllSavedRuns() {
+  set(null);
+  try {
+    await AsyncStorage.multiRemove([LEGACY_KEY, ...REGIONS.map((r) => slotKey(r.id))]);
+  } catch {
+    // Nothing more we can do; the next list will drop anything unreadable.
+  }
+}
+
 /** Champions in lane order: Top, Jungle, Mid, ADC, Support. */
 function byLane(picks: { role: Role; champion: string }[]): string[] {
   return ROLES.map((r) => picks.find((p) => p.role === r)?.champion).filter((c): c is string => !!c);

@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
+import { deleteAllSavedRuns } from '@/state/currentRun';
 import { clearRuns } from '@/state/runHistory';
 import { DEFAULT_SETTINGS, getSettings, updateSettings, type Settings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
@@ -25,10 +26,21 @@ export default function SettingsScreen() {
   };
 
   const confirmClear = () => {
-    Alert.alert('Clear history?', 'This removes your recent runs. It can’t be undone.', [
+    Alert.alert('Clear history?', 'This clears the Recent Runs list on Home. Runs you have in progress are not touched. It can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Clear', style: 'destructive', onPress: () => void clearRuns() },
     ]);
+  };
+
+  const confirmDeleteRuns = () => {
+    Alert.alert(
+      'Delete all saved runs?',
+      'This deletes every run in progress, in every region. Your Recent Runs list is not touched. It can’t be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void deleteAllSavedRuns() },
+      ],
+    );
   };
 
   return (
@@ -95,6 +107,7 @@ export default function SettingsScreen() {
 
       <AppButton label="About & FAQ" variant="secondary" onPress={() => router.push('/about')} />
       <AppButton label="Clear run history" variant="secondary" onPress={confirmClear} />
+      <AppButton label="Delete all saved runs" variant="secondary" onPress={confirmDeleteRuns} />
     </ScrollView>
   );
 }
