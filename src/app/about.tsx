@@ -28,7 +28,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Where does the data come from?',
-    a: 'Player statistics come from Oracle’s Elixir, and team logos from Liquipedia. Champion names and each player’s champion history come from Oracle’s Elixir too (champion icons are not in the app yet). Team names and logos belong to their respective owners. All of it is bundled in the app.',
+    a: 'Player statistics come from Oracle’s Elixir, and team logos from Liquipedia. Champion names and each player’s champion history come from Oracle’s Elixir too, and champion icons come from Riot’s Data Dragon. Team names and logos belong to their respective owners. All of it is bundled in the app.',
   },
   {
     q: 'Is this an official Riot Games app?',

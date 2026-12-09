@@ -6,7 +6,6 @@ import { REGIONS } from '../src/data/regions';
 import { getTeamsForRegion } from '../src/data/teams';
 import { drawTeams } from '../src/engine/rosterDraw';
 import { createSeason, isSeasonOver, resolveRound, simUserSeries, standings } from '../src/engine/season';
-import { synergyBonus, synergyPairs } from '../src/engine/ratings';
 import { ALL_TEAMS } from '../src/data/teams';
 import { seededRng } from '../src/engine/rng';
 import { ROLES, type RunPlayer } from '../src/types/run';
@@ -35,11 +34,10 @@ for (const bot of ['greedy', 'random'] as const) {
     let playoffs = 0, top1 = 0, winPct = 0, ovr = 0;
     for (let i = 0; i < runs; i++) {
       const roster = draft(pool, bot);
-      const syn = synergyBonus(synergyPairs(roster, ALL_TEAMS).length);
-      let season = createSeason(region, roster, pool, rng);
+      let season = createSeason(region, roster, pool, ALL_TEAMS, rng);
       while (!isSeasonOver(season)) {
-        const r = simUserSeries(season, syn, rng);
-        season = resolveRound(season, r.userWins, r.oppWins, syn, rng);
+        const r = simUserSeries(season, rng);
+        season = resolveRound(season, r.userWins, r.oppWins, rng);
       }
       const table = standings(season);
       const pos = table.findIndex((x) => x.team === 0);

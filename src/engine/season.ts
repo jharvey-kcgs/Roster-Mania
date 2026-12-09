@@ -1,5 +1,5 @@
 import { baseStrength, winProbability } from '@/engine/matchSim';
-import { SYNERGY_MAX } from '@/engine/ratings';
+import { synergyBonus, synergyPairs } from '@/engine/ratings';
 import { shuffle, type Rng } from '@/engine/rng';
 import { ROLES } from '@/types/run';
 import type { RunPlayer } from '@/types/run';
@@ -7,30 +7,62 @@ import type { Season, SeasonPlayer, SeasonTeam, SeriesResult } from '@/types/sea
 import type { RegionConfig } from '@/data/regions';
 import type { TeamEntry } from '@/types/team';
 
-/** AI teams are full team-years, so they get the maximum chemistry. */
-export const AI_SYNERGY = SYNERGY_MAX;
-
-export function teamFromEntry(t: TeamEntry): SeasonTeam {
-  return {
-    id: t.id,
-    name: t.name,
-    subtitle: String(t.year),
-    logo: t.logo,
-    logoOnLight: t.logoOnLight,
-    isUser: false,
-    players: ROLES.map((role) => {
-      const s = t.starters[role];
-      return { role, playerId: s.playerId, handle: s.handle, rating: s.rating, year: t.year };
-    }),
-  };
-}
-
-export function userTeam(roster: readonly RunPlayer[]): SeasonTeam {
+export function userTeam(roster: readonly RunPlayer[], allTeams: readonly TeamEntry[]): SeasonTeam {
   const players: SeasonPlayer[] = ROLES.map((role) => {
     const p = roster.find((x) => x.role === role) as RunPlayer;
     return { role, playerId: p.playerId, handle: p.handle, rating: p.rating, year: p.year };
   });
-  return { id: 'you', name: 'Your Roster', subtitle: '', isUser: true, players };
+  return {
+    id: 'you',
+    name: 'Your Roster',
+    subtitle: '',
+    isUser: true,
+    synergy: synergyBonus(synergyPairs(players, allTeams).length),
+    players,
+  };
+}
+
+/**
+ * An opponent squad built the same way the player's roster is: one random
+ * player per role, each from a random Worlds team-year in the region. No
+ * full-team chemistry; any bonus comes from players who happen to have been
+ * teammates, exactly as for the player.
+ */
+export function buildSquad(
+  pool: readonly TeamEntry[],
+  allTeams: readonly TeamEntry[],
+  usedNames: Set<string>,
+  rng: Rng,
+): SeasonTeam {
+  const players: SeasonPlayer[] = [];
+  for (const role of ROLES) {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const t = pool[Math.floor(rng() * pool.length)];
+      const s = t.starters[role];
+      if (players.some((p) => p.playerId === s.playerId) && attempt < 11) continue;
+      players.push({ role, playerId: s.playerId, handle: s.handle, rating: s.rating, year: t.year });
+      break;
+    }
+  }
+  // Named after its best player, e.g. "Faker's Squad".
+  const byRating = players.slice().sort((a, b) => b.rating - a.rating);
+  let name = `${byRating[0].handle}'s Squad`;
+  for (const p of byRating) {
+    const candidate = `${p.handle}'s Squad`;
+    if (!usedNames.has(candidate)) {
+      name = candidate;
+      break;
+    }
+  }
+  usedNames.add(name);
+  return {
+    id: `squad-${name}`,
+    name,
+    subtitle: '',
+    isUser: false,
+    synergy: synergyBonus(synergyPairs(players, allTeams).length),
+    players,
+  };
 }
 
 /**
@@ -60,15 +92,17 @@ export function buildRounds(teamCount: number, seriesPerSeason: number, rng: Rng
   return rounds;
 }
 
-/** Opponents are random distinct team-years from the region's Worlds teams. */
+/** Opponents are random squads drawn from the region's Worlds team-years. */
 export function createSeason(
   region: RegionConfig,
   roster: readonly RunPlayer[],
   pool: readonly TeamEntry[],
+  allTeams: readonly TeamEntry[],
   rng: Rng,
 ): Season {
-  const opponents = shuffle(pool, rng).slice(0, region.leagueSize - 1).map(teamFromEntry);
-  const teams = [userTeam(roster), ...opponents];
+  const used = new Set<string>();
+  const opponents = Array.from({ length: region.leagueSize - 1 }, () => buildSquad(pool, allTeams, used, rng));
+  const teams = [userTeam(roster, allTeams), ...opponents];
   const rounds = buildRounds(teams.length, region.seriesPerSeason, rng);
   return {
     region: region.id,
@@ -92,9 +126,9 @@ export function userPair(season: Season, round = season.round): { pair: number; 
   return undefined;
 }
 
-export function teamBaseStrength(season: Season, index: number, userSynergy: number): number {
+export function teamBaseStrength(season: Season, index: number): number {
   const team = season.teams[index];
-  return baseStrength(team, team.isUser ? userSynergy : AI_SYNERGY);
+  return baseStrength(team, team.synergy);
 }
 
 /** Rating-only series: games until someone has won the majority. */
@@ -119,7 +153,6 @@ export function resolveRound(
   season: Season,
   userWins: number,
   oppWins: number,
-  userSynergy: number,
   rng: Rng,
 ): Season {
   const r = season.round;
@@ -131,7 +164,7 @@ export function resolveRound(
         ? { a, b, winsA: userWins, winsB: oppWins }
         : { a, b, winsA: oppWins, winsB: userWins };
     } else {
-      const s = simSeries(teamBaseStrength(season, a, userSynergy), teamBaseStrength(season, b, userSynergy), season.bestOf, rng);
+      const s = simSeries(teamBaseStrength(season, a), teamBaseStrength(season, b), season.bestOf, rng);
       results[r][i] = { a, b, ...s };
     }
   });
@@ -139,10 +172,10 @@ export function resolveRound(
 }
 
 /** Simulates the user's series on rating alone (the SIM button). */
-export function simUserSeries(season: Season, userSynergy: number, rng: Rng): { userWins: number; oppWins: number } {
+export function simUserSeries(season: Season, rng: Rng): { userWins: number; oppWins: number } {
   const up = userPair(season);
   if (!up) return { userWins: 0, oppWins: 0 };
-  const s = simSeries(teamBaseStrength(season, 0, userSynergy), teamBaseStrength(season, up.opponent, userSynergy), season.bestOf, rng);
+  const s = simSeries(teamBaseStrength(season, 0), teamBaseStrength(season, up.opponent), season.bestOf, rng);
   return { userWins: s.winsA, oppWins: s.winsB };
 }
 

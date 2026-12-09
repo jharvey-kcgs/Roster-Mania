@@ -10,6 +10,8 @@ export type Settings = {
   draftHints: boolean;
   /** Show a rating tier (S to D) next to players while drafting your roster. */
   ratingHints: boolean;
+  /** Fearless draft: a champion played in one game of a series is locked for the rest of it. */
+  fearless: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   alwaysSkipViewer: false,
   draftHints: true,
   ratingHints: false,
+  fearless: true,
 };
 
 const KEY = 'rosterMania.settings';

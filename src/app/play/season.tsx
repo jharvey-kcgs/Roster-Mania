@@ -9,6 +9,7 @@ import { TeamLogo } from '@/components/TeamLogo';
 import { REGIONS } from '@/data/regions';
 import { isSeasonOver, standings, userPair } from '@/engine/season';
 import { addRun } from '@/state/runHistory';
+import { getSettings } from '@/state/settings';
 import { clearRun, getCurrentRun, simNextSeries, simRestOfSeason, startSeries, useCurrentRun } from '@/state/currentRun';
 import { colors } from '@/theme/colors';
 import { ROLES } from '@/types/run';
@@ -59,8 +60,8 @@ export default function SeasonScreen() {
   const lastUp = lastRound?.find((x) => x && (x.a === 0 || x.b === 0));
   const inSeries = !!run.series;
 
-  const play = () => {
-    if (!getCurrentRun()?.series) startSeries();
+  const play = async () => {
+    if (!getCurrentRun()?.series) startSeries((await getSettings()).fearless);
     const game = getCurrentRun()?.series?.game;
     router.push(game?.match ? '/play/match' : '/play/draft');
   };
@@ -100,13 +101,13 @@ export default function SeasonScreen() {
                 <View key={r} style={styles.rosterCell}>
                   <LaneIcon role={r} size={16} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.rosterName}>
-                    {p?.handle}
+                    {p?.handle} <Text style={styles.yr}>'{String(p?.year).slice(2)}</Text>
                   </Text>
                 </View>
               );
             })}
           </View>
-          <AppButton label={inSeries ? 'RESUME SERIES' : 'PLAY SERIES'} onPress={play} />
+          <AppButton label={inSeries ? 'RESUME SERIES' : 'PLAY SERIES'} onPress={() => void play()} />
           {!inSeries ? (
             <View style={styles.simRow}>
               <AppButton label="SIM THIS SERIES" variant="secondary" style={styles.flex} onPress={simNextSeries} />
@@ -202,6 +203,7 @@ const styles = StyleSheet.create({
   roster: { flexDirection: 'row', flexWrap: 'wrap' },
   rosterCell: { width: '33.33%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 3, paddingRight: 4 },
   rosterName: { flexShrink: 1, fontSize: 16 },
+  yr: { fontSize: 12, color: colors.textMuted },
   simRow: { flexDirection: 'row', gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 8 },
   rowMe: { backgroundColor: colors.surfaceAlt },

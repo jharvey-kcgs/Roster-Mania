@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
+import { ChampionIcon } from '@/components/ChampionIcon';
 import { LaneIcon } from '@/components/LaneIcon';
 import { CHAMPIONS, championRole, signatureChampions } from '@/data/champions';
 import { comfort, comfortLabel } from '@/engine/champComfort';
@@ -35,9 +36,9 @@ export default function DraftScreen() {
   }, [game?.match, router]);
 
   const champions = useMemo(() => {
-    const taken = new Set(game?.draft.taken ?? []);
+    const taken = new Set([...(game?.draft.taken ?? []), ...(game?.draft.locked ?? [])]);
     return CHAMPIONS.filter((c) => !taken.has(c) && (filter === 'all' || championRole(c) === filter));
-  }, [game?.draft.taken, filter]);
+  }, [game?.draft.taken, game?.draft.locked, filter]);
 
   if (!run || !game || !run.series) {
     return (
@@ -73,7 +74,7 @@ export default function DraftScreen() {
         const pick = draft.picks[s].find((x) => x.role === r);
         return (
           <View key={r} style={styles.slot}>
-            <LaneIcon role={r} size={20} dimmed={!pick} />
+            <ChampionIcon champion={pick?.champion} size={30} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.slotName}>
                 {p?.handle}
@@ -96,15 +97,28 @@ export default function DraftScreen() {
       </Text>
 
       <View style={styles.bans}>
-        <Text style={styles.banLine} numberOfLines={2}>
-          <Text style={{ color: SIDE_COLOR[side] }}>Your bans: </Text>
-          {draft.bans[side].join(', ') || '—'}
-        </Text>
-        <Text style={styles.banLine} numberOfLines={2}>
-          <Text style={{ color: SIDE_COLOR[foeSide] }}>Their bans: </Text>
-          {draft.bans[foeSide].join(', ') || '—'}
-        </Text>
+        {([side, foeSide] as Side[]).map((s) => (
+          <View key={s} style={styles.banRow}>
+            <Text style={[styles.banLabel, { color: SIDE_COLOR[s] }]}>{s === side ? 'Your bans' : 'Their bans'}</Text>
+            <View style={styles.banIcons}>
+              {draft.bans[s].length === 0 ? <Text style={styles.muted}>—</Text> : null}
+              {draft.bans[s].map((c) => (
+                <View key={c} style={styles.banChip}>
+                  <ChampionIcon champion={c} size={26} />
+                  <Text style={styles.banName} numberOfLines={1}>{c}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
       </View>
+
+      {draft.locked.length > 0 ? (
+        <Text style={styles.muted}>
+          <Text style={{ color: colors.accent, fontWeight: 'bold' }}>Fearless: </Text>
+          already played this series, so locked: {draft.locked.join(', ')}
+        </Text>
+      ) : null}
 
       <View style={styles.cols}>
         {rosterColumn(side, 'YOU')}
@@ -118,7 +132,10 @@ export default function DraftScreen() {
 
           {selected ? (
             <View style={styles.assign}>
-              <Text style={styles.assignTitle}>{selected}</Text>
+              <View style={styles.assignHead}>
+                <ChampionIcon champion={selected} size={44} />
+                <Text style={styles.assignTitle}>{selected}</Text>
+              </View>
               {mine.map((role) => {
                 const p = draft.players[side].find((x) => x.role === role);
                 if (!p) return null;
@@ -164,6 +181,7 @@ export default function DraftScreen() {
                 onPress={() => setSelected(c)}
                 style={[styles.champ, selected === c && styles.champOn]}
               >
+                <ChampionIcon champion={c} size={48} />
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.champText}>
                   {c}
                 </Text>
@@ -194,7 +212,12 @@ const styles = StyleSheet.create({
   muted: { fontSize: 15, color: colors.textMuted },
   title: { fontSize: 24, fontWeight: 'bold' },
   bans: { backgroundColor: colors.surface, borderRadius: 10, padding: 10, gap: 4, borderWidth: 1, borderColor: colors.border },
-  banLine: { fontSize: 15 },
+  banRow: { gap: 4 },
+  banLabel: { fontSize: 13, fontWeight: 'bold', letterSpacing: 1 },
+  banIcons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  banChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceAlt, borderRadius: 6, paddingRight: 6 },
+  banName: { fontSize: 13, maxWidth: 80 },
+  assignHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cols: { flexDirection: 'row', gap: 10 },
   col: { flex: 1, backgroundColor: colors.surface, borderRadius: 10, padding: 10, gap: 6, borderWidth: 1, borderColor: colors.border },
   colTitle: { fontSize: 15, fontWeight: 'bold', letterSpacing: 1 },
@@ -211,7 +234,7 @@ const styles = StyleSheet.create({
   filterOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   filterText: { fontSize: 15, fontWeight: 'bold' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  champ: { width: '31.5%', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+  champ: { width: '31.5%', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 4 },
   champOn: { borderColor: colors.accent },
   champText: { fontSize: 15 },
   logTitle: { fontSize: 13, fontWeight: 'bold', letterSpacing: 1.5, color: colors.accent, marginBottom: 4 },

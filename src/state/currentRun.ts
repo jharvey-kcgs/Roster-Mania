@@ -4,8 +4,7 @@ import { REGIONS, type RegionId } from '@/data/regions';
 import { ALL_TEAMS, getTeamsForRegion } from '@/data/teams';
 import { newDraft, applyPick, isDraftDone, runAuto, type DraftState } from '@/engine/draft';
 import { draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
-import { synergyBonus, synergyPairs } from '@/engine/ratings';
-import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair, AI_SYNERGY } from '@/engine/season';
+import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
 import type { Role, RunPlayer } from '@/types/run';
 import type { Season, Side } from '@/types/season';
 
@@ -28,6 +27,9 @@ export type SeriesState = {
   /** Winner of each finished game, in order. */
   history: ('user' | 'opp')[];
   firstSide: Side;
+  /** Fearless draft: champions picked in earlier games of this series (both sides). */
+  fearless: boolean;
+  locked: string[];
   game?: GameState;
 };
 
@@ -61,12 +63,12 @@ const foe = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 export function startRun(regionId: RegionId, roster: RunPlayer[]) {
   const region = REGIONS.find((r) => r.id === regionId);
   if (!region) return;
-  const synergy = synergyBonus(synergyPairs(roster, ALL_TEAMS).length);
+  const season = createSeason(region, roster, getTeamsForRegion(regionId), ALL_TEAMS, rng);
   set({
     region: regionId,
     roster,
-    synergy,
-    season: createSeason(region, roster, getTeamsForRegion(regionId), rng),
+    synergy: season.teams[0].synergy,
+    season,
   });
 }
 
@@ -85,11 +87,11 @@ function beginGame(run: CurrentRun, series: SeriesState): SeriesState {
   const side = sideFor(series, gameNumber);
   const opp = run.season.teams[series.opponent];
   const players = { [side]: run.season.teams[0].players, [foe(side)]: opp.players } as Record<Side, typeof opp.players>;
-  const draft = runAuto(newDraft(players), side, rng);
+  const draft = runAuto(newDraft(players, series.fearless ? series.locked : []), side, rng);
   return { ...series, game: { side, draft } };
 }
 
-export function startSeries() {
+export function startSeries(fearless = true) {
   if (!state || state.series || isSeasonOver(state.season)) return;
   const up = userPair(state.season);
   if (!up) return;
@@ -99,16 +101,18 @@ export function startSeries() {
     oppWins: 0,
     history: [],
     firstSide: rng() < 0.5 ? 'blue' : 'red',
+    fearless,
+    locked: [],
   };
   set({ ...state, series: beginGame(state, series) });
 }
 
-function finishDraft(run: CurrentRun, game: GameState): GameState {
+function finishDraft(run: CurrentRun, game: GameState, series: SeriesState): GameState {
   const { draft, side } = game;
   const champs = (s: Side) =>
     Object.fromEntries(draft.picks[s].map((p) => [p.role, p.champion])) as Record<Role, string>;
   const userStrength = draftedStrength(draft.players[side], champs(side), run.synergy);
-  const oppStrength = draftedStrength(draft.players[foe(side)], champs(foe(side)), AI_SYNERGY);
+  const oppStrength = draftedStrength(draft.players[foe(side)], champs(foe(side)), run.season.teams[series.opponent].synergy);
   const p = winProbability(userStrength, oppStrength);
   const userWon = rng() < p;
   const winner: Side = userWon ? side : foe(side);
@@ -134,7 +138,7 @@ export function pickChampion(role: Role, champion: string) {
   let draft = applyPick(game.draft, game.side, role, champion);
   draft = runAuto(draft, game.side, rng);
   let next: GameState = { ...game, draft };
-  if (isDraftDone(draft)) next = finishDraft(run, next);
+  if (isDraftDone(draft)) next = finishDraft(run, next, series);
   set({ ...run, series: { ...series, game: next } });
 }
 
@@ -150,11 +154,12 @@ export function finishGame(): 'next-game' | 'series-over' {
     userWins: series.userWins + (userWon ? 1 : 0),
     oppWins: series.oppWins + (userWon ? 0 : 1),
     history: [...series.history, userWon ? 'user' : 'opp'],
+    locked: [...series.locked, ...game.draft.picks.blue.map((p) => p.champion), ...game.draft.picks.red.map((p) => p.champion)],
     game: undefined,
   };
   const need = Math.ceil(run.season.bestOf / 2);
   if (updated.userWins >= need || updated.oppWins >= need) {
-    const season = resolveRound(run.season, updated.userWins, updated.oppWins, run.synergy, rng);
+    const season = resolveRound(run.season, updated.userWins, updated.oppWins, rng);
     set({ ...run, season, series: undefined });
     return 'series-over';
   }
@@ -165,8 +170,8 @@ export function finishGame(): 'next-game' | 'series-over' {
 /** Resolve the player's next series on rating alone (no champion draft). */
 export function simNextSeries() {
   if (!state || state.series || isSeasonOver(state.season)) return;
-  const r = simUserSeries(state.season, state.synergy, rng);
-  set({ ...state, season: resolveRound(state.season, r.userWins, r.oppWins, state.synergy, rng) });
+  const r = simUserSeries(state.season, rng);
+  set({ ...state, season: resolveRound(state.season, r.userWins, r.oppWins, rng) });
 }
 
 /** Resolve every remaining series on rating alone. */
@@ -174,8 +179,8 @@ export function simRestOfSeason() {
   if (!state || state.series) return;
   let season = state.season;
   while (!isSeasonOver(season)) {
-    const r = simUserSeries(season, state.synergy, rng);
-    season = resolveRound(season, r.userWins, r.oppWins, state.synergy, rng);
+    const r = simUserSeries(season, rng);
+    season = resolveRound(season, r.userWins, r.oppWins, rng);
   }
   set({ ...state, season });
 }

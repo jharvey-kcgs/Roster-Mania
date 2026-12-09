@@ -39,7 +39,8 @@ const STEPS: Step[] = [
   {
     title: 'Play the regional season',
     body:
-      'Your roster plays a season of best-of-three series against random teams from your region. ' +
+      'Your roster plays a season of best-of-three series against randomly built squads from your region: each opponent is five players from random Worlds teams, ' +
+      'so everyone starts on an even footing. ' +
       'The number of series matches the real league: for example 7 in North America and 26 in Korea. ' +
       'Each series is a Season Hub visit: see your next opponent, then play it, or simulate it to save time ' +
       '(handy in a 26-series Korean season). Finish in the top spots of the standings to reach the playoffs. ' +
@@ -50,7 +51,8 @@ const STEPS: Step[] = [
     title: 'Draft champions before every game',
     body:
       'Before every game you take part in a pro-style champion draft. Bans are automatic. You pick your ' +
-      'champions and the other side picks theirs. Your players play best on champions they were good ' +
+      'champions and the other side picks theirs. With Fearless draft on (the default), a champion played in one game of a series ' +
+      'is locked for the rest of that series, for both sides. Your players play best on champions they were good ' +
       'on that year, so picks matter. Tap a champion, then choose which of your players takes it. ' +
       'After the draft you can watch the game play out, speed it up, or skip to the recap, which shows ' +
       'your win chance and every player’s kills, deaths and assists.',

@@ -24,22 +24,29 @@ export type DraftState = {
   picks: Record<Side, DraftPick[]>;
   /** Every banned or picked champion. */
   taken: string[];
+  /** Fearless: champions already played earlier in the series. Neither side can pick or ban them. */
+  locked: string[];
   /** The two rosters, always in ROLES order. */
   players: Record<Side, SeasonPlayer[]>;
   /** Plain-language log, newest last. */
   log: string[];
 };
 
-export function newDraft(players: Record<Side, SeasonPlayer[]>): DraftState {
+export function newDraft(players: Record<Side, SeasonPlayer[]>, locked: string[] = []): DraftState {
   return {
     cursor: 0,
     bans: { blue: [], red: [] },
     picks: { blue: [], red: [] },
     taken: [],
+    locked,
     players,
     log: [],
   };
 }
+
+/** Not banned, not picked, and not locked by Fearless. */
+export const isAvailable = (d: DraftState, champion: string) =>
+  !d.taken.includes(champion) && !d.locked.includes(champion);
 
 export const isDraftDone = (d: DraftState) => d.cursor >= DRAFT_STEPS.length;
 export const currentStep = (d: DraftState): DraftStep | undefined => DRAFT_STEPS[d.cursor];
@@ -76,7 +83,7 @@ export function autoBan(d: DraftState, rng: Rng): DraftState {
   const candidates: { champion: string; score: number }[] = [];
   for (const p of d.players[foe]) {
     for (const champion of CHAMPIONS) {
-      if (d.taken.includes(champion)) continue;
+      if (!isAvailable(d, champion)) continue;
       const c = comfort(p.year, p.playerId, p.role, champion);
       if (c < 0.5) continue;
       candidates.push({ champion, score: c * (p.rating / 100) });
@@ -86,7 +93,7 @@ export function autoBan(d: DraftState, rng: Rng): DraftState {
   const top = candidates.slice(0, 8);
   const choice = top.length
     ? weightedPick(top, (c) => c.score ** 6, rng).champion
-    : (CHAMPIONS.find((c) => !d.taken.includes(c)) as string);
+    : (CHAMPIONS.find((c) => isAvailable(d, c)) as string);
   return advance(
     d,
     {
@@ -101,7 +108,7 @@ export function autoBan(d: DraftState, rng: Rng): DraftState {
 export function applyPick(d: DraftState, side: Side, role: Role, champion: string): DraftState {
   const step = currentStep(d);
   if (!step || step.kind !== 'pick' || step.side !== side) return d;
-  if (d.taken.includes(champion) || !openRoles(d, side).includes(role)) return d;
+  if (!isAvailable(d, champion) || !openRoles(d, side).includes(role)) return d;
   const who = playerFor(d, side, role);
   return advance(
     d,
@@ -123,7 +130,7 @@ export function aiPick(d: DraftState, rng: Rng): DraftState {
   for (const role of roles) {
     const p = playerFor(d, side, role);
     for (const champion of CHAMPIONS) {
-      if (d.taken.includes(champion)) continue;
+      if (!isAvailable(d, champion)) continue;
       const c = comfort(p.year, p.playerId, role, champion);
       const fit = championRole(champion) === role ? 0.2 : 0;
       options.push({ role, champion, score: c * 1.0 + fit + championPopularity(champion) * 0.25 });

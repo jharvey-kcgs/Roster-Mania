@@ -174,6 +174,7 @@ src/
                                       Text from here.
     AppButton.tsx                    Primary / secondary button
     TeamLogo.tsx                     Small logo or monogram for lists
+    ChampionIcon.tsx                 Champion portrait (monogram until icons are fetched)
     LaneIcon.tsx                     Role icon for Top / Jungle / Mid / ADC /
                                       Support (optional `dimmed` for an
                                       unfilled roster slot)
@@ -232,6 +233,8 @@ assets/
 scripts/bump-version.js              Same as League Base / Cooking Base
 scripts/data-build/build-champions.py  Rebuilds data-src/champion-stats.json from the
                                       Oracle's Elixir CSVs (`python scripts/data-build/build-champions.py <csv-folder>`)
+scripts/fetch-champion-icons.js      Downloads champion icons (run on your PC) and writes
+                                      src/data/championIcons.ts
 scripts/simulate-season.ts           Balance check: bot drafters play seasons
                                       (`npx tsx scripts/simulate-season.ts 300`)
 scripts/validate-teams.js            Checks data-src/worlds-teams.json
@@ -353,8 +356,19 @@ All data ships inside the app. The single source is
   same year are legal JSON but the second silently replaces the first, so the
   first block's teams vanish. Run `node scripts/validate-teams.js` (it
   reads the file strictly) after every edit.
-- **Champions:** names, tags and icons from Riot's Data Dragon, pulled at
-  build time and bundled *(planned)*.
+- **Champions:** names and each player's champion history come from Oracle's
+  Elixir (`scripts/data-build/build-champions.py` -> `data-src/champion-stats.json`).
+  Icons come from Riot's Data Dragon: run `node scripts/fetch-champion-icons.js`
+  on your PC (the sandbox can't reach Data Dragon). It downloads each icon to
+  `assets/images/champions/`, and regenerates `src/data/championIcons.ts`. Until
+  then (or for any champion it can't match) the game shows a two-letter
+  monogram. Icons are Riot assets, shown only inside the game.
+- **Opponents** are built like your roster: one random player per role from
+  random Worlds team-years in the region, named after their best player
+  ("Faker's Squad"). Chemistry only counts where two of their players really
+  were teammates, exactly as for you.
+- **Fearless draft** (Settings, on by default): every champion picked in a game
+  of a series is locked for both sides for the rest of that series.
 - **`src/data/teams.ts`** turns the JSON into the `TeamEntry[]` the game uses,
   and **skips any region that isn't one of the six** (e.g. a leftover
   `UNKNOWN`) and any team without five players.

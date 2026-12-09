@@ -74,6 +74,15 @@ export default function SettingsScreen() {
         </View>
         <View style={styles.row}>
           <View style={styles.rowText}>
+            <Text style={styles.label}>Fearless draft</Text>
+            <Text style={styles.help}>
+              A champion played in one game of a series can't be picked again by either side for the rest of that series.
+            </Text>
+          </View>
+          <Switch value={settings.fearless} onValueChange={(value) => change({ fearless: value })} />
+        </View>
+        <View style={styles.row}>
+          <View style={styles.rowText}>
             <Text style={styles.label}>Rating hints</Text>
             <Text style={styles.help}>
               Show a tier (S to D) next to each player while you draft your roster. Off by default: ratings

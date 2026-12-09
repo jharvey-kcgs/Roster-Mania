@@ -20,6 +20,8 @@ export type SeasonTeam = {
   logo?: ImageSourcePropType;
   logoOnLight?: boolean;
   isUser: boolean;
+  /** Chemistry bonus (0 to 3) from players who were teammates. */
+  synergy: number;
   players: SeasonPlayer[]; // always in ROLES order
 };
 

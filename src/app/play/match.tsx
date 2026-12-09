@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
-import { LaneIcon } from '@/components/LaneIcon';
+import { ChampionIcon } from '@/components/ChampionIcon';
 import { formatClock, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
 import { finishGame, useCurrentRun } from '@/state/currentRun';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
@@ -151,7 +151,7 @@ export default function MatchScreen() {
         const l = match.lines.find((x) => x.side === s && x.role === r) as PlayerLine;
         return (
           <View key={r} style={styles.lineRow}>
-            <LaneIcon role={r} size={20} />
+            <ChampionIcon champion={l.champion} size={34} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={styles.lineName}>
                 {l.handle}
