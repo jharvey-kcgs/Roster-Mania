@@ -56,6 +56,8 @@ export type MatchEvent = {
   text: string;
   /** For drake events: which drake it was. */
   drake?: DrakeKind;
+  /** The role credited with the objective, tower or inhibitor. */
+  by?: Role;
 };
 
 export type PlayerLine = {
@@ -105,6 +107,18 @@ const GAP_DAMPING = 0.25;
 const DRAKE_KINDS: DrakeKind[] = ['infernal', 'mountain', 'ocean', 'cloud', 'hextech', 'chemtech'];
 const cap = (k: string) => k[0].toUpperCase() + k.slice(1);
 
+/** Who is most likely to get the credit for each kind of objective (role weights). */
+const CREDIT_WEIGHT: Record<'grubs' | 'herald' | 'dragon' | 'baron' | 'elder' | 'tower' | 'inhibitor' | 'nexus', Record<Role, number>> = {
+  grubs: { top: 10, jungle: 70, mid: 12, adc: 3, support: 5 },
+  herald: { top: 15, jungle: 62, mid: 11, adc: 5, support: 7 },
+  dragon: { top: 6, jungle: 58, mid: 8, adc: 18, support: 10 },
+  baron: { top: 12, jungle: 46, mid: 14, adc: 18, support: 10 },
+  elder: { top: 10, jungle: 38, mid: 14, adc: 26, support: 12 },
+  tower: { top: 24, jungle: 14, mid: 26, adc: 26, support: 10 },
+  inhibitor: { top: 22, jungle: 14, mid: 26, adc: 28, support: 10 },
+  nexus: { top: 14, jungle: 12, mid: 26, adc: 36, support: 12 },
+};
+
 const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 const ELDER_TIMER = 2100;
@@ -139,8 +153,14 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
     red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
   };
-  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, drake?: DrakeKind) => {
-    events.push(drake ? { t, kind, side, text, drake } : { t, kind, side, text });
+  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, extra?: { drake?: DrakeKind; by?: Role }) => {
+    events.push({ t, kind, side, text, ...extra });
+  };
+  /** Picks the player credited with an objective and returns the role plus "Handle (Champion)". */
+  const credit = (kind: keyof typeof CREDIT_WEIGHT, side: Side) => {
+    const role = weightedPick(ROLES, (r) => CREDIT_WEIGHT[kind][r] * ratingOf(side, r), rng);
+    const l = lineOf(side, role);
+    return { role, who: `${l.handle} (${l.champion})` };
   };
 
   const fm = 1 + clampN(0.004 * strengthDiff, -0.06, 0.06);
@@ -211,19 +231,21 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     const s = pick(t, 10);
     towerCount[s]++;
     totals[s].towers++;
-    add(t, 'tower', s, `${sideName(s)} destroys a tower (${towerCount[s]} of 11)`);
+    const tc = credit('tower', s);
+    add(t, 'tower', s, `${tc.who} destroys a tower (${towerCount[s]} of 11)`, { by: tc.role });
     const n = towerCount[s];
     if (n === 5 || n === 7 || n === TOWERS_TO_WIN) {
       const ti = t + randInt(15, 45, rng);
       inhibCount[s]++;
-      add(ti, 'inhibitor', s, `${sideName(s)} breaks an inhibitor (${inhibCount[s]} of 3)`);
+      const ic = credit('inhibitor', s);
+      add(ti, 'inhibitor', s, `${ic.who} breaks an inhibitor (${inhibCount[s]} of 3)`, { by: ic.role });
       at(ti + 300, (tt) => add(tt, 'spawn', null, `${sideName(foeOf(s))}'s inhibitor respawns`));
     }
     if (n >= TOWERS_TO_WIN) {
       ended = true;
       winner = s;
       endT = t + randInt(60, 100, rng);
-      add(endT, 'nexus', s, `${sideName(s)} destroys the Nexus. Victory!`);
+      add(endT, 'nexus', s, `${credit('nexus', s).who} destroys the Nexus. Victory!`);
       return;
     }
     const gap = Math.round(randInt(60, 115, rng) * (1 - 0.25 * Math.min(1, Math.abs(edge(t)) / 8)));
@@ -234,7 +256,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const grub = (t: number, n: number, last: Side) => {
     const s: Side = n > 1 && rng() < 0.6 ? last : pick(t, 10);
     grubs[s]++;
-    add(t, 'grubs', s, `${sideName(s)} takes a Void Grub (${n} of 3)`);
+    const gc = credit('grubs', s);
+    add(t, 'grubs', s, `${gc.who} takes a Void Grub (${n} of 3)`, { by: gc.role });
     if (n < 3) at(t + randInt(10, 70, rng), (tt) => grub(tt, n + 1, s));
   };
 
@@ -249,7 +272,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     at(spawnT + randInt(40, 160, rng), (t) => {
       const s = pick(t, 9);
       elderUntil[s] = t + BUFF_SEC.elder;
-      add(t, 'elder', s, `${sideName(s)} slays the Elder Dragon!`);
+      const ec = credit('elder', s);
+      add(t, 'elder', s, `${ec.who} slays the Elder Dragon!`, { by: ec.role });
       at(t + BUFF_SEC.elder, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Elder Dragon buff fades`));
       at(t + 360, elder);
     });
@@ -264,7 +288,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       drakesSpawned++;
       drakes[s]++;
       totals[s].dragons++;
-      add(t, 'dragon', s, `${sideName(s)} slays the ${cap(kind)} Drake (${drakes[s]} total)`, kind);
+      const dc = credit('dragon', s);
+      add(t, 'dragon', s, `${dc.who} slays the ${cap(kind)} Drake (${drakes[s]} total)`, { drake: kind, by: dc.role });
       if (drakes[s] === 4) {
         add(t, 'buff', s, `${sideName(s)} claims the ${cap(drakeKinds[2])} Dragon Soul!`);
         elderSpawned = true;
@@ -282,7 +307,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       const s = pick(t, 9);
       baronUntil[s] = t + BUFF_SEC.baron;
       totals[s].barons++;
-      add(t, 'baron', s, `${sideName(s)} takes Baron Nashor!`);
+      const bc = credit('baron', s);
+      add(t, 'baron', s, `${bc.who} takes Baron Nashor!`, { by: bc.role });
       at(t + BUFF_SEC.baron, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Hand of Baron fades`));
       at(t + 360, (tt) => baron(tt, false));
     });
@@ -307,7 +333,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     at(t + randInt(30, 240, rng), (tt) => {
       const s = pick(tt, 10);
       heraldUntil[s] = tt + BUFF_SEC.herald;
-      add(tt, 'herald', s, `${sideName(s)} takes the Rift Herald`);
+      const hc = credit('herald', s);
+      add(tt, 'herald', s, `${hc.who} takes the Rift Herald`, { by: hc.role });
     });
   });
   at(1200, (t) => baron(t, true));
@@ -317,7 +344,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     ended = true;
     winner = towerCount.blue === towerCount.red ? (edge(t) >= 0 ? 'blue' : 'red') : towerCount.blue > towerCount.red ? 'blue' : 'red';
     endT = t + 60;
-    add(endT, 'nexus', winner, `${sideName(winner)} destroys the Nexus. Victory!`);
+    add(endT, 'nexus', winner, `${credit('nexus', winner).who} destroys the Nexus. Victory!`);
   });
 
   for (let guard = 0; guard < 4000 && queue.length; guard++) {
@@ -338,18 +365,18 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     if (!e.side) continue;
     const s = e.side;
     if (e.kind === 'tower') giveAll(s, 120);
-    else if (e.kind === 'inhibitor') giveAll(s, 10);
-    else if (e.kind === 'dragon') give(s, 'jungle', 25);
-    else if (e.kind === 'grubs') give(s, 'jungle', 30);
+    else if (e.kind === 'inhibitor') give(s, e.by ?? 'top', 50);
+    else if (e.kind === 'dragon') give(s, e.by ?? 'jungle', 25);
+    else if (e.kind === 'grubs') give(s, e.by ?? 'jungle', 30);
     else if (e.kind === 'herald') {
       giveAll(s, 20);
-      give(s, 'jungle', 100);
+      give(s, e.by ?? 'jungle', 100);
     } else if (e.kind === 'baron') {
       giveAll(s, 300);
-      give(s, 'jungle', 25);
+      give(s, e.by ?? 'jungle', 25);
     } else if (e.kind === 'elder') {
       giveAll(s, 250);
-      give(s, 'jungle', 100);
+      give(s, e.by ?? 'jungle', 100);
     }
   }
 
