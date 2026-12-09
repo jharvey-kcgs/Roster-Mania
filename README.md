@@ -165,7 +165,8 @@ src/
                                       buttons, standings with playoff line
       draft.tsx                      Champion draft: auto bans, AI picks,
                                       you tap a champion then its player
-      match.tsx                      Match viewer (1x/2x/4x, skip) then recap
+      match.tsx                      Match viewer (pause, 1x/2x/4x, skip), stays on
+                                      the feed at game end; recap has the full timeline
       worlds.tsx, summary.tsx        (planned)
 
   components/

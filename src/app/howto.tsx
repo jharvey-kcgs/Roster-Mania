@@ -54,8 +54,9 @@ const STEPS: Step[] = [
       'champions and the other side picks theirs. With Fearless draft on (the default), a champion played in one game of a series ' +
       'is locked for the rest of that series, for both sides. Your players play best on champions they were good ' +
       'on that year, so picks matter. Tap a champion, then choose which of your players takes it. ' +
-      'After the draft you can watch the game play out, speed it up, or skip to the recap, which shows ' +
-      'your win chance and every player’s kills, deaths and assists.',
+      'After the draft you can watch the game play out (pause it, speed it up, or skip ahead). When it ends you stay on the ' +
+      'event feed until you tap View Recap, which shows your win chance, every player’s kills, deaths and ' +
+      'assists, and the full game timeline.',
     ready: true,
   },
   {

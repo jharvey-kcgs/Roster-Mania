@@ -27,6 +27,7 @@ export default function MatchScreen() {
   const [speed, setSpeed] = useState<ViewerSpeed>(1);
   const [t, setT] = useState(0);
   const [phase, setPhase] = useState<'show' | 'recap'>('show');
+  const [paused, setPaused] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -39,21 +40,21 @@ export default function MatchScreen() {
   }, []);
 
   useEffect(() => {
-    if (phase !== 'show' || !match) return;
+    if (phase !== 'show' || !match || paused) return;
     const id = setInterval(() => {
       setT((prev) => {
         const next = prev + TICK_GAME_SECONDS;
         if (next >= match.durationSec) {
           clearInterval(id);
-          setTimeout(() => setPhase('recap'), 900);
           return match.durationSec;
         }
         return next;
       });
     }, TICK_MS / speed);
     return () => clearInterval(id);
-  }, [phase, speed, match]);
+  }, [phase, speed, match, paused]);
 
+  const finished = !!match && t >= match.durationSec;
   const shown: MatchEvent[] = useMemo(() => (match ? match.events.filter((e) => e.t <= t) : []), [match, t]);
   const score = useMemo(() => {
     const s = {
@@ -122,15 +123,24 @@ export default function MatchScreen() {
               <Text style={[styles.speedText, speed === v && { color: colors.accentText }]}>{v}x</Text>
             </Pressable>
           ))}
+          {!finished ? (
+            <Pressable onPress={() => setPaused((p) => !p)} style={[styles.speed, paused && styles.speedOn]}>
+              <Text style={[styles.speedText, paused && { color: colors.accentText }]}>{paused ? 'PLAY' : 'PAUSE'}</Text>
+            </Pressable>
+          ) : null}
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => setPhase('recap')} style={styles.skip}>
-            <Text style={styles.skipText}>SKIP TO RECAP</Text>
+            <Text style={styles.skipText}>{finished ? 'VIEW RECAP' : 'SKIP TO RECAP'}</Text>
           </Pressable>
         </View>
 
+        {finished ? (
+          <AppButton label="VIEW RECAP" onPress={() => setPhase('recap')} />
+        ) : null}
+
         <View style={styles.feed}>
           {shown.length === 0 ? <Text style={styles.muted}>Minions spawn at 1:05. Laning phase…</Text> : null}
-          {[...shown].reverse().slice(0, 14).map((e, i) => (
+          {[...shown].reverse().map((e, i) => (
             <View key={`${e.t}-${e.kind}-${i}`} style={styles.event}>
               <Text style={styles.eventTime}>{formatClock(e.t)}</Text>
               <View style={[styles.dot, { backgroundColor: SIDE_COLOR[e.side] }]} />
@@ -188,6 +198,20 @@ export default function MatchScreen() {
       {table(side)}
       {table(side === 'blue' ? 'red' : 'blue')}
 
+      <Text style={styles.sectionTitle}>GAME TIMELINE</Text>
+      <View style={styles.feed}>
+        {match.events.map((e, i) => (
+          <View key={`${e.t}-${e.kind}-${i}`} style={styles.event}>
+            <Text style={styles.eventTime}>{formatClock(e.t)}</Text>
+            <View style={[styles.dot, { backgroundColor: SIDE_COLOR[e.side] }]} />
+            <Text style={[styles.eventText, e.kind === 'nexus' && { fontWeight: 'bold' }]}>{e.text}</Text>
+          </View>
+        ))}
+        <Pressable onPress={() => { setT(0); setPaused(false); setPhase('show'); }} style={styles.skip}>
+          <Text style={styles.skipText}>WATCH AGAIN</Text>
+        </Pressable>
+      </View>
+
       <Text style={styles.series}>
         Series: You {afterUser} - {afterOpp} {opp.name}
       </Text>
@@ -223,5 +247,6 @@ const styles = StyleSheet.create({
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   lineName: { fontSize: 17, fontWeight: 'bold' },
   kda: { fontSize: 17, fontWeight: 'bold' },
+  sectionTitle: { fontSize: 13, fontWeight: 'bold', letterSpacing: 1.5, color: colors.accent },
   series: { fontSize: 20, fontWeight: 'bold', textAlign: 'center' },
 });
