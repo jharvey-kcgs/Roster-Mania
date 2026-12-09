@@ -14,6 +14,7 @@ import { getSettings } from '@/state/settings';
 import {
   clearRun,
   getCurrentRun,
+  isRunEnded,
   playerPlacement,
   simNextSeries,
   simPlayoffSeries,
@@ -231,20 +232,20 @@ export default function SeasonScreen() {
           </Text>
           <Text style={styles.muted}>
             {placement <= region.worldsSlots
-              ? `You qualified for Worlds, entering the ${placement <= region.directToSwiss ? 'Swiss Stage' : 'Play-Ins'}. Worlds isn't built yet, so this is where your run ends for now.`
+              ? `You qualified for Worlds, entering the ${placement <= region.directToSwiss ? 'Swiss Stage' : 'Play-Ins'}. Your run is saved: Continue it from Home once Worlds is built.`
               : `Only the top ${region.worldsSlots} go to Worlds, so your run ends here.`}
           </Text>
           <AppButton
-            label="HOME"
+            label={placement <= region.worldsSlots ? 'HOME (RUN SAVED)' : 'HOME'}
             onPress={() => {
-              clearRun();
+              if (placement > region.worldsSlots) clearRun();
               router.replace('/');
             }}
           />
         </View>
       ) : null}
 
-      {!over || (run.playoffs && run.playoffMatch) ? (
+      {!isRunEnded(run) ? (
         <AppButton
           label="ABANDON RUN"
           variant="secondary"

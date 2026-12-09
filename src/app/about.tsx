@@ -19,6 +19,10 @@ const FAQ: { q: string; a: string }[] = [
     a: 'Each player gets a rating from 60 to 99 based on their stats compared with other players in the same role and year, plus a small bonus for how far their team went at Worlds. That keeps different eras fair. The numbers are hidden while you draft, so you pick using what you know about the players; they are revealed when your roster is complete. Settings has an optional Rating hints switch that shows a tier from S to D.',
   },
   {
+    q: 'Do I lose my run if I close the app?',
+    a: 'No. Your run is saved automatically after every pick, game and series, and a Continue Run button appears on the home screen. Only the roster draft itself is not saved, so finish your five picks before closing. A run that has ended (missed the playoffs, or out of Worlds contention) is not kept; a run that has qualified for Worlds stays saved.',
+  },
+  {
     q: 'Is Roster Mania free?',
     a: 'Yes, and it will stay free. No ads, no purchases, no accounts.',
   },

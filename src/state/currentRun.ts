@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import { REGIONS, type RegionId } from '@/data/regions';
@@ -52,10 +53,69 @@ export type CurrentRun = {
 
 let state: CurrentRun | null = null;
 const listeners = new Set<() => void>();
+const STORAGE_KEY = 'rosterMania.currentRun';
+const STORAGE_VERSION = 1;
+
 const set = (next: CurrentRun | null) => {
   state = next;
   listeners.forEach((l) => l());
+  void persist(next);
 };
+
+/** A run that is over (missed the playoffs, or lost out of Worlds contention) is not kept. */
+export function isRunEnded(run: CurrentRun): boolean {
+  const region = REGIONS.find((r) => r.id === run.region);
+  if (!region) return true;
+  if (isSeasonOver(run.season)) {
+    const idx = standings(run.season).findIndex((r) => r.team === 0);
+    if (idx >= region.playoffTeams) return true;
+  }
+  const placement = playerPlacement(run);
+  return placement !== undefined && placement > region.worldsSlots;
+}
+
+/** Saved automatically after every change, so closing the app loses nothing. */
+async function persist(run: CurrentRun | null) {
+  try {
+    if (!run || isRunEnded(run)) await AsyncStorage.removeItem(STORAGE_KEY);
+    else await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ v: STORAGE_VERSION, run }));
+  } catch {
+    // Saving is best effort; the run keeps going in memory.
+  }
+}
+
+/** Loads the saved run into memory (if none is in memory). Returns whatever run is current. */
+export async function restoreRun(): Promise<CurrentRun | null> {
+  if (state) return state;
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { v?: number; run?: CurrentRun };
+    const run = parsed.run;
+    if (parsed.v !== STORAGE_VERSION || !run || !run.season || !Array.isArray(run.season.teams) || !run.roster) {
+      await AsyncStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    state = run; // no persist: it is already stored
+    listeners.forEach((l) => l());
+    return run;
+  } catch {
+    return null;
+  }
+}
+
+/** One line for the Continue button, e.g. "LCS · Series 3 of 7 · 2-0". */
+export function describeRun(run: CurrentRun): string {
+  const region = REGIONS.find((r) => r.id === run.region);
+  const league = region?.league ?? run.region;
+  const me = standings(run.season).find((r) => r.team === 0);
+  const record = me ? `${me.seriesWins}-${me.seriesLosses}` : '';
+  const placement = playerPlacement(run);
+  if (placement !== undefined) return `${league} · Qualified for Worlds (${placement}${['st', 'nd', 'rd'][placement - 1] ?? 'th'}) · ${record}`;
+  if (run.playoffs) return `${league} · Playoffs · ${record}`;
+  if (isSeasonOver(run.season)) return `${league} · Regular season complete · ${record}`;
+  return `${league} · Series ${run.season.round + 1} of ${run.season.rounds.length} · ${record}`;
+}
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

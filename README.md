@@ -206,8 +206,11 @@ src/
   types/team.ts                      TeamEntry (a Worlds team-year + starters)
   types/season.ts                    Season, SeasonTeam, SeasonPlayer, Side
 
-  state/currentRun.ts                The run in progress (in memory): season,
-                                      series, game; screens subscribe to it
+  state/currentRun.ts                The run in progress: season, series, game,
+                                      playoffs. Autosaved to AsyncStorage on every
+                                      change (`rosterMania.currentRun`, versioned);
+                                      Home's Continue Run restores it. Ended runs
+                                      are dropped; qualified runs are kept
   data/champions.ts                  Champion list + per-player champion history
                                       (from data-src/champion-stats.json)
 
