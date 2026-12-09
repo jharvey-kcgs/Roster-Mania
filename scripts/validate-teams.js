@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-const data = JSON.parse(fs.readFileSync(path.join(root, 'data-src/worlds-teams.json'), 'utf8'));
+const data = JSON.parse(fs.readFileSync(path.join(root, process.argv[2] || 'data-src/worlds-teams.json'), 'utf8'));
 const REGIONS = ['NA', 'EU', 'KR', 'CN', 'LCP', 'BR'];
 const ROLES = ['Top', 'Jungle', 'Mid', 'ADC', 'Support'];
 const FINISHES = ['PlayIns', 'Groups', 'Swiss', 'Quarterfinals', 'Semifinals', 'Finalist', 'Champion'];
