@@ -80,13 +80,25 @@ export function autoBan(d: DraftState, rng: Rng): DraftState {
   const side = step.side;
   const foe = other(side);
   // Candidate bans: every (enemy player, champion) pair, scored by comfort x rating.
+  // Only enemy roles that have not locked in a champion yet are worth banning for.
+  const targets = d.players[foe].filter((p) => openRoles(d, foe).includes(p.role));
   const candidates: { champion: string; score: number }[] = [];
-  for (const p of d.players[foe]) {
+  for (const p of targets) {
     for (const champion of CHAMPIONS) {
       if (!isAvailable(d, champion)) continue;
       const c = comfort(p.year, p.playerId, p.role, champion);
       if (c < 0.5) continue;
       candidates.push({ champion, score: c * (p.rating / 100) });
+    }
+  }
+  if (!candidates.length) {
+    // No comfortable champions left for the open roles: ban the best remaining fits.
+    for (const p of targets) {
+      for (const champion of CHAMPIONS) {
+        if (!isAvailable(d, champion)) continue;
+        const c = comfort(p.year, p.playerId, p.role, champion);
+        candidates.push({ champion, score: c * (p.rating / 100) + (championRole(champion) === p.role ? 0.1 : 0) });
+      }
     }
   }
   candidates.sort((a, b) => b.score - a.score);
