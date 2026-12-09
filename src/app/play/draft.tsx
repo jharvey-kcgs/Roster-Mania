@@ -114,10 +114,35 @@ export default function DraftScreen() {
       </View>
 
       {draft.locked.length > 0 ? (
-        <Text style={styles.muted}>
-          <Text style={{ color: colors.accent, fontWeight: 'bold' }}>Fearless: </Text>
-          already played this series, so locked: {draft.locked.join(', ')}
-        </Text>
+        <View style={styles.fearless}>
+          <Text style={styles.fearlessTitle}>FEARLESS BANS</Text>
+          <Text style={styles.muted}>Played earlier in this series, so neither side can pick them.</Text>
+          {(run.series.lockedGames?.length ? run.series.lockedGames : [{ game: 0, you: draft.locked, them: [] }]).map((g) => (
+            <View key={g.game} style={styles.fearlessGame}>
+              <Text style={styles.fearlessLabel}>{g.game ? `Game ${g.game}` : 'Earlier games'}</Text>
+              {([
+                ['You', g.you, SIDE_COLOR[side]],
+                ['Them', g.them, SIDE_COLOR[foeSide]],
+              ] as const).map(([who, champs, color]) =>
+                champs.length ? (
+                  <View key={who} style={styles.fearlessRow}>
+                    <Text style={[styles.fearlessWho, { color }]}>{who}</Text>
+                    <View style={styles.banIcons}>
+                      {champs.map((c) => (
+                        <View key={c} style={styles.fearlessChip}>
+                          <ChampionIcon champion={c} size={40} />
+                          <Text style={styles.fearlessName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                            {c}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ) : null,
+              )}
+            </View>
+          ))}
+        </View>
       ) : null}
 
       <View style={styles.cols}>
@@ -217,6 +242,14 @@ const styles = StyleSheet.create({
   banIcons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   banChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceAlt, borderRadius: 6, paddingRight: 6 },
   banName: { fontSize: 13, maxWidth: 80 },
+  fearless: { backgroundColor: colors.surface, borderRadius: 10, padding: 10, gap: 8, borderWidth: 1, borderColor: colors.accent },
+  fearlessTitle: { fontSize: 14, fontWeight: 'bold', letterSpacing: 1.5, color: colors.accent },
+  fearlessGame: { gap: 6 },
+  fearlessLabel: { fontSize: 15, fontWeight: 'bold' },
+  fearlessRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  fearlessWho: { width: 40, fontSize: 13, fontWeight: 'bold', marginTop: 12 },
+  fearlessChip: { width: 56, alignItems: 'center', gap: 2 },
+  fearlessName: { fontSize: 11, maxWidth: 56, textAlign: 'center' },
   assignHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cols: { flexDirection: 'row', gap: 10 },
   col: { flex: 1, backgroundColor: colors.surface, borderRadius: 10, padding: 10, gap: 6, borderWidth: 1, borderColor: colors.border },

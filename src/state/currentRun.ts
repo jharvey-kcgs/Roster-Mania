@@ -33,6 +33,8 @@ export type SeriesState = {
   /** Fearless draft: champions picked in earlier games of this series (both sides). */
   fearless: boolean;
   locked: string[];
+  /** Fearless: the champions played in each finished game, by who played them. */
+  lockedGames?: { game: number; you: string[]; them: string[] }[];
   bestOf: number;
   /** 'playoff' series belong to a bracket match instead of a regular-season round. */
   context: 'season' | 'playoff';
@@ -172,6 +174,7 @@ export function startSeries(fearless = true) {
     firstSide: rng() < 0.5 ? 'blue' : 'red',
     fearless,
     locked: [],
+    lockedGames: [],
     bestOf: state.season.bestOf,
     context: 'season',
   };
@@ -226,6 +229,14 @@ export function finishGame(): 'next-game' | 'series-over' {
     oppWins: series.oppWins + (userWon ? 0 : 1),
     history: [...series.history, userWon ? 'user' : 'opp'],
     locked: [...series.locked, ...game.draft.picks.blue.map((p) => p.champion), ...game.draft.picks.red.map((p) => p.champion)],
+    lockedGames: [
+      ...(series.lockedGames ?? []),
+      {
+        game: series.history.length + 1,
+        you: game.draft.picks[game.side].map((p) => p.champion),
+        them: game.draft.picks[game.side === 'blue' ? 'red' : 'blue'].map((p) => p.champion),
+      },
+    ],
     game: undefined,
   };
   const need = Math.ceil(series.bestOf / 2);
@@ -296,6 +307,7 @@ export function startPlayoffSeries(fearless = true) {
     firstSide: rng() < 0.5 ? 'blue' : 'red',
     fearless,
     locked: [],
+    lockedGames: [],
     bestOf: PLAYOFF_BEST_OF,
     context: 'playoff',
   };

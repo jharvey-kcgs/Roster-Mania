@@ -52,7 +52,8 @@ const STEPS: Step[] = [
     body:
       'Before every game you take part in a pro-style champion draft. Bans are automatic. You pick your ' +
       'champions and the other side picks theirs. With Fearless draft on (the default), a champion played in one game of a series ' +
-      'is locked for the rest of that series, for both sides. Your players play best on champions they were good ' +
+      'is locked for the rest of that series, for both sides. A Fearless Bans box on the draft screen lists them game by game, ' +
+      'with icons, split into yours and theirs. Your players play best on champions they were good ' +
       'on that year, so picks matter. Tap a champion, then choose which of your players takes it. ' +
       'After the draft you can watch the game play out (pause it, speed it up, or skip ahead). When it ends you stay on the ' +
       'event feed until you tap View Recap, which shows your win chance, every player’s kills, deaths and ' +

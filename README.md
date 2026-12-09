@@ -373,7 +373,8 @@ All data ships inside the app. The single source is
   ("Faker's Squad"). Chemistry only counts where two of their players really
   were teammates, exactly as for you.
 - **Fearless draft** (Settings, on by default): every champion picked in a game
-  of a series is locked for both sides for the rest of that series.
+  of a series is locked for both sides for the rest of that series. The draft
+  screen shows them in a "Fearless Bans" box, grouped by game, with icons.
 - **`src/data/teams.ts`** turns the JSON into the `TeamEntry[]` the game uses,
   and **skips any region that isn't one of the six** (e.g. a leftover
   `UNKNOWN`) and any team without five players.
