@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
@@ -7,6 +7,7 @@ import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
 import { REGIONS, type RegionId } from '@/data/regions';
 import { MAP_ANCHORS, MAP_HEIGHT, MAP_OTHER_PATH, MAP_REGION_PATHS, MAP_WIDTH } from '@/data/worldMap';
+import { listSavedRuns } from '@/state/currentRun';
 import { colors } from '@/theme/colors';
 
 // Navy / white / grey palette for the map only.
@@ -24,10 +25,17 @@ export default function MapScreen() {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<RegionId | null>(null);
   const selected = REGIONS.find((r) => r.id === selectedId);
+  const [savedRegions, setSavedRegions] = useState<RegionId[]>([]);
+  useEffect(() => {
+    void listSavedRuns().then((all) => setSavedRegions(all.map((r) => r.region)));
+  }, []);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.muted}>Tap a region to see its season, then start your draft.</Text>
+      <Text style={styles.muted}>
+        Tap a region to see its season, then start your draft. You can have one run going in each region at the same
+        time{savedRegions.length ? ' (● = run in progress)' : ''}.
+      </Text>
 
       <View style={styles.mapWrap}>
         <Svg width="100%" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} style={{ aspectRatio: MAP_WIDTH / MAP_HEIGHT }}>
@@ -72,7 +80,10 @@ export default function MapScreen() {
             onPress={() => setSelectedId(r.id)}
             style={[styles.chip, r.id === selectedId && styles.chipOn]}
           >
-            <Text style={[styles.chipText, r.id === selectedId && styles.chipTextOn]}>{r.league}</Text>
+            <Text style={[styles.chipText, r.id === selectedId && styles.chipTextOn]}>
+              {r.league}
+              {savedRegions.includes(r.id) ? ' ●' : ''}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -97,7 +108,17 @@ export default function MapScreen() {
         label={selected ? `DRAFT FROM ${selected.league}` : 'PICK A REGION'}
         style={!selected ? styles.disabled : undefined}
         onPress={() => {
-          if (selected) router.push({ pathname: '/play/roster', params: { region: selected.id } });
+          if (!selected) return;
+          const go = () => router.push({ pathname: '/play/roster', params: { region: selected.id } });
+          if (!savedRegions.includes(selected.id)) return go();
+          Alert.alert(
+            `Replace your ${selected.league} run?`,
+            `You already have a ${selected.league} run in progress. Drafting a new roster here replaces it. Your runs in other regions are not affected.`,
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Replace', style: 'destructive', onPress: go },
+            ],
+          );
         }}
       />
     </ScrollView>

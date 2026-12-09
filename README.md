@@ -208,8 +208,10 @@ src/
 
   state/currentRun.ts                The run in progress: season, series, game,
                                       playoffs. Autosaved to AsyncStorage on every
-                                      change (`rosterMania.currentRun`, versioned);
-                                      Home's Continue Run restores it. Ended runs
+                                      change, one slot per region
+                                      (`rosterMania.run.<REGION>`, versioned), so
+                                      several regions can be in progress at once;
+                                      Home lists a Continue button per slot. Ended runs
                                       are dropped; qualified runs are kept
   data/champions.ts                  Champion list + per-player champion history
                                       (from data-src/champion-stats.json)

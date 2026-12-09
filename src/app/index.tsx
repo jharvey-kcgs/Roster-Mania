@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/AppButton';
+import { REGIONS } from '@/data/regions';
 import { Text } from '@/components/AppText';
-import { describeRun, restoreRun, useCurrentRun } from '@/state/currentRun';
+import { describeRun, listSavedRuns, openRun, type CurrentRun } from '@/state/currentRun';
 import { getRuns } from '@/state/runHistory';
 import { colors } from '@/theme/colors';
 import { STAGE_LABELS, type RunRecord } from '@/types/run';
@@ -13,12 +14,14 @@ import { STAGE_LABELS, type RunRecord } from '@/types/run';
 export default function HomeScreen() {
   const router = useRouter();
   const [runs, setRuns] = useState<RunRecord[]>([]);
-  const savedRun = useCurrentRun();
+  const [saved, setSaved] = useState<CurrentRun[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void restoreRun();
+      void listSavedRuns().then((all) => {
+        if (active) setSaved(all);
+      });
       getRuns().then((all) => {
         if (active) setRuns(all.slice(0, 3));
       });
@@ -40,28 +43,24 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.buttons}>
-        {savedRun ? (
-          <>
-            <AppButton label="CONTINUE RUN" onPress={() => router.push('/play/season')} />
-            <Text style={styles.savedLine}>{describeRun(savedRun)}</Text>
-          </>
-        ) : null}
+        {saved.map((run, i) => (
+          <View key={run.region} style={styles.savedBlock}>
+            <AppButton
+              label={`CONTINUE ${REGIONS.find((r) => r.id === run.region)?.league ?? run.region}`}
+              variant={i === 0 ? 'primary' : 'secondary'}
+              onPress={() => {
+                openRun(run);
+                router.push('/play/season');
+              }}
+            />
+            <Text style={styles.savedLine}>{describeRun(run)}</Text>
+          </View>
+        ))}
         <AppButton
-          label={savedRun ? 'NEW RUN' : 'PLAY'}
-          variant={savedRun ? 'secondary' : 'primary'}
-          onPress={() => {
-            if (!savedRun) {
-              router.push('/play/map');
-              return;
-            }
-            Alert.alert('Start a new run?', 'Your saved run will be replaced once you draft a new roster.', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'New run', onPress: () => router.push('/play/map') },
-            ]);
-          }}
+          label={saved.length ? 'START ANOTHER RUN' : 'PLAY'}
+          variant={saved.length ? 'secondary' : 'primary'}
+          onPress={() => router.push('/play/map')}
         />
-        <AppButton label="HOW TO PLAY" variant="secondary" onPress={() => router.push('/howto')} />
-        <AppButton label="SETTINGS" variant="secondary" onPress={() => router.push('/settings')} />
       </View>
 
       <View style={styles.history}>
@@ -99,6 +98,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '35deg' }],
     opacity: 0.6,
   },
+  savedBlock: { gap: 4 },
   savedLine: { fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: -4 },
   laneAlt: { left: '30%', transform: [{ rotate: '-20deg' }], opacity: 0.35 },
   hero: { alignItems: 'center', marginTop: 56 },

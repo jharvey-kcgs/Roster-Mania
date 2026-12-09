@@ -55,7 +55,8 @@ export type CurrentRun = {
 
 let state: CurrentRun | null = null;
 const listeners = new Set<() => void>();
-const STORAGE_KEY = 'rosterMania.currentRun';
+const LEGACY_KEY = 'rosterMania.currentRun'; // single-run save from earlier versions
+const slotKey = (region: RegionId) => `rosterMania.run.${region}`;
 const STORAGE_VERSION = 1;
 
 const set = (next: CurrentRun | null) => {
@@ -79,31 +80,55 @@ export function isRunEnded(run: CurrentRun): boolean {
 /** Saved automatically after every change, so closing the app loses nothing. */
 async function persist(run: CurrentRun | null) {
   try {
-    if (!run || isRunEnded(run)) await AsyncStorage.removeItem(STORAGE_KEY);
-    else await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ v: STORAGE_VERSION, run }));
+    if (!run) return;
+    if (isRunEnded(run)) await AsyncStorage.removeItem(slotKey(run.region));
+    else await AsyncStorage.setItem(slotKey(run.region), JSON.stringify({ v: STORAGE_VERSION, run }));
   } catch {
     // Saving is best effort; the run keeps going in memory.
   }
 }
 
-/** Loads the saved run into memory (if none is in memory). Returns whatever run is current. */
-export async function restoreRun(): Promise<CurrentRun | null> {
-  if (state) return state;
+function parseSaved(raw: string | null): CurrentRun | null {
+  if (!raw) return null;
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as { v?: number; run?: CurrentRun };
     const run = parsed.run;
-    if (parsed.v !== STORAGE_VERSION || !run || !run.season || !Array.isArray(run.season.teams) || !run.roster) {
-      await AsyncStorage.removeItem(STORAGE_KEY);
-      return null;
-    }
-    state = run; // no persist: it is already stored
-    listeners.forEach((l) => l());
+    if (parsed.v !== STORAGE_VERSION || !run || !run.season || !Array.isArray(run.season.teams) || !run.roster) return null;
     return run;
   } catch {
     return null;
   }
+}
+
+/**
+ * Every saved run, one slot per region (so an LCK run and an LEC run can be
+ * in progress at the same time). Also moves a save from the old single slot.
+ */
+export async function listSavedRuns(): Promise<CurrentRun[]> {
+  try {
+    const legacy = parseSaved(await AsyncStorage.getItem(LEGACY_KEY));
+    if (legacy) {
+      await AsyncStorage.setItem(slotKey(legacy.region), JSON.stringify({ v: STORAGE_VERSION, run: legacy }));
+    }
+    if (legacy !== null || (await AsyncStorage.getItem(LEGACY_KEY)) !== null) await AsyncStorage.removeItem(LEGACY_KEY);
+    const out: CurrentRun[] = [];
+    for (const r of REGIONS) {
+      const key = slotKey(r.id);
+      const raw = await AsyncStorage.getItem(key);
+      const run = parseSaved(raw);
+      if (run) out.push(run);
+      else if (raw) await AsyncStorage.removeItem(key);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** Makes a saved run the one in play (no re-save needed; it is already stored). */
+export function openRun(run: CurrentRun) {
+  state = run;
+  listeners.forEach((l) => l());
 }
 
 /** One line for the Continue button, e.g. "LCS · Series 3 of 7 · 2-0". */
@@ -144,7 +169,9 @@ export function startRun(regionId: RegionId, roster: RunPlayer[]) {
 }
 
 export function clearRun() {
+  const region = state?.region;
   set(null);
+  if (region) void AsyncStorage.removeItem(slotKey(region)).catch(() => undefined);
 }
 
 /** Side for game n (1-based): random first side, then alternate; game 3 is a coin flip. */

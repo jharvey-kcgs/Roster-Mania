@@ -20,7 +20,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Do I lose my run if I close the app?',
-    a: 'No. Your run is saved automatically after every pick, game and series, and a Continue Run button appears on the home screen. Only the roster draft itself is not saved, so finish your five picks before closing. A run that has ended (missed the playoffs, or out of Worlds contention) is not kept; a run that has qualified for Worlds stays saved.',
+    a: 'No. Your run is saved automatically after every pick, game and series, and a Continue button appears on the home screen. You can keep one run going in each region at the same time (say LCK and LEC) and switch between them from Home. Only the roster draft itself is not saved, so finish your five picks before closing. A run that has ended (missed the playoffs, or out of Worlds contention) is not kept; a run that has qualified for Worlds stays saved.',
   },
   {
     q: 'Is Roster Mania free?',
