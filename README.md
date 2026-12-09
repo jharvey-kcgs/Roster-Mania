@@ -11,8 +11,8 @@ overview for anyone else looking at the repo.*
 > versioning scripts and the EAS config. A first roster draft works
 > end to end on real Worlds team-years (team cards with lane icons), and
 > a full regional season is playable: Season Hub, champion draft, match viewer
-> and recap. Playoffs and Worlds are **not built yet** (a season ends with the
-> standings; only a missed-playoffs run is saved to history). Anything
+> and recap. The double-elimination playoffs are playable too. Worlds is **not built yet** (a run
+> that qualifies is saved as "Qualified for Worlds"). Anything
 > marked *(proposed)* is the plan, not the repo. The full spec lives in
 > `Roster-Mania-Roadmap.md` (kept local, not in the repo — see `.gitignore`).
 
@@ -48,7 +48,7 @@ it collects or transmits about you.
 - A roster draft: five draws, three random Worlds teams per draw, pick one
   player per role
 - A regional season of best-of-3 series against random teams, then a
-  best-of-5 playoff bracket
+  best-of-5 double-elimination playoff bracket
 - A mandatory champion draft before every game (pro order, 10 bans and
   10 picks) — bans are automatic, your picks are yours
 - A skippable match viewer and a recap screen
@@ -220,7 +220,8 @@ src/
     draft.ts                         Pro draft order, auto bans, AI picks
     matchSim.ts                      Win probability (WIN_K), match timeline
     season.ts                        Schedule (round robin), standings, sims
-    (planned) compBonus, playoffs, swiss, worlds
+    playoffs.ts                      Double-elimination bracket (6 or 8 teams)
+    (planned) compBonus, swiss, worlds
 
 assets/
   icon.png, adaptive-icon.png       App icon (gold shield with five player
@@ -406,8 +407,9 @@ be unit-tested and simulated tens of thousands of times without a screen.
 - **Roster draft:** five draws, three random distinct Worlds teams per draw. Free choice of role: tap a team, a screen opens with its five starters, tap one for any open role to draft him, then three new teams appear.
 - **Season:** one Bo3 per opponent (capped at 10), standings by series
   wins, then game differential, then head-to-head.
-- **Playoffs:** single-elimination Bo5; top finishers take the region's
-  Worlds slots.
+- **Playoffs:** double elimination, every series Bo5 (`engine/playoffs.ts`):
+  6 teams in the 8-team leagues, 8 elsewhere, grand-final reset. Placement
+  decides Worlds: top 3 for LCS/LEC/LCP, top 4 for LCK/LPL, top 2 for CBLOL.
 - **Champion draft:** pro order — 3 bans each, 3 picks each, 2 bans each,
   2 picks each (10 and 10). Bans are automatic; picks are manual for the
   player and weighted-random for the AI.

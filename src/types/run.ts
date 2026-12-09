@@ -16,6 +16,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export type RunStage =
   | 'missed-playoffs'
   | 'lost-playoffs'
+  | 'qualified'
   | 'play-ins'
   | 'swiss'
   | 'quarterfinals'
@@ -26,6 +27,7 @@ export type RunStage =
 export const STAGE_LABELS: Record<RunStage, string> = {
   'missed-playoffs': 'Missed Playoffs',
   'lost-playoffs': 'Lost in Playoffs',
+  qualified: 'Qualified for Worlds',
   'play-ins': 'Out in Play-Ins',
   swiss: 'Out in Swiss',
   quarterfinals: 'Out in Quarterfinals',

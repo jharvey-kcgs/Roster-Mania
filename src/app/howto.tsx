@@ -62,9 +62,13 @@ const STEPS: Step[] = [
   {
     title: 'Win the playoffs',
     body:
-      'The playoffs are single-elimination, best-of-five. Finish in your region’s Worlds spots ' +
-      'to qualify. The better your placement, the better your start at Worlds.',
-    ready: false,
+      'The top teams of the season (6 in the smaller leagues, 8 in the bigger ones) play a double-elimination ' +
+      'bracket: you can lose one best-of-five and still fight on through the lower bracket, but a second loss ' +
+      'ends your run. The grand final resets if the lower-bracket team wins it. Your final placement decides ' +
+      'Worlds: the top 3 qualify from North America, Europe and Asia-Pacific, the top 4 from Korea and China, ' +
+      'and the top 2 from Brazil. A higher placement means a better start at Worlds. You can play every ' +
+      'series or simulate it.',
+    ready: true,
   },
   {
     title: 'Go to Worlds',

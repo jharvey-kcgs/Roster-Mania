@@ -28,17 +28,20 @@ export type RegionConfig = {
 export const REGIONS: RegionConfig[] = [
   { id: 'NA', name: 'North America', league: 'LCS', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 3, directToSwiss: 2, toPlayIns: 1 },
   { id: 'EU', name: 'Europe', league: 'LEC', leagueSize: 10, seriesPerSeason: 9, playoffTeams: 8, worldsSlots: 3, directToSwiss: 2, toPlayIns: 1 },
-  { id: 'KR', name: 'Korea', league: 'LCK', leagueSize: 10, seriesPerSeason: 26, playoffTeams: 8, worldsSlots: 5, directToSwiss: 3, toPlayIns: 2 },
-  { id: 'CN', name: 'China', league: 'LPL', leagueSize: 16, seriesPerSeason: 14, playoffTeams: 8, worldsSlots: 5, directToSwiss: 3, toPlayIns: 2 },
-  { id: 'LCP', name: 'Asia-Pacific', league: 'LCP', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 2, directToSwiss: 1, toPlayIns: 1 },
+  { id: 'KR', name: 'Korea', league: 'LCK', leagueSize: 10, seriesPerSeason: 26, playoffTeams: 8, worldsSlots: 4, directToSwiss: 3, toPlayIns: 1 },
+  { id: 'CN', name: 'China', league: 'LPL', leagueSize: 16, seriesPerSeason: 14, playoffTeams: 8, worldsSlots: 4, directToSwiss: 3, toPlayIns: 1 },
+  { id: 'LCP', name: 'Asia-Pacific', league: 'LCP', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 3, directToSwiss: 1, toPlayIns: 2 },
   { id: 'BR', name: 'Brazil', league: 'CBLOL', leagueSize: 8, seriesPerSeason: 7, playoffTeams: 6, worldsSlots: 2, directToSwiss: 1, toPlayIns: 1 },
 ];
 
 export const WORLDS = {
-  /** 8 Play-In teams, 4 advance. */
+  /**
+   * 8 Play-In teams, 4 advance. The six regions send 7 Play-In teams (see
+   * `toPlayIns`), so one more comes from another region's qualifier.
+   */
   playInTeams: 8,
   playInAdvance: 4,
-  /** 12 direct + 4 Play-In winners. */
+  /** 12 direct (the six regions' `directToSwiss`) + 4 Play-In winners. */
   swissTeams: 16,
   knockoutTeams: 8,
 } as const;

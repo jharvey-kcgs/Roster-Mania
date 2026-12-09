@@ -82,7 +82,7 @@ export default function MatchScreen() {
   const opp = run.season.teams[run.series.opponent];
   const side = game.side;
   const userWon = match.winner === side;
-  const need = Math.ceil(run.season.bestOf / 2);
+  const need = Math.ceil(run.series.bestOf / 2);
   const afterUser = run.series.userWins + (userWon ? 1 : 0);
   const afterOpp = run.series.oppWins + (userWon ? 0 : 1);
   const seriesOver = afterUser >= need || afterOpp >= need;

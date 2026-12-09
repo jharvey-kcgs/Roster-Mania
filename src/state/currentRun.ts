@@ -6,6 +6,8 @@ import { newDraft, applyPick, isDraftDone, runAuto, type DraftState } from '@/en
 import { draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
 import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
 import type { Role, RunPlayer } from '@/types/run';
+import { advancePlayoffs, createPlayoffs, placements, PLAYOFF_BEST_OF, recordResult, type PlayoffState, type MatchDef } from '@/engine/playoffs';
+import { simSeries, standings, teamBaseStrength } from '@/engine/season';
 import type { Season, Side } from '@/types/season';
 
 // The run in progress (kept in memory; not saved if the app closes).
@@ -30,6 +32,9 @@ export type SeriesState = {
   /** Fearless draft: champions picked in earlier games of this series (both sides). */
   fearless: boolean;
   locked: string[];
+  bestOf: number;
+  /** 'playoff' series belong to a bracket match instead of a regular-season round. */
+  context: 'season' | 'playoff';
   game?: GameState;
 };
 
@@ -39,6 +44,10 @@ export type CurrentRun = {
   synergy: number;
   season: Season;
   series?: SeriesState;
+  /** Set once the regular season ends and the player made the playoffs. */
+  playoffs?: PlayoffState;
+  /** The player's next bracket match, if still alive. */
+  playoffMatch?: { def: MatchDef; teams: [number, number] };
 };
 
 let state: CurrentRun | null = null;
@@ -78,7 +87,7 @@ export function clearRun() {
 
 /** Side for game n (1-based): random first side, then alternate; game 3 is a coin flip. */
 function sideFor(series: SeriesState, gameNumber: number): Side {
-  if (gameNumber === 3) return rng() < 0.5 ? 'blue' : 'red';
+  if (gameNumber === series.bestOf) return rng() < 0.5 ? 'blue' : 'red';
   return gameNumber === 1 ? series.firstSide : foe(series.firstSide);
 }
 
@@ -103,6 +112,8 @@ export function startSeries(fearless = true) {
     firstSide: rng() < 0.5 ? 'blue' : 'red',
     fearless,
     locked: [],
+    bestOf: state.season.bestOf,
+    context: 'season',
   };
   set({ ...state, series: beginGame(state, series) });
 }
@@ -157,8 +168,23 @@ export function finishGame(): 'next-game' | 'series-over' {
     locked: [...series.locked, ...game.draft.picks.blue.map((p) => p.champion), ...game.draft.picks.red.map((p) => p.champion)],
     game: undefined,
   };
-  const need = Math.ceil(run.season.bestOf / 2);
+  const need = Math.ceil(series.bestOf / 2);
   if (updated.userWins >= need || updated.oppWins >= need) {
+    if (series.context === 'playoff' && run.playoffs && run.playoffMatch) {
+      const m = run.playoffMatch;
+      const userIsA = m.teams[0] === 0;
+      let po = recordResult(
+        run.playoffs,
+        m.def.id,
+        m.teams,
+        userIsA ? updated.userWins : updated.oppWins,
+        userIsA ? updated.oppWins : updated.userWins,
+      );
+      const adv = advancePlayoffs(po, run.season, 0, rng);
+      po = adv.state;
+      set({ ...run, playoffs: po, playoffMatch: adv.userMatch, series: undefined });
+      return 'series-over';
+    }
     const season = resolveRound(run.season, updated.userWins, updated.oppWins, rng);
     set({ ...run, season, series: undefined });
     return 'series-over';
@@ -183,4 +209,58 @@ export function simRestOfSeason() {
     season = resolveRound(season, r.userWins, r.oppWins, rng);
   }
   set({ ...state, season });
+}
+
+/** Top finishers of the regular season enter a double-elimination bracket. */
+export function startPlayoffs() {
+  if (!state || state.playoffs || !isSeasonOver(state.season)) return;
+  const region = REGIONS.find((r) => r.id === state!.region);
+  if (!region) return;
+  const table = standings(state.season);
+  const seeds = table.slice(0, region.playoffTeams).map((r) => r.team);
+  if (!seeds.includes(0)) return; // missed the playoffs
+  const adv = advancePlayoffs(createPlayoffs(seeds), state.season, 0, rng);
+  set({ ...state, playoffs: adv.state, playoffMatch: adv.userMatch });
+}
+
+/** Begin the player's next playoff series (best of 5, interactive). */
+export function startPlayoffSeries(fearless = true) {
+  if (!state || state.series || !state.playoffMatch) return;
+  const m = state.playoffMatch;
+  const opponent = m.teams[0] === 0 ? m.teams[1] : m.teams[0];
+  const series: SeriesState = {
+    opponent,
+    userWins: 0,
+    oppWins: 0,
+    history: [],
+    firstSide: rng() < 0.5 ? 'blue' : 'red',
+    fearless,
+    locked: [],
+    bestOf: PLAYOFF_BEST_OF,
+    context: 'playoff',
+  };
+  set({ ...state, series: beginGame(state, series) });
+}
+
+/** Resolve the player's next playoff series on rating alone. */
+export function simPlayoffSeries() {
+  if (!state || state.series || !state.playoffs || !state.playoffMatch) return;
+  const m = state.playoffMatch;
+  const r = simSeries(teamBaseStrength(state.season, m.teams[0]), teamBaseStrength(state.season, m.teams[1]), PLAYOFF_BEST_OF, rng);
+  const adv = advancePlayoffs(recordResult(state.playoffs, m.def.id, m.teams, r.winsA, r.winsB), state.season, 0, rng);
+  set({ ...state, playoffs: adv.state, playoffMatch: adv.userMatch });
+}
+
+/** Final playoff placement (1-based) of the player, once the bracket is done. */
+export function playerPlacement(run: CurrentRun): number | undefined {
+  if (!run.playoffs || run.playoffMatch) return undefined;
+  const order = (() => {
+    try {
+      return placements(run.playoffs);
+    } catch {
+      return undefined;
+    }
+  })();
+  const i = order?.indexOf(0);
+  return i === undefined || i < 0 ? undefined : i + 1;
 }

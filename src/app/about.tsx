@@ -8,7 +8,7 @@ import { colors } from '@/theme/colors';
 const FAQ: { q: string; a: string }[] = [
   {
     q: 'How do I play?',
-    a: 'Tap How to Play on the home screen for a step-by-step walkthrough. In short: pick a region, draft five players from past Worlds teams, play the season (every game starts with a champion draft), and try to win Worlds.',
+    a: 'Tap How to Play on the home screen for a step-by-step walkthrough. In short: pick a region, draft five players from past Worlds teams, play the season (every game starts with a champion draft), win the double-elimination playoffs, and try to win Worlds.',
   },
   {
     q: 'Which teams and years are in the game?',
