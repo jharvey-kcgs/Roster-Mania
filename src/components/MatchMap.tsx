@@ -22,23 +22,24 @@ const PIT_STYLE = {
   elder: { c: '#FF7A3D', img: require('../../assets/images/objectives/elder.png') },
 } as const;
 
-// A small pulsing "B" badge above a champion who is recalling.
+// The recall art, scaled down and pulsing above the head of a champion who is recalling.
+const RECALL_IMG = require('../../assets/images/recall.png');
 function RecallMark({ size }: { size: number }) {
-  const pulse = useRef(new Animated.Value(0.4)).current;
+  const pulse = useRef(new Animated.Value(0.6)).current;
   useEffect(() => {
     const a = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 350, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.4, duration: 350, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 450, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.6, duration: 450, useNativeDriver: true }),
       ]),
     );
     a.start();
     return () => a.stop();
   }, [pulse]);
-  const d = Math.round(size * 0.5);
+  const d = Math.round(size * 0.62);
   return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -d * 0.7, alignSelf: 'center', width: d, height: d, borderRadius: d / 2, backgroundColor: '#57C7FF', borderWidth: 1, borderColor: '#FFF', alignItems: 'center', justifyContent: 'center', opacity: pulse }}>
-      <Text style={{ fontSize: d * 0.7, fontWeight: 'bold', color: '#06223A', lineHeight: d }}>B</Text>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -d * 0.85, alignSelf: 'center', width: d, height: d, borderRadius: d / 2, overflow: 'hidden', borderWidth: 1, borderColor: '#9FDcff', opacity: pulse }}>
+      <Image source={RECALL_IMG} style={{ width: d, height: d }} resizeMode="cover" />
     </Animated.View>
   );
 }
