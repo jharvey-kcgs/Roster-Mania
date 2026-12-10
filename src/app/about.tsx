@@ -24,7 +24,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'What is the map in the match viewer?',
-    a: 'A minimap that shows what the text is describing. Your ten champions (with player name and year) run to first blood, fights, objectives and towers; a team that is behind falls back to defend, and fallen turrets fade. The text under it only shows the key moments, and the full timeline is on the recap.',
+    a: 'A minimap that shows what the text is describing. Your ten champions run to first blood, fights, objectives and towers; a team that is behind falls back to defend, and fallen turrets fade. The text under it only shows the key moments, and the full timeline is on the recap.',
   },
   {
     q: 'Do objectives change who wins?',

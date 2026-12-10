@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type ViewerSpeed = 1 | 2 | 4;
+export type ViewerSpeed = 1 | 2;
 
 export type Settings = {
   viewerSpeed: ViewerSpeed;
@@ -28,7 +28,10 @@ export async function getSettings(): Promise<Settings> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) };
+    const saved = JSON.parse(raw) as Partial<Settings> & { viewerSpeed?: number };
+    // 4x was removed: it maps to the fastest speed left.
+    const viewerSpeed: ViewerSpeed = saved.viewerSpeed === 1 ? 1 : saved.viewerSpeed ? 2 : DEFAULT_SETTINGS.viewerSpeed;
+    return { ...DEFAULT_SETTINGS, ...saved, viewerSpeed };
   } catch {
     return DEFAULT_SETTINGS;
   }

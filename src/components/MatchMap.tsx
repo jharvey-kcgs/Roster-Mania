@@ -4,14 +4,23 @@ import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
 import type { IconState } from '@/engine/mapTimeline';
-import { towersAt, type MapTimeline } from '@/engine/mapTimeline';
+import { pitsAt, towersAt, type MapTimeline } from '@/engine/mapTimeline';
+import type { MatchResult } from '@/engine/matchSim';
+import { DrakeIcon } from '@/components/DrakeIcon';
 import { SIDE_COLOR } from '@/theme/sides';
 import type { Side } from '@/types/season';
 
 const MAP = require('../../assets/images/minimap.png');
 const AURA = { baron: '#B06BFF', elder: '#FFB347' } as const;
 
-export type MapLabel = { champion: string; text: string };
+export type MapLabel = { champion: string };
+const PIT_STYLE = {
+  baron: { c: '#B06BFF', t: 'B' },
+  herald: { c: '#8E7CFF', t: 'H' },
+  grubs: { c: '#7A5BD6', t: 'G' },
+  dragon: { c: '#E8A33D', t: 'D' },
+  elder: { c: '#FF7A3D', t: 'E' },
+} as const;
 
 function Icon({ icon, label, size, px, durationMs }: { icon: IconState; label: MapLabel; size: number; px: number; durationMs: number }) {
   const x = useRef(new Animated.Value(icon.x * px - size / 2)).current;
@@ -28,14 +37,16 @@ function Icon({ icon, label, size, px, durationMs }: { icon: IconState; label: M
 
   const ring = icon.aura ? AURA[icon.aura] : SIDE_COLOR[icon.side];
   return (
-    <Animated.View style={[styles.icon, { width: size, transform: [{ translateX: x }, { translateY: y }], opacity: icon.dead ? 0.35 : 1 }]}>
-      <View style={[styles.ring, { borderColor: ring, width: size, height: size, borderRadius: size * 0.22 }, icon.hot && styles.hot]}>
-        <ChampionIcon champion={label.champion} size={size - 4} />
-      </View>
-      <View style={styles.tag}>
-        <Text numberOfLines={1} style={[styles.tagText, { color: SIDE_COLOR[icon.side] }]}>
-          {label.text}
-        </Text>
+    <Animated.View style={[styles.icon, { width: size, transform: [{ translateX: x }, { translateY: y }] }]}>
+      <View style={[styles.ring, { borderColor: icon.dead ? '#666' : ring, width: size, height: size, borderRadius: size * 0.22 }, icon.hot && styles.hot]}>
+        <View style={{ opacity: icon.dead ? 0.5 : 1 }}>
+          <ChampionIcon champion={label.champion} size={size - 4} />
+        </View>
+        {icon.dead ? (
+          <View style={[styles.deadOverlay, { borderRadius: size * 0.2 }]}>
+            <Text style={[styles.deadX, { fontSize: size * 0.6 }]}>✕</Text>
+          </View>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -45,6 +56,7 @@ function Icon({ icon, label, size, px, durationMs }: { icon: IconState; label: M
 export function MatchMap({
   icons,
   timeline,
+  match,
   t,
   labels,
   px,
@@ -52,12 +64,15 @@ export function MatchMap({
 }: {
   icons: IconState[];
   timeline: MapTimeline;
+  match: MatchResult;
   t: number;
   labels: Record<string, MapLabel>;
   px: number;
   durationMs?: number;
 }) {
-  const size = Math.round(px * 0.085);
+  const size = Math.round(px * 0.1);
+  const tower = Math.round(px * 0.035);
+  const pit = Math.round(px * 0.075);
   return (
     <View style={[styles.wrap, { width: px, height: px }]}>
       <Image source={MAP} style={{ width: px, height: px }} resizeMode="cover" />
@@ -66,11 +81,19 @@ export function MatchMap({
           key={i}
           style={[
             styles.tower,
-            { left: tw.at.x * px - 5, top: tw.at.y * px - 5, backgroundColor: tw.down ? 'transparent' : SIDE_COLOR[tw.side as Side], opacity: tw.down ? 0.5 : 0.95 },
-            tw.down && { borderColor: SIDE_COLOR[tw.side as Side], borderWidth: 1 },
+            { width: tower, height: tower, left: tw.at.x * px - tower / 2, top: tw.at.y * px - tower / 2, borderWidth: 1.5, borderColor: '#FFF', backgroundColor: tw.down ? 'transparent' : SIDE_COLOR[tw.side as Side], opacity: tw.down ? 0.5 : 0.95 },
+            tw.down && { borderColor: SIDE_COLOR[tw.side as Side], borderWidth: 1.5, borderStyle: 'dashed' },
           ]}
         >
-          {tw.down ? <Text style={styles.x}>x</Text> : null}
+          {tw.down ? <Text style={[styles.x, { fontSize: tower * 0.8 }]}>✕</Text> : null}
+        </View>
+      ))}
+      {pitsAt(match, t).map((p) => (
+        <View
+          key={p.key}
+          style={[styles.pit, { width: pit, height: pit, borderRadius: pit / 2, left: p.at.x * px - pit / 2, top: p.at.y * px - pit / 2, borderColor: PIT_STYLE[p.key].c }]}
+        >
+          {p.drake ? <DrakeIcon kind={p.drake} size={pit - 6} /> : <Text style={[styles.pitText, { color: PIT_STYLE[p.key].c, fontSize: pit * 0.5 }]}>{PIT_STYLE[p.key].t}</Text>}
         </View>
       ))}
       {icons.map((ic) => (
@@ -85,8 +108,10 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute', left: 0, top: 0, alignItems: 'center' },
   ring: { borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0008' },
   hot: { shadowColor: '#FFD34D', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
-  tag: { marginTop: 1, backgroundColor: '#000B', borderRadius: 4, paddingHorizontal: 3, maxWidth: 74 },
-  tagText: { fontSize: 8, fontWeight: 'bold' },
-  tower: { position: 'absolute', width: 10, height: 10, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
-  x: { fontSize: 8, lineHeight: 9, color: '#fff' },
+  deadOverlay: { ...StyleSheet.absoluteFill, backgroundColor: '#000A', alignItems: 'center', justifyContent: 'center' },
+  deadX: { color: '#FF5A5A', fontWeight: 'bold' },
+  pit: { position: 'absolute', borderWidth: 2.5, backgroundColor: '#000C', alignItems: 'center', justifyContent: 'center' },
+  pitText: { fontWeight: 'bold' },
+  tower: { position: 'absolute', borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
+  x: { color: '#fff', fontWeight: 'bold' },
 });

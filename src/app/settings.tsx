@@ -9,7 +9,7 @@ import { clearRuns } from '@/state/runHistory';
 import { DEFAULT_SETTINGS, getSettings, updateSettings, type Settings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
 
-const SPEEDS: ViewerSpeed[] = [1, 2, 4];
+const SPEEDS: ViewerSpeed[] = [1, 2];
 
 export default function SettingsScreen() {
   const router = useRouter();

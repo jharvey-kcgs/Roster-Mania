@@ -205,7 +205,7 @@ const add = (p: Pt, d: Pt): Pt => ({ x: p.x + d.x, y: p.y + d.y });
 const clampPt = (p: Pt): Pt => ({ x: clamp(p.x, 0.04, 0.96), y: clamp(p.y, 0.04, 0.96) });
 
 function respawnSec(t: number) {
-  return Math.min(50, 12 + (t / 60) * 1.2);
+  return Math.min(60, 20 + (t / 60) * 1.5);
 }
 
 /** The most recent objective that has spawned and not been taken yet, as a map point. */
@@ -274,19 +274,20 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
       let dead = false;
       let bestW = 0;
       for (const b of m.beats) {
-        if (b.t > t + 12) break;
-        if (t > b.t + 40) continue;
+        if (b.t > t + 30) break;
+        if (t > b.t + 45) continue;
         if (b.dead.some((d) => d.side === side && d.role === role)) {
           const back = b.t + respawnSec(b.t);
           if (t >= b.t && t < back) {
-            p = lerp(p, BASE[side], smooth((t - b.t) / 4));
+            p = lerp(p, BASE[side], smooth((t - b.t) / 8));
             dead = true;
             bestW = 2;
             continue;
           }
         }
         if (bestW >= 2 || !b.focus || !b.go.some((g) => g.side === side && g.role === role)) continue;
-        const w = smooth((t - (b.t - 10)) / 10) * (1 - smooth((t - (b.t + 8)) / 10));
+        // Set up 30 seconds ahead, hold through the fight, then walk back over the next 20.
+        const w = smooth((t - (b.t - 30)) / 25) * (1 - smooth((t - (b.t + 15)) / 20));
         if (w > bestW) {
           bestW = w;
           p = lerp(p, add(b.focus, side === b.side ? RING(role) : { x: -RING(role).x, y: -RING(role).y }), w);
@@ -305,3 +306,29 @@ export function towersAt(m: MapTimeline, t: number) {
 
 /** The beats shown as text: what has happened by `t`, newest last. */
 export const beatsUpTo = (m: MapTimeline, t: number) => m.beats.filter((b) => b.t <= t);
+
+export type PitMark = { key: 'baron' | 'herald' | 'grubs' | 'dragon' | 'elder'; at: Pt; drake?: import('@/engine/matchSim').DrakeKind };
+
+/** Objectives that have spawned and not been taken yet. */
+export function pitsAt(match: MatchResult, t: number): PitMark[] {
+  const up = new Set<PitKey>();
+  for (const e of match.events) {
+    if (e.t > t) break;
+    if (e.kind === 'spawn') {
+      if (e.text.startsWith('Baron')) up.add('baron');
+      else if (e.text.startsWith('Dragon')) up.add('dragon');
+      else if (e.text.startsWith('Elder')) up.add('elder');
+      else if (e.text.includes('Herald')) up.add('herald');
+      else if (e.text.includes('Grubs')) up.add('grubs');
+    } else {
+      const k = pitOf(e);
+      if (k) {
+        // Grubs stay up until the third is taken.
+        if (k === 'grubs' && !e.text.includes('3 of 3')) continue;
+        up.delete(k);
+      }
+    }
+  }
+  const nextDrake = match.events.find((e) => e.kind === 'dragon' && e.t >= t && e.drake)?.drake;
+  return [...up].map((key) => ({ key, at: PIT[key], ...(key === 'dragon' && nextDrake ? { drake: nextDrake } : {}) }));
+}

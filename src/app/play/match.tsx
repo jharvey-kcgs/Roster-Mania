@@ -31,8 +31,9 @@ const OBJECTIVE_ROWS: [keyof ReturnType<typeof zeroCounts>, string][] = [
 const zeroCounts = () => ({ kills: 0, towers: 0, inhibs: 0, dragons: 0, grubs: 0, heralds: 0, barons: 0, elders: 0 });
 const foe = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 
-const TICK_MS = 400; // real time per tick at 1x
-const TICK_GAME_SECONDS = 30; // game time per tick
+const TICK_MS = 200; // real time per tick
+// Game seconds per tick. 2x is the old pace; 1x takes its time so the map has room to move.
+const TICK_GAME_SECONDS: Record<ViewerSpeed, number> = { 1: 5, 2: 15 };
 
 // Match viewer, then recap. The result was decided when the draft ended; the
 // viewer replays a timeline built to agree with it.
@@ -71,14 +72,14 @@ export default function MatchScreen() {
     if (phase !== 'show' || !match || paused) return;
     const id = setInterval(() => {
       setT((prev) => {
-        const next = prev + TICK_GAME_SECONDS;
+        const next = prev + TICK_GAME_SECONDS[speed];
         if (next >= match.durationSec) {
           clearInterval(id);
           return match.durationSec;
         }
         return next;
       });
-    }, TICK_MS / speed);
+    }, TICK_MS);
     return () => clearInterval(id);
   }, [phase, speed, match, paused]);
 
@@ -86,16 +87,14 @@ export default function MatchScreen() {
   const mapPx = Math.min(winWidth - 32, 560);
   const [fullTimeline, setFullTimeline] = useState(false);
   const mapTimeline = useMemo(() => (match ? buildMapTimeline(match) : undefined), [match]);
-  const draftPlayers = spec ? spec.draft.players : game?.draft.players;
   const mapLabels = useMemo(() => {
     const out: Record<string, MapLabel> = {};
     if (!match) return out;
     for (const l of match.lines) {
-      const p = draftPlayers?.[l.side].find((x) => x.role === l.role);
-      out[`${l.side}-${l.role}`] = { champion: l.champion, text: `${l.handle}${p ? ` '${String(p.year).slice(2)}` : ''}` };
+      out[`${l.side}-${l.role}`] = { champion: l.champion };
     }
     return out;
-  }, [match, draftPlayers]);
+  }, [match]);
   const mapIcons = useMemo(() => (match && mapTimeline ? iconsAt(mapTimeline, match, Math.min(t, match.durationSec)) : []), [match, mapTimeline, t]);
 
   const finished = !!match && t >= match.durationSec;
@@ -245,7 +244,7 @@ export default function MatchScreen() {
         </View>
 
         <View style={styles.controls}>
-          {([1, 2, 4] as ViewerSpeed[]).map((v) => (
+          {([1, 2] as ViewerSpeed[]).map((v) => (
             <Pressable key={v} onPress={() => setSpeed(v)} style={[styles.speed, speed === v && styles.speedOn]}>
               <Text style={[styles.speedText, speed === v && { color: colors.accentText }]}>{v}x</Text>
             </Pressable>
@@ -268,7 +267,7 @@ export default function MatchScreen() {
         ) : null}
 
         {mapTimeline ? (
-          <MatchMap icons={mapIcons} timeline={mapTimeline} t={t} labels={mapLabels} px={mapPx} durationMs={(TICK_MS / speed) * 1.1} />
+          <MatchMap icons={mapIcons} timeline={mapTimeline} match={match} t={t} labels={mapLabels} px={mapPx} durationMs={TICK_MS * 1.1} />
         ) : null}
 
         <View style={styles.feed}>
@@ -428,6 +427,7 @@ export default function MatchScreen() {
           <MatchMap
             icons={iconsAt(mapTimeline, match, Math.max(0, match.durationSec - 4))}
             timeline={mapTimeline}
+            match={match}
             t={match.durationSec}
             labels={mapLabels}
             px={mapPx}
