@@ -5,7 +5,9 @@ import { REGIONS, type RegionId } from '@/data/regions';
 import { ALL_TEAMS, getTeamsForRegion } from '@/data/teams';
 import { newDraft, applyPick, isDraftDone, runAuto, type DraftState } from '@/engine/draft';
 import { baseStrength, draftedStrength, generateMatch, winProbability, type MatchResult } from '@/engine/matchSim';
-import { createSeason, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
+import { createSeason, gameOrder, isSeasonOver, resolveRound, simUserSeries, userPair } from '@/engine/season';
+import { buildAiRecap, summarize, type GameSummary, type SeriesRecap } from '@/engine/recap';
+import { buildAiSeries } from '@/engine/spectate';
 import { ROLES, STAGE_LABELS, type Role, type RunPlayer } from '@/types/run';
 import { advanceWorlds, createWorlds, ensureLive, liveRow, recordUserWorldsMatch, setLivePlayed, skipStage, type WorldsMatchRow, type WorldsState } from '@/engine/worlds';
 import { advancePlayoffs, createPlayoffs, placements, PLAYOFF_BEST_OF, recordResult, type PlayoffState, type MatchDef } from '@/engine/playoffs';
@@ -38,6 +40,8 @@ export type SeriesState = {
   /** Fearless: the champions played in each finished game, by who played them. */
   lockedGames?: { game: number; you: string[]; them: string[] }[];
   bestOf: number;
+  /** One summary per finished game (A = the player), for the Series Recap. */
+  summaries?: GameSummary[];
   /** 'playoff' series belong to a bracket match, 'worlds' to the Worlds tournament. */
   context: 'season' | 'playoff' | 'worlds';
   game?: GameState;
@@ -57,6 +61,10 @@ export type CurrentRun = {
   worlds?: WorldsState;
   /** True once this run's result has been written to run history. */
   recorded?: boolean;
+  /** The recap of the series the player just finished. */
+  lastRecap?: SeriesRecap;
+  /** Recaps of the player's own playoff and Worlds series, kept so the bracket can reopen them. */
+  recaps?: Record<string, SeriesRecap>;
 };
 
 let state: CurrentRun | null = null;
@@ -285,11 +293,50 @@ function simRemaining(run: CurrentRun, series: SeriesState): SeriesState {
     else oppWins++;
     history.push(win ? 'user' : 'opp');
   }
-  return { ...series, userWins, oppWins, history, game: undefined };
+  // The simulated games get full recaps too: the player's side is auto-drafted like the opponent's.
+  const played = series.summaries ?? [];
+  let summaries = played;
+  if (history.length > played.length) {
+    const order = history.map((h) => (h === 'user' ? 'a' : 'b')) as ('a' | 'b')[];
+    const made = buildAiSeries(run.season.teams[0], oppTeam(run, series), order, `sim|${series.context}|${series.opponent}|${Math.floor(rng() * 1e9)}`).map((g) => summarize(g.match, g.aSide));
+    summaries = [...played, ...made.slice(played.length)];
+  }
+  return { ...series, userWins, oppWins, history, summaries, game: undefined };
+}
+
+const recapKey = (run: CurrentRun, context: SeriesState['context']): string | undefined => {
+  if (context === 'playoff' && run.playoffMatch) return `playoffs:${run.playoffMatch.def.id}`;
+  if (context === 'worlds' && run.worlds?.next) {
+    const [a, b] = run.worlds.next.teams;
+    return `${run.worlds.next.stage}:${run.worlds.next.id}:${Math.min(a, b)}-${Math.max(a, b)}`;
+  }
+  return undefined;
+};
+
+function makeRecap(run: CurrentRun, done: SeriesState): SeriesRecap {
+  const label =
+    done.context === 'playoff' ? run.playoffMatch?.def.label ?? 'Playoffs' : done.context === 'worlds' ? run.worlds?.next?.label ?? 'Worlds' : 'Regular season';
+  return {
+    label,
+    nameA: run.season.teams[0].name,
+    nameB: oppTeam(run, done).name,
+    scoreA: done.userWins,
+    scoreB: done.oppWins,
+    games: done.summaries ?? [],
+    bestOf: done.bestOf,
+  };
 }
 
 /** Writes a decided series back to the season, bracket or Worlds. */
-function concludeSeries(run: CurrentRun, done: SeriesState) {
+function concludeSeries(input: CurrentRun, done: SeriesState): SeriesRecap {
+  const recap = makeRecap(input, done);
+  const key = recapKey(input, done.context);
+  const run: CurrentRun = { ...input, lastRecap: recap, recaps: key ? { ...(input.recaps ?? {}), [key]: recap } : input.recaps };
+  concludeInner(run, done);
+  return recap;
+}
+
+function concludeInner(run: CurrentRun, done: SeriesState) {
   if (done.context === 'worlds' && run.worlds) {
     const userIsA = run.worlds.next?.teams[0] === 0;
     const games = done.history.map((h) => ((h === 'user') === userIsA ? 'a' : 'b') as 'a' | 'b');
@@ -333,6 +380,7 @@ export function finishGame(simRest = false): 'next-game' | 'series-over' {
     userWins: series.userWins + (userWon ? 1 : 0),
     oppWins: series.oppWins + (userWon ? 0 : 1),
     history: [...series.history, userWon ? 'user' : 'opp'],
+    summaries: [...(series.summaries ?? []), summarize(game.match as MatchResult, game.side)],
     locked: [...series.locked, ...game.draft.picks.blue.map((p) => p.champion), ...game.draft.picks.red.map((p) => p.champion)],
     lockedGames: [
       ...(series.lockedGames ?? []),
@@ -357,18 +405,24 @@ export function finishGame(simRest = false): 'next-game' | 'series-over' {
 }
 
 /** From the draft screen: skip the champion draft and sim this game and the rest of the series. */
-export function simRestOfSeries() {
-  if (!state?.series) return;
+export function simRestOfSeries(): SeriesRecap | undefined {
+  if (!state?.series) return undefined;
   const run = state;
   const series = run.series as SeriesState;
-  concludeSeries(run, simRemaining(run, { ...series, game: undefined }));
+  return concludeSeries(run, simRemaining(run, { ...series, game: undefined }));
 }
 
-/** Resolve the player's next series on rating alone (no champion draft). */
-export function simNextSeries() {
-  if (!state || state.series || isSeasonOver(state.season)) return;
+/** Resolve the player's next series on rating alone (no champion draft). Returns its Series Recap. */
+export function simNextSeries(): SeriesRecap | undefined {
+  if (!state || state.series || isSeasonOver(state.season)) return undefined;
+  const up = userPair(state.season);
   const r = simUserSeries(state.season, rng);
-  set({ ...state, season: resolveRound(state.season, r.userWins, r.oppWins, rng) });
+  const order = gameOrder(r.userWins, r.oppWins, rng);
+  const recap = up
+    ? { ...buildAiRecap(state.season.teams[0], state.season.teams[up.opponent], order, `sim|season|${up.opponent}|${Math.floor(rng() * 1e9)}`, 'Regular season'), bestOf: state.season.bestOf }
+    : undefined;
+  set({ ...state, season: resolveRound(state.season, r.userWins, r.oppWins, rng), lastRecap: recap });
+  return recap;
 }
 
 /** Resolve every remaining series on rating alone. */
@@ -414,13 +468,19 @@ export function startPlayoffSeries(fearless = true) {
   set({ ...state, series: beginGame(state, series) });
 }
 
-/** Resolve the player's next playoff series on rating alone. */
-export function simPlayoffSeries() {
-  if (!state || state.series || !state.playoffs || !state.playoffMatch) return;
+/** Resolve the player's next playoff series on rating alone. Returns its Series Recap. */
+export function simPlayoffSeries(): SeriesRecap | undefined {
+  if (!state || state.series || !state.playoffs || !state.playoffMatch) return undefined;
   const m = state.playoffMatch;
   const r = simSeries(teamBaseStrength(state.season, m.teams[0]), teamBaseStrength(state.season, m.teams[1]), PLAYOFF_BEST_OF, rng);
-  const adv = advancePlayoffs(recordResult(state.playoffs, m.def.id, m.teams, r.winsA, r.winsB), state.season, 0, rng);
-  set({ ...state, playoffs: adv.state, playoffMatch: adv.userMatch });
+  const games = gameOrder(r.winsA, r.winsB, rng);
+  const userIsA = m.teams[0] === 0;
+  const rel = games.map((g) => (userIsA ? g : g === 'a' ? 'b' : 'a')) as ('a' | 'b')[];
+  const opp = state.season.teams[userIsA ? m.teams[1] : m.teams[0]];
+  const recap = { ...buildAiRecap(state.season.teams[0], opp, rel, `sim|playoffs|${m.def.id}|${Math.floor(rng() * 1e9)}`, m.def.label), bestOf: PLAYOFF_BEST_OF };
+  const adv = advancePlayoffs(recordResult(state.playoffs, m.def.id, m.teams, r.winsA, r.winsB, games), state.season, 0, rng);
+  set({ ...state, playoffs: adv.state, playoffMatch: adv.userMatch, lastRecap: recap, recaps: { ...(state.recaps ?? {}), [`playoffs:${m.def.id}`]: recap } });
+  return recap;
 }
 
 /** Enter Worlds once the playoffs are done and the player qualified. */
@@ -453,8 +513,8 @@ export function startWorldsSeries(fearless = true) {
 }
 
 /** Resolve the player's next Worlds series on rating alone. */
-export function simWorldsSeries() {
-  if (!state?.worlds?.next?.user || state.series) return;
+export function simWorldsSeries(): SeriesRecap | undefined {
+  if (!state?.worlds?.next?.user || state.series) return undefined;
   const run = state;
   const m = (run.worlds as WorldsState).next as NonNullable<WorldsState['next']>;
   const series: SeriesState = {
@@ -468,7 +528,7 @@ export function simWorldsSeries() {
     bestOf: m.bestOf,
     context: 'worlds',
   };
-  concludeSeries(run, simRemaining(run, series));
+  return concludeSeries(run, simRemaining(run, series));
 }
 
 /**
@@ -488,6 +548,44 @@ export function worldsSkipGame() {
   if (!state?.worlds?.next || state.worlds.next.user) return;
   const w = ensureLive(state.worlds, rng);
   set({ ...state, worlds: setLivePlayed(w, (w.live?.played ?? 0) + 1, rng) });
+}
+
+/** Sims the rest of the current other-teams series and returns the row, so its Series Recap can be shown. */
+export function worldsSimSeries(): WorldsMatchRow | undefined {
+  if (!state?.worlds?.next || state.worlds.next.user || state.series) return undefined;
+  const w = ensureLive(state.worlds, rng);
+  const row = liveRow(w);
+  if (!row?.games) return undefined;
+  set({ ...state, worlds: setLivePlayed(w, row.games.length, rng) });
+  return row;
+}
+
+const rowGames = (row: WorldsMatchRow): ('a' | 'b')[] =>
+  row.games && row.games.length === row.winsA + row.winsB ? row.games : [...Array<'a'>(row.winsA).fill('a'), ...Array<'b'>(row.winsB).fill('b')];
+
+/**
+ * The Series Recap of a finished Worlds series. The player's own series come from what was saved; every other
+ * series is rebuilt from the same seed that the WATCH view uses, so it shows the games you watched.
+ */
+export function worldsSeriesRecap(run: CurrentRun, row: WorldsMatchRow): SeriesRecap | undefined {
+  const w = run.worlds;
+  if (!w) return undefined;
+  const mine = run.recaps?.[`${row.stage}:${row.id}:${Math.min(row.a, row.b)}-${Math.max(row.a, row.b)}`];
+  if (mine && (row.a === 0 || row.b === 0)) return mine;
+  const bo = row.winsA + row.winsB;
+  if (bo < 2 && row.stage === 'swiss') return undefined;
+  const recap = buildAiRecap(w.teams[row.a], w.teams[row.b], rowGames(row), `${row.stage}|${row.id}|${row.a}|${row.b}`, row.label);
+  return { ...recap, bestOf: row.stage === 'swiss' ? (bo > 1 ? 3 : 1) : bo };
+}
+
+/** The Series Recap of a finished regional playoff series, from saved results. */
+export function playoffSeriesRecap(run: CurrentRun, defId: string, label: string, a: number, b: number): SeriesRecap | undefined {
+  const mine = run.recaps?.[`playoffs:${defId}`];
+  if (mine) return mine;
+  const rec = run.playoffs?.results[defId];
+  if (!rec) return undefined;
+  const order: ('a' | 'b')[] = rec.games && rec.games.length === rec.winsA + rec.winsB ? rec.games : [...Array<'a'>(rec.winsA).fill('a'), ...Array<'b'>(rec.winsB).fill('b')];
+  return { ...buildAiRecap(run.season.teams[a], run.season.teams[b], order, `playoffs|${defId}|${a}|${b}`, label), bestOf: PLAYOFF_BEST_OF };
 }
 
 /** A watched game (1-based number) is over. */

@@ -25,6 +25,8 @@ import {
   startSeries,
   useCurrentRun,
 } from '@/state/currentRun';
+import type { SeriesRecap } from '@/engine/recap';
+import { hasSeriesRecap, showRecap } from '@/state/recapView';
 import { colors } from '@/theme/colors';
 import { ROLES } from '@/types/run';
 import { rosterOverall } from '@/engine/ratings';
@@ -32,6 +34,12 @@ import { rosterOverall } from '@/engine/ratings';
 // Season hub: your record, the next opponent, and the standings.
 export default function SeasonScreen() {
   const router = useRouter();
+  const openRecap = (r: SeriesRecap | undefined) => {
+    if (hasSeriesRecap(r)) {
+      showRecap(r, '/play/season');
+      router.push('/play/series-recap');
+    }
+  };
   const run = useCurrentRun();
   const saved = useRef(false);
 
@@ -140,7 +148,7 @@ export default function SeasonScreen() {
           <AppButton label={inSeries ? 'RESUME SERIES' : 'PLAY SERIES'} onPress={() => void play()} />
           {!inSeries ? (
             <View style={styles.simRow}>
-              <AppButton label="SIM THIS SERIES" variant="secondary" style={styles.flex} onPress={simNextSeries} />
+              <AppButton label="SIM THIS SERIES" variant="secondary" style={styles.flex} onPress={() => openRecap(simNextSeries())} />
               <AppButton label="SIM REST OF SEASON" variant="secondary" style={styles.flex} onPress={simRestOfSeason} />
             </View>
           ) : null}
@@ -178,6 +186,8 @@ export default function SeasonScreen() {
           )}
         </View>
       ) : null}
+
+      {run.playoffs ? <AppButton variant="secondary" label="VIEW BRACKET" onPress={() => router.push('/play/bracket')} /> : null}
 
       {run.playoffs && run.playoffMatch ? (
         <View style={styles.card}>
@@ -223,7 +233,7 @@ export default function SeasonScreen() {
             );
           })()}
           <AppButton label={inSeries ? 'RESUME SERIES' : 'PLAY SERIES'} onPress={() => void playPlayoff()} />
-          {!inSeries ? <AppButton label="SIM THIS SERIES" variant="secondary" onPress={simPlayoffSeries} /> : null}
+          {!inSeries ? <AppButton label="SIM THIS SERIES" variant="secondary" onPress={() => openRecap(simPlayoffSeries())} /> : null}
         </View>
       ) : null}
 

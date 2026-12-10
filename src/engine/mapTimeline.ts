@@ -58,6 +58,15 @@ const LANE_SPOT: Record<Side, Record<Role, Pt>> = {
 const OPP: Record<Lane, Lane> = { top: 'bot', mid: 'mid', bot: 'top' };
 const ROLE_LANE: Record<Role, Lane | null> = { top: 'top', jungle: null, mid: 'mid', adc: 'bot', support: 'bot' };
 
+/** Real seconds a game plays for at 1x (2x is half of this). */
+export const VIEW_SECONDS_1X = 120;
+/**
+ * One "view second" in game seconds: a 120th of the game, but never less than 15, so short games
+ * do not run their icons faster than a champion can really walk (a map crossing is 3 of these, 45 game seconds
+ * in games up to 30 minutes and 3 real seconds in longer ones).
+ */
+export const viewUnit = (m: { durationSec: number }) => Math.max(m.durationSec / VIEW_SECONDS_1X, 15);
+
 export type TowerMark = { side: Side; lane: Lane | 'nexus'; tier: number; at: Pt; downAt?: number };
 export type Beat = {
   t: number;
@@ -257,7 +266,10 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     else if (e.kind === 'inhibitor') {
       const f = [...falls].reverse().find((x) => x.side === e.side && x.t <= e.t && x.mark.tier === 3);
       if (f) appts.push({ T: e.t, side: e.side, role: e.by, at: toward(f.mark.at, lanePathOutward(f.mark), 0.03) });
-    } else if (e.kind === 'nexus') appts.push({ T: e.t, side: e.side, role: e.by, at: toward(BASE[foe(e.side)], LANE_CENTER.mid, 0.06) });
+    } else if (e.kind === 'nexus') {
+      // Every champion that is alive when the Nexus falls is at the enemy base (a dead one stays grey where it fell).
+      for (const r of ROLES) appts.push({ T: e.t, side: e.side, role: r, at: toward(BASE[foe(e.side)], LANE_CENTER.mid, 0.06) });
+    }
   }
   appts.sort((a, b) => a.T - b.T);
   const pits: PitFight[] = [];
@@ -366,7 +378,7 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
   const goldNow = (s: Side) => teamGold(match, s, t);
   const out: IconState[] = [];
   // Windows are in 'view seconds': one view second is a 90th of the game, so every game feels the same.
-  const V = match.durationSec / 90;
+  const V = viewUnit(match);
   const group = ramp(t, 600, 1100); // from the mid game the non-laners join the pushes and fights
   const aura = (s: Side): 'baron' | 'elder' | undefined => {
     for (const e of events) {
@@ -701,7 +713,7 @@ const TRACK_DT = 2;
 const trackCache = new WeakMap<MapTimeline, { match: MatchResult; steps: IconState[][] }>();
 
 function buildTrack(m: MapTimeline, match: MatchResult) {
-  const V = match.durationSec / 90;
+  const V = viewUnit(match);
   const steps: IconState[][] = [];
   let prev: IconState[] = rawIconsAt(m, match, 0);
   steps.push(prev);
@@ -717,7 +729,7 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
         o = { ...o, x: home.x, y: home.y };
       }
       const tau = 0.6 * V;
-      const vmax = (1 / (3.2 * V)) * TRACK_DT;
+      const vmax = (1 / (3.0 * V)) * TRACK_DT;
       let goal: Pt = r;
       let reach = Math.min(vmax, Math.max(dist(o, r) * (1 - Math.exp(-TRACK_DT / tau)), 0.002));
       // Keep every promise: leave early enough to be at the named spot on time, running faster if needed.
@@ -762,7 +774,7 @@ export type Flash = { key: string; kind: 'kill' | 'objective' | 'tower'; side: S
 
 /** Brief marks for what just happened: a burst where someone died, a pulse when an objective or turret goes. */
 export function flashesAt(m: MapTimeline, match: MatchResult, t: number): Flash[] {
-  const V = match.durationSec / 90;
+  const V = viewUnit(match);
   const span = 1.2 * V;
   const out: Flash[] = [];
   for (const e of match.events) {

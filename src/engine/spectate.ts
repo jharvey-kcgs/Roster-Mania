@@ -18,18 +18,18 @@ function hash(text: string): number {
  * rules and the game is re-rolled until it agrees with the recorded winner. The
  * seed makes watching the same game twice show the same game.
  */
-export function buildAiGame(
+export function buildAiSeries(
   a: SeasonTeam,
   b: SeasonTeam,
   order: ('a' | 'b')[],
-  gameIndex: number,
   seedKey: string,
-): { match: MatchResult; aSide: Side; draft: DraftState } {
+  upTo = order.length - 1,
+): { match: MatchResult; aSide: Side; draft: DraftState }[] {
   const rng = seededRng(hash(seedKey));
   const firstSide: Side = rng() < 0.5 ? 'blue' : 'red';
   let locked: string[] = [];
-  let result: { match: MatchResult; aSide: Side; draft: DraftState } | undefined;
-  for (let g = 0; g <= gameIndex; g++) {
+  const out: { match: MatchResult; aSide: Side; draft: DraftState }[] = [];
+  for (let g = 0; g <= upTo; g++) {
     const aSide = g % 2 === 0 ? firstSide : foe(firstSide);
     const players = { [aSide]: a.players, [foe(aSide)]: b.players } as Record<Side, typeof a.players>;
     const wantWinner: Side = order[g] === 'a' ? aSide : foe(aSide);
@@ -53,7 +53,18 @@ export function buildAiGame(
     }
     const chosen = best as NonNullable<typeof best>;
     locked = [...locked, ...chosen.picks.blue, ...chosen.picks.red];
-    result = { match: chosen.match, aSide, draft: chosen.draft };
+    out.push({ match: chosen.match, aSide, draft: chosen.draft });
   }
-  return result as NonNullable<typeof result>;
+  return out;
+}
+
+export function buildAiGame(
+  a: SeasonTeam,
+  b: SeasonTeam,
+  order: ('a' | 'b')[],
+  gameIndex: number,
+  seedKey: string,
+): { match: MatchResult; aSide: Side; draft: DraftState } {
+  const all = buildAiSeries(a, b, order, seedKey, gameIndex);
+  return all[gameIndex];
 }

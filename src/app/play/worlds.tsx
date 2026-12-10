@@ -15,12 +15,16 @@ import {
   markRecorded,
   prepareWorldsWatch,
   simWorldsSeries,
+  worldsSimSeries,
+  worldsSeriesRecap,
   startWorlds,
   startWorldsSeries,
   useCurrentRun,
   worldsSkipGame,
   worldsSkipStage,
 } from '@/state/currentRun';
+import type { SeriesRecap } from '@/engine/recap';
+import { hasSeriesRecap, showRecap } from '@/state/recapView';
 import { colors } from '@/theme/colors';
 import { ROLES, STAGE_LABELS } from '@/types/run';
 
@@ -30,6 +34,17 @@ const STAGE_TITLE = { 'play-ins': 'Play-Ins', swiss: 'Swiss Stage', knockout: 'K
 // unless you skip it.
 export default function WorldsScreen() {
   const router = useRouter();
+  const openRecap = (r: SeriesRecap | undefined) => {
+    if (hasSeriesRecap(r)) {
+      showRecap(r, '/play/worlds');
+      router.push('/play/series-recap');
+    }
+  };
+  const simOthersSeries = () => {
+    const row = worldsSimSeries();
+    const now = getCurrentRun();
+    if (row && now) openRecap(worldsSeriesRecap(now, row));
+  };
   const run = useCurrentRun();
   const recorded = useRef(false);
 
@@ -159,11 +174,12 @@ export default function WorldsScreen() {
       {m.user ? (
         <View style={styles.actions}>
           <AppButton label={inSeries ? 'RESUME SERIES' : 'PLAY SERIES'} onPress={() => void playUser()} />
-          {!inSeries ? <AppButton variant="secondary" label="SIM SERIES" onPress={simWorldsSeries} /> : null}
+          {!inSeries ? <AppButton variant="secondary" label="SIM SERIES" onPress={() => openRecap(simWorldsSeries())} /> : null}
         </View>
       ) : (
         <View style={styles.actions}>
           <AppButton label="WATCH" onPress={watch} />
+          <AppButton variant="secondary" label="SIM SERIES" onPress={simOthersSeries} />
           <AppButton variant="secondary" label="SKIP GAME" onPress={worldsSkipGame} />
           <AppButton variant="secondary" label={`SKIP ${STAGE_TITLE[w.stage].toUpperCase().replace(' STAGE', '')}`} onPress={worldsSkipStage} />
         </View>

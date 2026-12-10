@@ -152,18 +152,35 @@ const AFFINITY: Record<MatchLoc, Record<Role, number>> = {
 };
 /** Multi-kill and ACE tuning (chance weights by fight size 1 to 5); tuned by simulation, never forced. */
 const PREFER_BONUS = 0.2;
-const MAJOR_FIGHT_CHANCE = 0.2;
+const MAJOR_FIGHT_CHANCE = 0.15;
 const FIGHT_SMALL = [0, 0.62, 0.26, 0.09, 0.025, 0.005];
 const FIGHT_BIG = [0, 0.25, 0.33, 0.22, 0.12, 0.08];
 const FIGHT_MAJOR = [0, 0.04, 0.1, 0.18, 0.26, 0.42];
 const FIGHT_CHANCE: Partial<Record<MatchLoc, number>> = { grubs: 0.2, dragon: 0.45, baron: 0.8, elder: 0.8, herald: 0.35 };
 
 /** How long a dead champion stays down (game seconds). The map uses the same number. */
-export const respawnSec = (t: number) => Math.min(60, 20 + (t / 60) * 1.5);
+const RESPAWN_POINTS: [number, number][] = [[0, 10], [300, 18], [600, 28], [900, 36], [1200, 43], [1800, 56], [2400, 66], [2700, 70]];
+export const respawnSec = (t: number) => {
+  if (t >= RESPAWN_POINTS[RESPAWN_POINTS.length - 1][0]) return RESPAWN_POINTS[RESPAWN_POINTS.length - 1][1];
+  for (let i = 1; i < RESPAWN_POINTS.length; i++) {
+    const [t1, v1] = RESPAWN_POINTS[i];
+    if (t <= t1) {
+      const [t0, v0] = RESPAWN_POINTS[i - 1];
+      return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+    }
+  }
+  return 70;
+};
+/** Game seconds a champion needs to cross the map at the viewer's pace (45 s up to 30-minute games, longer after). */
+const crossingSec = (t: number) => Math.max(45, t / 40);
 
 const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 const ELDER_TIMER = 2100;
+const TEMPO_FAST_P = 0.15;
+const TEMPO_SLOW_P = 0.15;
+const TEMPO_SCALE = 1.0;
+const NEED = 5.8;
 const TOWER_GAP_MIN = 82;
 const TOWER_GAP_MAX = 160;
 
@@ -211,7 +228,9 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     const place = loc ?? 'base';
     const w = (r: Role) => CREDIT_WEIGHT[kind][r] * (loc ? AFFINITY[loc][r] : 1) * ratingOf(side, r) * (busy(side, r, t, place) ? 0.08 : 1);
     const okRole = (r: Role) => alive(side, r, t) && (!allowed?.length || allowed.includes(r));
-    const role = weightedPick(ROLES, (r) => (okRole(r) ? w(r) : 0), rng);
+    const living = ROLES.filter((r) => alive(side, r, t));
+    const anyAllowed = ROLES.some(okRole);
+    const role = weightedPick(ROLES, (r) => (anyAllowed ? (okRole(r) ? w(r) : 0) : living.includes(r) ? w(r) : 0), rng);
     mark(side, role, t, place);
     const l = lineOf(side, role);
     return { role, who: `${l.handle} (${l.champion})` };
@@ -241,6 +260,11 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     return strengthDiff * GAP_DAMPING + bonus('blue', t) - bonus('red', t) + clampN(0.35 * goldLead, -3.5, 3.5);
   };
   const pick = (t: number, k: number): Side => (rng() < logistic(edge(t) / k) ? 'blue' : 'red');
+  /** Like pick, but a team with nobody alive cannot take anything: the other side does. */
+  const pickLive = (t: number, k: number): Side => {
+    const s = pick(t, k);
+    return ROLES.some((r) => alive(s, r, t)) ? s : foeOf(s);
+  };
 
   type Action = { t: number; run: (t: number) => void };
   const queue: Action[] = [];
@@ -268,9 +292,12 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       (r) => (alive(killerSide, r, t) && inWin(r) ? KILL_WEIGHT[r] * aff[r] * ratingOf(killerSide, r) * (busy(killerSide, r, t, loc) ? 0.08 : 1) * (r === prefer ? PREFER_BONUS : 1) : 0),
       rng,
     );
+    // A fight back-dates its kills, so someone already credited with something later (inside their respawn) cannot die here.
+    const claimed = (r: Role) => seen.some((x) => x.side === victimSide && x.role === r && x.t > t && x.t < t + respawnSec(t));
+    const strict = ROLES.some((r) => alive(victimSide, r, t) && inLose(r) && !claimed(r));
     const victim = weightedPick(
       ROLES,
-      (r) => (alive(victimSide, r, t) && inLose(r) ? ((DEATH_WEIGHT[r] * aff[r]) / ratingOf(victimSide, r)) * (busy(victimSide, r, t, loc) ? 0.08 : 1) : 0),
+      (r) => (alive(victimSide, r, t) && inLose(r) && (!strict || !claimed(r)) ? ((DEATH_WEIGHT[r] * aff[r]) / ratingOf(victimSide, r)) * (busy(victimSide, r, t, loc) ? 0.08 : 1) : 0),
       rng,
     );
     const key = `${killerSide}-${killer}`;
@@ -352,7 +379,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       const lose = pickRoles(foeOf(winSide), loc, win.length, t);
       teamFight(t, winSide, loc, win, lose, fightSize(lose.length, false));
     } else doKill(t, winSide, loc);
-    at(t + randInt(70, 165, rng), kill);
+    at(t + randInt(85, 200, rng), kill);
   };
   /**
    * Who is at an objective, and the fight over it. Void Grubs and the Herald can be taken by one champion,
@@ -374,7 +401,10 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     if (fight) {
       const winSide = rng() < 0.78 ? taker : foe;
       const win = winSide === taker ? crew : foes;
-      const lose = winSide === taker ? foes : crew;
+      let lose = winSide === taker ? foes : crew;
+      // Even when the other side wins the fight, one of the crew gets away to take the objective.
+      if (winSide !== taker && lose.length > 1) lose = lose.filter((_, i) => i !== Math.floor(rng() * lose.length));
+      else if (winSide !== taker) lose = [];
       teamFight(t - randInt(2, 6, rng), winSide, loc, win, lose, fightSize(lose.length, big || loc === 'dragon', big));
     }
     lastObjective = Math.max(lastObjective, t);
@@ -393,14 +423,27 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   };
   const nexusDown = { blue: 0, red: 0 };
   let lastObjective = -999;
-  const towerStep = (t: number) => {
+  // Game pace: about 15% of games are quick (20 to 29 min), 70% standard (30 to 40) and 15% long (41 to 50).
+  // Each game draws a length it is heading for; the tower pushes speed up or slow down to match, and the
+  // fights decide who wins on the way, so the real length still varies around it.
+  const lenRoll = rng();
+  const headingMin = (lenRoll < TEMPO_FAST_P ? 23 + rng() * 5 : lenRoll > 1 - TEMPO_SLOW_P ? 42 + rng() * 5 : 32 + rng() * 6) * TEMPO_SCALE;
+    const towerStep = (t: number) => {
     if (ended) return;
     // A team that has just taken an objective is not instantly at a turret across the map.
     if (t - lastObjective < 40) {
       at(lastObjective + 40 + randInt(0, 15, rng), towerStep);
       return;
     }
-    const s = pick(t, 8);
+    let s = pick(t, 8);
+    const livingOf = (x: Side) => ROLES.filter((r) => alive(x, r, t)).length;
+    if (livingOf(s) < 2) {
+      if (livingOf(foeOf(s)) >= 2) s = foeOf(s);
+      else {
+        at(t + 12, towerStep);
+        return;
+      }
+    }
     const open = LANE_IDS.filter((l) => laneDown[s][l] < 3);
     // The nexus turrets open up once a lane's inhibitor turret is down and a second lane has been hit too.
     const inhibUp = LANE_IDS.some((l) => laneDown[s][l] === 3) && LANE_IDS.filter((l) => laneDown[s][l] > 0).length >= 2;
@@ -429,17 +472,20 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     if (nexusDown[s] >= 2) {
       ended = true;
       winner = s;
-      endT = t + randInt(40, 80, rng);
+      // The team has to walk in: never sooner than a map crossing after its last fight or objective.
+      endT = Math.max(t + randInt(40, 80, rng), lastObjective + Math.round(1.2 * crossingSec(t)));
       add(endT, 'nexus', s, `${credit('nexus', s, undefined, endT).who} destroys the Nexus. Victory!`);
       return;
     }
-    const gap = Math.round(randInt(TOWER_GAP_MIN, TOWER_GAP_MAX, rng) * (1 - 0.25 * Math.min(1, Math.abs(edge(t)) / 8)));
+    const stepsLeft = Math.max(1, (NEED - Math.max(towerCount.blue, towerCount.red)) / 0.65);
+    const wanted = (headingMin * 60 - t - 50) / stepsLeft;
+    const gap = Math.round(clampN(wanted, 45, 260) * (0.8 + rng() * 0.4) * (1 - 0.2 * Math.min(1, Math.abs(edge(t)) / 8)));
     at(t + gap, towerStep);
   };
 
   // Void Grubs: three of them, taken one at a time, so a team can take 1, 2 or all 3.
   const grub = (t: number, n: number, last: Side) => {
-    const s: Side = n > 1 && rng() < 0.6 ? last : pick(t, 10);
+    const s: Side = n > 1 && rng() < 0.6 && ROLES.some((r) => alive(last, r, t)) ? last : pickLive(t, 10);
     grubs[s]++;
     const pres = objectivePresence(t, s, 'grubs');
     const gc = credit('grubs', s, 'grubs', t, pres.crew);
@@ -456,7 +502,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const elder = (spawnT: number) => {
     add(spawnT, 'spawn', null, 'Elder Dragon spawns');
     at(spawnT + randInt(40, 160, rng), (t) => {
-      const s = pick(t, 9);
+      const s = pickLive(t, 9);
       elderUntil[s] = t + BUFF_SEC.elder;
       const pres = objectivePresence(t, s, 'elder');
       const ec = credit('elder', s, 'elder', t, pres.crew);
@@ -470,7 +516,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(spawnT, 'spawn', null, 'Dragon spawns', { drake: drakeKinds[Math.min(drakesSpawned, 2)] });
     at(spawnT + randInt(20, 150, rng), (t) => {
       if (elderSpawned) return;
-      const s = pick(t, 10);
+      const s = pickLive(t, 10);
       const kind = drakeKinds[Math.min(drakesSpawned, 2)];
       drakesSpawned++;
       drakes[s]++;
@@ -492,7 +538,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const baron = (spawnT: number, first: boolean) => {
     add(spawnT, 'spawn', null, 'Baron Nashor spawns');
     at(spawnT + (first ? randInt(40, 500, rng) : randInt(40, 300, rng)), (t) => {
-      const s = pick(t, 9);
+      const s = pickLive(t, 9);
       baronUntil[s] = t + BUFF_SEC.baron;
       totals[s].barons++;
       const pres = objectivePresence(t, s, 'baron');
@@ -504,7 +550,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   };
 
   add(30, 'spawn', null, 'Minions spawn');
-  at(150 + randInt(0, 60, rng), kill);
+  at(150 + randInt(85, 200, rng), kill);
   at(660 + randInt(0, 120, rng), towerStep);
   at(300, drake);
   at(ELDER_TIMER, (t) => {
@@ -520,7 +566,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   at(900, (t) => {
     add(t, 'spawn', null, 'Rift Herald spawns');
     at(t + randInt(30, 240, rng), (tt) => {
-      const s = pick(tt, 10);
+      const s = pickLive(tt, 10);
       heraldUntil[s] = tt + BUFF_SEC.herald;
       const pres = objectivePresence(tt, s, 'herald');
       const hc = credit('herald', s, 'herald', tt, pres.crew);
@@ -544,6 +590,22 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     next.run(next.t);
   }
 
+  // The winners need time to walk into the base: the Nexus never falls sooner than a map crossing after the last
+  // objective, or half of one after the winners' last kill.
+  const nexusEv = events.find((e) => e.kind === 'nexus');
+  if (nexusEv && nexusEv.side) {
+    const cross = crossingSec(nexusEv.t);
+    let need = nexusEv.t;
+    for (const e of events) {
+      if (e.t >= nexusEv.t) continue;
+      if (e.kind === 'baron' || e.kind === 'elder' || e.kind === 'dragon' || e.kind === 'herald' || e.kind === 'grubs') need = Math.max(need, e.t + Math.round(1.2 * cross));
+      else if ((e.kind === 'kill' || e.kind === 'firstblood') && e.side === nexusEv.side) need = Math.max(need, e.t + Math.round(0.5 * cross));
+    }
+    if (need > nexusEv.t) {
+      nexusEv.t = need;
+      endT = need;
+    }
+  }
   const durationSec = endT;
   const keep = events.filter((e) => e.t <= durationSec);
   events.length = 0;

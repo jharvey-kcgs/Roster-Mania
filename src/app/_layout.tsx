@@ -38,10 +38,12 @@ export default function RootLayout() {
         <Stack.Screen name="play/roster" options={{ title: 'Draft Your Roster' }} />
         <Stack.Screen name="play/season" options={{ title: 'Season', headerBackVisible: false }} />
         <Stack.Screen name="play/worlds" options={{ title: 'Worlds', headerBackVisible: false }} />
-        <Stack.Screen name="play/standings" options={{ title: 'Standings' }} />
+        <Stack.Screen name="play/standings" options={{ title: 'Worlds Results' }} />
+        <Stack.Screen name="play/bracket" options={{ title: 'Playoff Bracket' }} />
         <Stack.Screen name="play/specdraft" options={{ title: 'Champion Draft', headerBackVisible: false }} />
         <Stack.Screen name="play/draft" options={{ title: 'Champion Draft' }} />
         <Stack.Screen name="play/match" options={{ title: 'Match', headerBackVisible: false }} />
+        <Stack.Screen name="play/series-recap" options={{ title: 'Series Recap', headerBackVisible: false }} />
       </Stack>
     </>
   );

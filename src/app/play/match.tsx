@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
 import { DrakeRow } from '@/components/DrakeIcon';
 import { BUFF_SEC, type DrakeKind, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
-import { finishGame, getCurrentRun, hubFor, oppTeam, useCurrentRun, worldsGameWatched } from '@/state/currentRun';
+import { finishGame, getCurrentRun, hubFor, oppTeam, useCurrentRun, worldsGameWatched, worldsSeriesRecap } from '@/state/currentRun';
+import { hasSeriesRecap, showRecap } from '@/state/recapView';
 import { clearSpectate, startSpectate, useSpectate } from '@/state/spectate';
 import { MatchMap, type MapLabel } from '@/components/MatchMap';
-import { beatsUpTo, buildMapTimeline, iconsAt } from '@/engine/mapTimeline';
+import { buildMapTimeline, iconsAt, viewUnit } from '@/engine/mapTimeline';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
 import { SIDE_COLOR } from '@/theme/sides';
@@ -20,7 +21,7 @@ import type { Side } from '@/types/season';
 const NEUTRAL_DOT = '#8A93A6';
 
 /** The moment shown for a tapped event: just after it, so its flash is visible and its turret is down. */
-const mapT = (t: number, match: { durationSec: number }) => Math.min(match.durationSec, t + 0.3 * (match.durationSec / 90));
+const mapT = (t: number, match: { durationSec: number }) => Math.min(match.durationSec, t + 0.3 * viewUnit(match));
 
 const OBJECTIVE_ROWS: [keyof ReturnType<typeof zeroCounts>, string][] = [
   ['towers', 'TOWERS'],
@@ -35,13 +36,16 @@ const zeroCounts = () => ({ kills: 0, towers: 0, inhibs: 0, dragons: 0, grubs: 0
 const foe = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 
 const TICK_MS = 200; // real time per tick
-// Every game plays out in the same real time, whatever its length: 90 seconds at 1x, 45 at 2x.
-const VIEW_SECONDS: Record<ViewerSpeed, number> = { 1: 90, 2: 45 };
+// Every game plays out in the same real time, whatever its length: 120 seconds at 1x, 60 at 2x.
+const VIEW_SECONDS: Record<ViewerSpeed, number> = { 1: 120, 2: 60 };
+/** How long a banner stays up, in real seconds. */
+const BANNER_SEC = 2.6;
 
 // Match viewer, then recap. The result was decided when the draft ended; the
 // viewer replays a timeline built to agree with it.
 export default function MatchScreen() {
   const router = useRouter();
+  const { recap: recapFirst } = useLocalSearchParams<{ recap?: string }>();
   const run = useCurrentRun();
   const spec = useSpectate();
   const game = run?.series?.game;
@@ -50,7 +54,6 @@ export default function MatchScreen() {
   const [speed, setSpeed] = useState<ViewerSpeed>(1);
   const [t, setT] = useState(0);
   const [phase, setPhase] = useState<'show' | 'recap'>('show');
-  const [paused, setPaused] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export default function MatchScreen() {
     started.current = true;
     void getSettings().then((s) => {
       setSpeed(s.viewerSpeed);
-      if (s.alwaysSkipViewer) setPhase('recap');
+      if (s.alwaysSkipViewer || recapFirst === '1') setPhase('recap');
     });
   }, []);
 
@@ -67,12 +70,11 @@ export default function MatchScreen() {
   useEffect(() => {
     if (!specToken) return;
     setT(0);
-    setPaused(false);
     setPhase('show');
   }, [specToken]);
 
   useEffect(() => {
-    if (phase !== 'show' || !match || paused) return;
+    if (phase !== 'show' || !match) return;
     const id = setInterval(() => {
       setT((prev) => {
         const next = prev + match.durationSec / ((VIEW_SECONDS[speed] * 1000) / TICK_MS);
@@ -84,10 +86,11 @@ export default function MatchScreen() {
       });
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [phase, speed, match, paused]);
+  }, [phase, speed, match]);
 
   const { width: winWidth } = useWindowDimensions();
-  const mapPx = Math.min(winWidth - 32, 560);
+  const [mapBox, setMapBox] = useState<{ w: number; h: number } | null>(null);
+  const mapPx = mapBox ? Math.max(160, Math.min(mapBox.w, mapBox.h, 560)) : Math.min(winWidth - 32, 360);
   const [fullTimeline, setFullTimeline] = useState(false);
   // Recap: tapping a timeline row shows that moment on the map.
   const [focusT, setFocusT] = useState<number | null>(null);
@@ -105,6 +108,31 @@ export default function MatchScreen() {
   const mapIcons = useMemo(() => (match && mapTimeline ? iconsAt(mapTimeline, match, Math.min(t, match.durationSec)) : []), [match, mapTimeline, t]);
 
   const finished = !!match && t >= match.durationSec;
+  // Banners for the big moments: ACE, Pentakill, Baron and Elder. They sit over the map and never move the layout.
+  const banner = useMemo(() => {
+    if (!match || phase !== 'show') return null;
+    const win = BANNER_SEC * (match.durationSec / VIEW_SECONDS[speed]);
+    for (let i = match.events.length - 1; i >= 0; i--) {
+      const e = match.events[i];
+      if (e.t > t) continue;
+      if (t - e.t > win) break;
+      if (!e.side) continue;
+      let title: string | null = null;
+      let sub = '';
+      if (e.kind === 'ace') title = 'ACE';
+      else if ((e.kind === 'kill' || e.kind === 'firstblood') && e.multi === 5) {
+        title = 'PENTAKILL';
+        const l = match.lines.find((x) => x.side === e.side && x.role === e.killer);
+        sub = l ? `${l.handle} (${l.champion})` : '';
+      } else if (e.kind === 'baron') title = 'BARON NASHOR';
+      else if (e.kind === 'elder') title = 'ELDER DRAGON';
+      if (!title) continue;
+      const age = (t - e.t) / win;
+      const alpha = Math.min(1, age / 0.08, (1 - age) / 0.25);
+      return { key: `${e.t}-${e.kind}`, title, sub, side: e.side, alpha: Math.max(0, alpha) };
+    }
+    return null;
+  }, [match, t, speed, phase]);
   const shown: MatchEvent[] = useMemo(() => (match ? match.events.filter((e) => e.t <= t) : []), [match, t]);
   const score = useMemo(() => {
     const zero = () => ({ kills: 0, towers: 0, inhibs: 0, dragons: 0, grubs: 0, heralds: 0, barons: 0, elders: 0 });
@@ -177,16 +205,47 @@ export default function MatchScreen() {
       router.replace('/play/specdraft');
     }
   };
+  // A watched series that just ended: show its Series Recap (a best-of-1 only has the game recap).
+  const openWatchedRecap = (returnTo: string, replace: boolean) => {
+    if (!spec) return;
+    const r = getCurrentRun();
+    const recap = r ? worldsSeriesRecap(r, spec.row) : undefined;
+    if (hasSeriesRecap(recap)) {
+      showRecap(recap, returnTo);
+      if (replace) router.replace('/play/series-recap');
+      else router.push('/play/series-recap');
+    } else router.dismissTo(returnTo as never);
+  };
   const continueFollow = () => {
     if (!spec) return;
+    const over = spec.gameNumber >= spec.gameCount;
     worldsGameWatched(spec.gameNumber);
+    if (over && spec.gameCount > 1) {
+      const row = spec.row;
+      clearSpectate();
+      const r = getCurrentRun();
+      const recap = r ? worldsSeriesRecap(r, row) : undefined;
+      if (hasSeriesRecap(recap)) {
+        showRecap(recap, '/play/worlds');
+        router.replace('/play/series-recap');
+        return;
+      }
+      router.dismissTo('/play/worlds');
+      return;
+    }
     clearSpectate();
     router.dismissTo('/play/worlds');
   };
   const next = (simRest = false) => {
     const result = finishGame(simRest);
     if (result === 'next-game') router.replace('/play/draft');
-    else router.dismissTo(hub);
+    else {
+      const recap = getCurrentRun()?.lastRecap;
+      if (hasSeriesRecap(recap)) {
+        showRecap(recap, hub);
+        router.replace('/play/series-recap');
+      } else router.dismissTo(hub);
+    }
   };
 
   const goldDiff = teamGold(match, 'blue', t) - teamGold(match, 'red', t);
@@ -200,23 +259,20 @@ export default function MatchScreen() {
       </Text>
       <Text style={[styles.boardKills, { color: SIDE_COLOR[s] }]}>{score[s].kills}</Text>
       <Text style={styles.gold}>{formatGold(teamGold(match, s, t))}</Text>
-      {activeBuffs(s).map((b) => (
-        <Text key={b} style={styles.buff}>
-          {b}
-        </Text>
-      ))}
+      <Text style={styles.buff} numberOfLines={1} adjustsFontSizeToFit>
+        {activeBuffs(s).join(' · ') || ' '}
+      </Text>
     </View>
   );
 
   if (phase === 'show') {
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.watch}>
         <View style={styles.board}>
-          <Text style={styles.clock}>{formatClock(Math.min(t, match.durationSec))}</Text>
-          <View style={styles.boardRow}>
+          <View style={styles.boardTop}>
             {sideCol('blue')}
             <View style={styles.leadBox}>
-              <Text style={styles.leadLabel}>GOLD</Text>
+              <Text style={styles.clock}>{formatClock(Math.min(t, match.durationSec))}</Text>
               {leadSide ? (
                 <Text style={[styles.leadVal, { color: SIDE_COLOR[leadSide] }]}>
                   {leadSide === 'blue' ? '◀ ' : ''}
@@ -256,41 +312,26 @@ export default function MatchScreen() {
               <Text style={[styles.speedText, speed === v && { color: colors.accentText }]}>{v}x</Text>
             </Pressable>
           ))}
-          {!finished ? (
-            <Pressable onPress={() => setPaused((p) => !p)} style={[styles.speed, paused && styles.speedOn]}>
-              <Text style={[styles.speedText, paused && { color: colors.accentText }]}>{paused ? 'PLAY' : 'PAUSE'}</Text>
-            </Pressable>
-          ) : null}
           <View style={{ flex: 1 }} />
-          {!finished ? (
-            <Pressable onPress={() => setPhase('recap')} style={styles.skip}>
-              <Text style={styles.skipText}>SKIP TO RECAP</Text>
-            </Pressable>
+          <Pressable onPress={() => setPhase('recap')} style={finished ? [styles.speed, styles.speedOn] : styles.skip}>
+            <Text style={[styles.skipText, finished && { color: colors.accentText }]}>{finished ? 'VIEW RECAP' : 'SKIP TO RECAP'}</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.mapBox} onLayout={(e) => setMapBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+          {mapTimeline ? (
+            <MatchMap icons={mapIcons} timeline={mapTimeline} match={match} t={t} labels={mapLabels} px={mapPx} durationMs={TICK_MS * 1.1} />
+          ) : null}
+          {banner ? (
+            <View pointerEvents="none" style={[styles.banner, { opacity: banner.alpha, borderColor: SIDE_COLOR[banner.side] }]} key={banner.key}>
+              <Text style={[styles.bannerTitle, { color: SIDE_COLOR[banner.side] }]}>{banner.title}</Text>
+              <Text style={styles.bannerSub} numberOfLines={1}>
+                {banner.sub || names[banner.side]}
+              </Text>
+            </View>
           ) : null}
         </View>
-
-        {finished ? (
-          <AppButton label="VIEW RECAP" onPress={() => setPhase('recap')} />
-        ) : null}
-
-        {mapTimeline ? (
-          <MatchMap icons={mapIcons} timeline={mapTimeline} match={match} t={t} labels={mapLabels} px={mapPx} durationMs={TICK_MS * 1.1} />
-        ) : null}
-
-        <View style={styles.feed}>
-          {beatsUpTo(mapTimeline as NonNullable<typeof mapTimeline>, t).length === 0 ? <Text style={styles.muted}>Laning phase…</Text> : null}
-          {beatsUpTo(mapTimeline as NonNullable<typeof mapTimeline>, t)
-            .slice(-3)
-            .reverse()
-            .map((b, i) => (
-              <View key={`${b.t}-${b.kind}-${i}`} style={[styles.event, i > 0 && { opacity: 0.6 }]}>
-                <Text style={styles.eventTime}>{formatClock(b.t)}</Text>
-                <View style={[styles.dot, { backgroundColor: b.side ? SIDE_COLOR[b.side] : NEUTRAL_DOT }]} />
-                <Text style={[styles.eventText, b.kind === 'nexus' && { fontWeight: 'bold' }]}>{b.text}</Text>
-              </View>
-            ))}
-        </View>
-      </ScrollView>
+      </View>
     );
   }
 
@@ -472,7 +513,7 @@ export default function MatchScreen() {
             <Text style={[styles.eventText, e.kind === 'nexus' && { fontWeight: 'bold' }]}>{e.text}</Text>
           </Pressable>
         ))}
-        <Pressable onPress={() => { setT(0); setPaused(false); setPhase('show'); }} style={styles.skip}>
+        <Pressable onPress={() => { setT(0); setPhase('show'); }} style={styles.skip}>
           <Text style={styles.skipText}>WATCH AGAIN</Text>
         </Pressable>
       </View>
@@ -487,7 +528,8 @@ export default function MatchScreen() {
           ) : (
             <>
               {!seriesOver ? <AppButton label={`WATCH GAME ${spec.gameNumber + 1}`} onPress={watchNext} /> : null}
-              <AppButton variant={seriesOver ? 'primary' : 'secondary'} label="BACK TO WORLDS" onPress={leaveSpectate} />
+              {seriesOver && spec.gameCount > 1 ? <AppButton label="SERIES RECAP" onPress={() => openWatchedRecap('/play/standings', false)} /> : null}
+              <AppButton variant={seriesOver && spec.gameCount <= 1 ? 'primary' : 'secondary'} label="BACK TO WORLDS" onPress={leaveSpectate} />
             </>
           )}
         </>
@@ -509,23 +551,29 @@ const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 12 },
   content: { padding: 16, gap: 12 },
   muted: { fontSize: 15, color: colors.textMuted },
-  board: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 6, alignItems: 'center' },
-  clock: { fontSize: 34, fontWeight: 'bold', fontVariant: ['tabular-nums'], textAlign: 'center' },
+  watch: { flex: 1, backgroundColor: colors.bg, padding: 12, gap: 8 },
+  boardTop: { flexDirection: 'row', gap: 6, alignSelf: 'stretch', alignItems: 'center' },
+  mapBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  banner: { position: 'absolute', alignSelf: 'center', top: '38%', paddingVertical: 8, paddingHorizontal: 22, borderRadius: 12, borderWidth: 2, backgroundColor: 'rgba(8,14,32,0.88)', alignItems: 'center', maxWidth: '92%' },
+  bannerTitle: { fontSize: 26, fontWeight: 'bold', letterSpacing: 3 },
+  bannerSub: { fontSize: 14, color: colors.text, letterSpacing: 1 },
+  board: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingVertical: 8, paddingHorizontal: 12, gap: 4, alignItems: 'center' },
+  clock: { fontSize: 26, fontWeight: 'bold', fontVariant: ['tabular-nums'], textAlign: 'center' },
   boardRow: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
-  boardSide: { flex: 1, alignItems: 'center', gap: 2 },
-  leadBox: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  boardSide: { flex: 1, alignItems: 'center', gap: 0 },
+  leadBox: { width: 96, alignItems: 'center', justifyContent: 'center', gap: 0 },
   leadLabel: { fontSize: 11, fontWeight: 'bold', letterSpacing: 1.5, color: colors.textMuted },
-  leadVal: { fontSize: 18, fontWeight: 'bold' },
-  boardName: { fontSize: 16, fontWeight: 'bold', letterSpacing: 1 },
-  gold: { fontSize: 18, fontWeight: 'bold', color: colors.accent },
-  buff: { fontSize: 12, fontWeight: 'bold', letterSpacing: 1, color: colors.accent },
-  boardKills: { fontSize: 44, fontWeight: 'bold' },
-  objGrid: { alignSelf: 'stretch', gap: 2, marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
+  leadVal: { fontSize: 15, fontWeight: 'bold' },
+  boardName: { fontSize: 14, fontWeight: 'bold', letterSpacing: 1 },
+  gold: { fontSize: 15, fontWeight: 'bold', color: colors.accent },
+  buff: { fontSize: 11, fontWeight: 'bold', letterSpacing: 0.5, color: colors.accent, height: 15, alignSelf: 'stretch', textAlign: 'center' },
+  boardKills: { fontSize: 32, fontWeight: 'bold', lineHeight: 36 },
+  objGrid: { alignSelf: 'stretch', gap: 0, marginTop: 2, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4 },
   objRow: { flexDirection: 'row', alignItems: 'center' },
-  objVal: { flex: 1, fontSize: 17, fontWeight: 'bold' },
-  objLabel: { flex: 1, fontSize: 12, letterSpacing: 1.5, color: colors.textMuted, textAlign: 'center' },
+  objVal: { flex: 1, fontSize: 14, fontWeight: 'bold', lineHeight: 18 },
+  objLabel: { flex: 1, fontSize: 11, letterSpacing: 1.5, color: colors.textMuted, textAlign: 'center' },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  speed: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  speed: { paddingVertical: 6, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   speedOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   speedText: { fontSize: 16, fontWeight: 'bold' },
   skip: { paddingVertical: 8, paddingHorizontal: 14 },

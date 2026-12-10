@@ -10,6 +10,7 @@ import { CHAMPIONS, championRole, signatureChampions } from '@/data/champions';
 import { comfort, comfortLabel } from '@/engine/champComfort';
 import { currentStep, openRoles } from '@/engine/draft';
 import { getSettings } from '@/state/settings';
+import { hasSeriesRecap, showRecap } from '@/state/recapView';
 import { hubFor, oppTeam, pickChampion, simRestOfSeries, useCurrentRun } from '@/state/currentRun';
 import { colors } from '@/theme/colors';
 import { SIDE_COLOR } from '@/theme/sides';
@@ -106,8 +107,11 @@ export default function DraftScreen() {
         label={gameNumber > 1 ? 'SIM REST OF SERIES' : 'SIM THIS SERIES'}
         onPress={() => {
           const hub = hubFor(run.series!.context);
-          simRestOfSeries();
-          router.dismissTo(hub);
+          const recap = simRestOfSeries();
+          if (hasSeriesRecap(recap)) {
+            showRecap(recap, hub);
+            router.replace('/play/series-recap');
+          } else router.dismissTo(hub);
         }}
       />
 

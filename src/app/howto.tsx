@@ -55,9 +55,9 @@ const STEPS: Step[] = [
       'is locked for the rest of that series, for both sides. A gold Fearless Bans box at the top of the draft screen lists them game by game, ' +
       'with icons, yours and theirs side by side in lane order from Top to Support. Your players play best on champions they were good ' +
       'on that year, so picks matter. Tap a champion, then choose which of your players takes it. ' +
-      'After the draft you can watch the game play out (pause it, speed it up, or skip ahead). When it ends you stay on the ' +
-      'event feed until you tap View Recap, which shows your win chance, every player’s kills, deaths and ' +
-      'assists, and the full game timeline.',
+      'After the draft you can watch the game play out (speed it up or skip ahead); banners flash for Aces, Pentakills, Baron and Elder. When it ends you stay on the ' +
+      'map until you tap View Recap, which shows your win chance, every player’s kills, deaths and ' +
+      'assists, and the full game timeline. After a best-of series you also get a Series Recap with every game and the Player of the Series.',
     ready: true,
   },
   {

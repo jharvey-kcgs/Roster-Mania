@@ -53,7 +53,7 @@ it collects or transmits about you.
   10 picks) — bans are automatic, your picks are yours
 - An animated minimap in the match viewer: the ten champion icons hold lanes, siege and defend towers (what the text says is what the map shows, and tapping any event in the recap timeline shows that moment on the map), fall back to the base when it is sieged, contest dragon, Baron, Herald, grubs and Elder (with their icons on the map) and run to every fight, turrets fade as they fall, and a short ticker shows only the key moments; the recap shows the end-of-game map and keeps the full timeline behind a tap
 - A skippable match viewer and a recap screen, with objective spawns on the real timers, drake counts shown as element icons, objectives that change the game (Grubs, Herald, drakes, Baron and Elder give real buffs that snowball a lead and give a team behind a comeback chance), a live scoreboard (kills, gold lead, towers, inhibitors, Void Grubs, drakes, Herald, Baron, Elder per side); the recap shows a stat strip (time, kills, gold, towers, drakes, Baron, Elder), Player of the Game, and per-player K/D/A, CS and gold that add up to the team total with a gold-sources breakdown
-- Worlds: 19 teams (3 each from LCS, LEC and LCP, 4 each from LCK and LPL, 2 from CBLOL), random squads for every team but yours. Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss (16 teams, Bo1, Bo3 at a win or a loss from the end, 3 wins advance, 3 losses out), Knockout (8 teams, Bo5 double elimination). Worlds is played match by match from the very first Play-In game (the Worlds hub always shows the next match, yours or not): see both rosters, watch the bans, picks and game, skip a game, or skip the rest of the current stage; Standings lists results and can replay a finished match
+- Worlds: 19 teams (3 each from LCS, LEC and LCP, 4 each from LCK and LPL, 2 from CBLOL), random squads for every team but yours. Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss (16 teams, Bo1, Bo3 at a win or a loss from the end, 3 wins advance, 3 losses out), Knockout (8 teams, Bo5 double elimination). Worlds is played match by match from the very first Play-In game (the Worlds hub always shows the next match, yours or not): see both rosters, watch the bans, picks and game, skip a game, or skip the rest of the current stage; Standings shows Play-Ins and Knockout brackets and a Swiss table, and reopens finished series recaps
 - Every series is optional: play game 1, then SIM REST OF SERIES, or sim the whole series from the draft screen or the hub
 - Relative player ratings computed from stats, so every era is on a fair
   footing (see [Ratings](#9-ratings))
@@ -169,8 +169,8 @@ src/
                                       RUN, standings with playoff line
       draft.tsx                      Champion draft: auto bans, AI picks,
                                       you tap a champion then its player
-      match.tsx                      Match viewer (pause, 1x/2x, skip), stays on
-                                      the feed at game end; recap has the full timeline
+      match.tsx                      Match viewer (1x/2x, skip, banners), stays on
+                                      the map at game end; recap has the full timeline
       worlds.tsx, specdraft.tsx, standings.tsx   (Worlds hub, draft replay, results)
       summary.tsx                    (planned)
 
