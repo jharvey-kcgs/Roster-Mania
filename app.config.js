@@ -74,7 +74,7 @@ module.exports = {
     extra: {
       variant: IS_STORE ? 'store' : 'uat',
       eas: {
-        projectId: '461d650-774f-4e89-b48b-b449b17172d9',
+        projectId: 'c461d650-774f-4e89-b48b-b449b17172d9',
       },
     },
   },
