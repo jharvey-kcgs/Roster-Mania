@@ -26,13 +26,14 @@ export default function DraftScreen() {
   const game = run?.series?.game;
   const [hints, setHints] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Role | 'all'>('all');
+  // null = every champion; tap a role button to narrow to it, tap it again (or lock in a pick) to go back.
+  const [filter, setFilter] = useState<Role | null>(null);
   const [query, setQuery] = useState('');
   // Roles you have already picked a champion for can't be filtered on any more.
   const openNow = game ? openRoles(game.draft, game.side) : [...ROLES];
   const openKey = openNow.join(',');
   useEffect(() => {
-    if (filter !== 'all' && !openKey.split(',').includes(filter)) setFilter('all');
+    if (filter && !openKey.split(',').includes(filter)) setFilter(null);
   }, [openKey, filter]);
 
   useEffect(() => {
@@ -46,10 +47,10 @@ export default function DraftScreen() {
 
   const champions = useMemo(() => {
     const taken = new Set([...(game?.draft.taken ?? []), ...(game?.draft.locked ?? [])]);
-    // Search ignores case, spaces and punctuation, so "kaisa", "Kai'Sa" and "kai sa" all find Kai'Sa.
+    // Search and the role button work together. It ignores case, spaces and punctuation, so "kaisa", "Kai'Sa" and "kai sa" all find Kai'Sa.
     const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
     const q = norm(query);
-    return CHAMPIONS.filter((c) => !taken.has(c) && (filter === 'all' || championRole(c) === filter) && (!q || norm(c).includes(q)));
+    return CHAMPIONS.filter((c) => !taken.has(c) && (!filter || championRole(c) === filter) && (!q || norm(c).includes(q)));
   }, [game?.draft.taken, game?.draft.locked, filter, query]);
 
   if (!run || !game || !run.series) {
@@ -74,6 +75,8 @@ export default function DraftScreen() {
     if (!selected) return;
     pickChampion(role, selected);
     setSelected(null);
+    setFilter(null);
+    setQuery('');
   };
 
   const rosterColumn = (s: Side, label: string) => (
@@ -211,24 +214,6 @@ export default function DraftScreen() {
             </View>
           ) : null}
 
-          <View style={styles.filters}>
-            {(['all', ...ROLES] as const).map((f) => {
-              const done = f !== 'all' && !openNow.includes(f);
-              return (
-                <Pressable
-                  key={f}
-                  disabled={done}
-                  onPress={() => setFilter(f)}
-                  style={[styles.filter, filter === f && styles.filterOn, done && styles.filterDone]}
-                >
-                  <Text style={[styles.filterText, filter === f && { color: colors.accentText }, done && styles.filterTextDone]}>
-                    {f === 'all' ? 'All' : ROLE_LABELS[f]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
           <View style={styles.searchRow}>
             <TextInput
               value={query}
@@ -245,6 +230,24 @@ export default function DraftScreen() {
                 <Text style={styles.searchClearText}>✕</Text>
               </Pressable>
             ) : null}
+          </View>
+
+          <View style={styles.filters}>
+            {ROLES.map((f) => {
+              const done = !openNow.includes(f);
+              return (
+                <Pressable
+                  key={f}
+                  disabled={done}
+                  onPress={() => setFilter(filter === f ? null : f)}
+                  style={[styles.filter, filter === f && styles.filterOn, done && styles.filterDone]}
+                >
+                  <Text style={[styles.filterText, filter === f && { color: colors.accentText }, done && styles.filterTextDone]}>
+                    {ROLE_LABELS[f]}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           {champions.length === 0 ? <Text style={styles.muted}>No champions match.</Text> : null}
