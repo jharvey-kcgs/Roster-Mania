@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
@@ -9,6 +9,8 @@ import { DrakeRow } from '@/components/DrakeIcon';
 import { BUFF_SEC, type DrakeKind, formatClock, formatGold, goldBreakdown, teamGold, type MatchEvent, type PlayerLine } from '@/engine/matchSim';
 import { finishGame, getCurrentRun, hubFor, oppTeam, useCurrentRun, worldsGameWatched } from '@/state/currentRun';
 import { clearSpectate, startSpectate, useSpectate } from '@/state/spectate';
+import { MatchMap, type MapLabel } from '@/components/MatchMap';
+import { beatsUpTo, buildMapTimeline, iconsAt } from '@/engine/mapTimeline';
 import { getSettings, type ViewerSpeed } from '@/state/settings';
 import { colors } from '@/theme/colors';
 import { SIDE_COLOR } from '@/theme/sides';
@@ -79,6 +81,22 @@ export default function MatchScreen() {
     }, TICK_MS / speed);
     return () => clearInterval(id);
   }, [phase, speed, match, paused]);
+
+  const { width: winWidth } = useWindowDimensions();
+  const mapPx = Math.min(winWidth - 32, 560);
+  const [fullTimeline, setFullTimeline] = useState(false);
+  const mapTimeline = useMemo(() => (match ? buildMapTimeline(match) : undefined), [match]);
+  const draftPlayers = spec ? spec.draft.players : game?.draft.players;
+  const mapLabels = useMemo(() => {
+    const out: Record<string, MapLabel> = {};
+    if (!match) return out;
+    for (const l of match.lines) {
+      const p = draftPlayers?.[l.side].find((x) => x.role === l.role);
+      out[`${l.side}-${l.role}`] = { champion: l.champion, text: `${l.handle}${p ? ` '${String(p.year).slice(2)}` : ''}` };
+    }
+    return out;
+  }, [match, draftPlayers]);
+  const mapIcons = useMemo(() => (match && mapTimeline ? iconsAt(mapTimeline, match, Math.min(t, match.durationSec)) : []), [match, mapTimeline, t]);
 
   const finished = !!match && t >= match.durationSec;
   const shown: MatchEvent[] = useMemo(() => (match ? match.events.filter((e) => e.t <= t) : []), [match, t]);
@@ -249,15 +267,22 @@ export default function MatchScreen() {
           <AppButton label="VIEW RECAP" onPress={() => setPhase('recap')} />
         ) : null}
 
+        {mapTimeline ? (
+          <MatchMap icons={mapIcons} timeline={mapTimeline} t={t} labels={mapLabels} px={mapPx} durationMs={(TICK_MS / speed) * 1.1} />
+        ) : null}
+
         <View style={styles.feed}>
-          {shown.length === 0 ? <Text style={styles.muted}>Laning phase…</Text> : null}
-          {[...shown].reverse().map((e, i) => (
-            <View key={`${e.t}-${e.kind}-${i}`} style={styles.event}>
-              <Text style={styles.eventTime}>{formatClock(e.t)}</Text>
-              <View style={[styles.dot, { backgroundColor: e.side ? SIDE_COLOR[e.side] : NEUTRAL_DOT }]} />
-              <Text style={[styles.eventText, e.kind === 'nexus' && { fontWeight: 'bold' }]}>{e.text}</Text>
-            </View>
-          ))}
+          {beatsUpTo(mapTimeline as NonNullable<typeof mapTimeline>, t).length === 0 ? <Text style={styles.muted}>Laning phase…</Text> : null}
+          {beatsUpTo(mapTimeline as NonNullable<typeof mapTimeline>, t)
+            .slice(-3)
+            .reverse()
+            .map((b, i) => (
+              <View key={`${b.t}-${b.kind}-${i}`} style={[styles.event, i > 0 && { opacity: 0.6 }]}>
+                <Text style={styles.eventTime}>{formatClock(b.t)}</Text>
+                <View style={[styles.dot, { backgroundColor: b.side ? SIDE_COLOR[b.side] : NEUTRAL_DOT }]} />
+                <Text style={[styles.eventText, b.kind === 'nexus' && { fontWeight: 'bold' }]}>{b.text}</Text>
+              </View>
+            ))}
         </View>
       </ScrollView>
     );
@@ -397,9 +422,28 @@ export default function MatchScreen() {
         <View key={s}>{table(s)}</View>
       ))}
 
+      {mapTimeline ? (
+        <>
+          <Text style={styles.sectionTitle}>END OF GAME</Text>
+          <MatchMap
+            icons={iconsAt(mapTimeline, match, Math.max(0, match.durationSec - 4))}
+            timeline={mapTimeline}
+            t={match.durationSec}
+            labels={mapLabels}
+            px={mapPx}
+            durationMs={1}
+          />
+        </>
+      ) : null}
+
       <Text style={styles.sectionTitle}>GAME TIMELINE</Text>
       <View style={styles.feed}>
-        {match.events.map((e, i) => (
+        {!fullTimeline ? (
+          <Pressable onPress={() => setFullTimeline(true)} style={styles.skip}>
+            <Text style={styles.skipText}>SHOW FULL TIMELINE ({match.events.length} EVENTS)</Text>
+          </Pressable>
+        ) : null}
+        {(fullTimeline ? match.events : []).map((e, i) => (
           <View key={`${e.t}-${e.kind}-${i}`} style={styles.event}>
             <Text style={styles.eventTime}>{formatClock(e.t)}</Text>
             <View style={[styles.dot, { backgroundColor: e.side ? SIDE_COLOR[e.side] : NEUTRAL_DOT }]} />

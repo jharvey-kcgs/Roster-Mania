@@ -58,6 +58,10 @@ export type MatchEvent = {
   drake?: DrakeKind;
   /** The role credited with the objective, tower or inhibitor. */
   by?: Role;
+  /** Kills only: who got the kill, who died and who assisted (used by the map). */
+  killer?: Role;
+  victim?: Role;
+  helpers?: Role[];
 };
 
 export type PlayerLine = {
@@ -153,7 +157,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
     red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
   };
-  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, extra?: { drake?: DrakeKind; by?: Role }) => {
+  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, extra?: { drake?: DrakeKind; by?: Role; killer?: Role; victim?: Role; helpers?: Role[] }) => {
     events.push({ t, kind, side, text, ...extra });
   };
   /** Picks the player credited with an objective and returns the role plus "Handle (Champion)". */
@@ -221,6 +225,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       first ? 'firstblood' : 'kill',
       killerSide,
       `${first ? 'FIRST BLOOD! ' : ''}${kl.handle} (${kl.champion}) takes down ${vl.handle} (${vl.champion})`,
+      { killer, victim, helpers },
     );
     at(t + randInt(45, 110, rng), kill);
   };

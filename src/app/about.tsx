@@ -23,6 +23,10 @@ const FAQ: { q: string; a: string }[] = [
     a: 'No. Your run is saved automatically after every pick, game and series, and a Continue Run button appears on the home screen. You can keep one run going in each region at the same time (say LCK and LEC) and switch between them from the Continue Run screen. Only the roster draft itself is not saved, so finish your five picks before closing. A run that has ended (missed the playoffs, or finished Worlds) is not kept; a run that has qualified for Worlds stays saved until Worlds is over.',
   },
   {
+    q: 'What is the map in the match viewer?',
+    a: 'A minimap that shows what the text is describing. Your ten champions (with player name and year) run to first blood, fights, objectives and towers; a team that is behind falls back to defend, and fallen turrets fade. The text under it only shows the key moments, and the full timeline is on the recap.',
+  },
+  {
     q: 'Do objectives change who wins?',
     a: 'Yes, within limits. Your draft sets the odds, and the game then plays out. Void Grubs, the Rift Herald, drakes, Baron and the Elder Dragon each give the team that takes them a real advantage (Baron lasts 3 minutes, Elder 2:30 with an execute). A team that is ahead snowballs, and a team that is behind can still turn it around with a good Baron or Elder, but one objective will not flip a game by itself.',
   },

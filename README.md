@@ -51,6 +51,7 @@ it collects or transmits about you.
   best-of-5 double-elimination playoff bracket
 - A mandatory champion draft before every game (pro order, 10 bans and
   10 picks) — bans are automatic, your picks are yours
+- An animated minimap in the match viewer: the ten champion icons (with player name and year) run to first blood, fights, objectives and towers, a team that is behind falls back to defend, turrets fade as they fall, and a short ticker shows only the key moments; the recap shows the end-of-game map and keeps the full timeline behind a tap
 - A skippable match viewer and a recap screen, with objective spawns on the real timers, drake counts shown as element icons, objectives that change the game (Grubs, Herald, drakes, Baron and Elder give real buffs that snowball a lead and give a team behind a comeback chance), a live scoreboard (kills, gold lead, towers, inhibitors, Void Grubs, drakes, Herald, Baron, Elder per side); the recap shows a stat strip (time, kills, gold, towers, drakes, Baron, Elder), Player of the Game, and per-player K/D/A, CS and gold that add up to the team total with a gold-sources breakdown
 - Worlds: 19 teams (3 each from LCS, LEC and LCP, 4 each from LCK and LPL, 2 from CBLOL), random squads for every team but yours. Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss (16 teams, Bo1, Bo3 at a win or a loss from the end, 3 wins advance, 3 losses out), Knockout (8 teams, Bo5 double elimination). Worlds is played match by match from the very first Play-In game (the Worlds hub always shows the next match, yours or not): see both rosters, watch the bans, picks and game, skip a game, or skip the rest of the current stage; Standings lists results and can replay a finished match
 - Every series is optional: play game 1, then SIM REST OF SERIES, or sim the whole series from the draft screen or the hub
@@ -117,7 +118,7 @@ npx expo install react-native-svg    # needed: the region map screen uses it
 | `expo-status-bar`, `expo-system-ui` | Status bar and the dark `userInterfaceStyle` on Android |
 | `react-dom` | Pinned only to resolve a peer-dependency conflict — see [Gotcha #10](#gotcha-10-react-dom-is-pinned-on-purpose) |
 
-`react-native-svg` draws the region map (and later the lane map and brackets).
+`react-native-svg` draws the region map. The match minimap is an image with animated icons on top (`components/MatchMap.tsx`), driven by `engine/mapTimeline.ts`.
 
 There is deliberately **no HTTP client** and no network code: every team,
 player, rating and champion image is bundled at build time.
@@ -180,6 +181,10 @@ src/
     AppButton.tsx                    Primary / secondary button
     TeamLogo.tsx                     Small logo or monogram for lists
     ChampionIcon.tsx                 Champion portrait (monogram until icons are fetched)
+    MatchMap.tsx                     Animated minimap: bundled map image
+                                      (`assets/images/minimap.png`, Riot
+                                      art, in-game only), turret marks and
+                                      the ten champion icons
     LaneIcon.tsx                     Role icon for Top / Jungle / Mid / ADC /
                                       Support (optional `dimmed` for an
                                       unfilled roster slot)
