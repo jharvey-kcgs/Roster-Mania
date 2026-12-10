@@ -13,7 +13,7 @@ import { SIDE_COLOR } from '@/theme/sides';
 import { ROLES, type Role } from '@/types/run';
 import type { Side } from '@/types/season';
 
-const STEP_MS = 800;
+const STEP_MS = 1000; // 20 steps, about 20 seconds
 
 type DraftEvent = { kind: 'ban' | 'pick'; side: Side; champion: string; role?: Role };
 
