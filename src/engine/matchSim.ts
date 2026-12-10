@@ -62,6 +62,9 @@ export type MatchEvent = {
   killer?: Role;
   victim?: Role;
   helpers?: Role[];
+  /** Tower events only: which of the foe's towers fell. Tier 1 is outer, 2 inner, 3 the inhibitor turret; nexus tiers are 1 and 2. */
+  lane?: 'top' | 'mid' | 'bot' | 'nexus';
+  tier?: number;
 };
 
 export type PlayerLine = {
@@ -126,7 +129,8 @@ const CREDIT_WEIGHT: Record<'grubs' | 'herald' | 'dragon' | 'baron' | 'elder' | 
 const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 const ELDER_TIMER = 2100;
-const TOWERS_TO_WIN = 9;
+const TOWER_GAP_MIN = 90;
+const TOWER_GAP_MAX = 175;
 
 /**
  * Plays the game out. `strengthDiff` is blue's draft strength minus red's. The result
@@ -134,7 +138,7 @@ const TOWERS_TO_WIN = 9;
  * towards whichever team is currently stronger (draft gap, buffs, gold lead). Void
  * Grubs, Herald, drakes, Baron and Elder add to that strength while they last, so a
  * team that gets ahead snowballs, and a team that is behind can use Baron or Elder for
- * a comeback chance. The game ends when one team takes its ninth tower.
+ * a comeback chance. The game ends when a team destroys the Nexus, which needs both nexus turrets down, which need an inhibitor turret down plus a tower in a second lane (6 to 11 towers).
  */
 export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): MatchResult {
   const lines: PlayerLine[] = (['blue', 'red'] as Side[]).flatMap((side) =>
@@ -157,7 +161,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
     red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
   };
-  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, extra?: { drake?: DrakeKind; by?: Role; killer?: Role; victim?: Role; helpers?: Role[] }) => {
+  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, extra?: { drake?: DrakeKind; by?: Role; killer?: Role; victim?: Role; helpers?: Role[]; lane?: MatchEvent['lane']; tier?: number }) => {
     events.push({ t, kind, side, text, ...extra });
   };
   /** Picks the player credited with an objective and returns the role plus "Handle (Champion)". */
@@ -230,30 +234,51 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     at(t + randInt(45, 110, rng), kill);
   };
 
-  // Towers from about 11:00. Eight lane towers plus the nexus pair end the game: first to nine.
+  // Towers from about 11:00. Each lane has an outer, inner and inhibitor turret (tier 1 to 3);
+  // the two nexus turrets can only be hit once an inhibitor turret is down, and the Nexus
+  // only once both nexus turrets are. The fastest win is 6 towers; the most is 11.
+  const LANE_IDS = ['top', 'mid', 'bot'] as const;
+  const laneDown: Record<Side, Record<(typeof LANE_IDS)[number], number>> = {
+    blue: { top: 0, mid: 0, bot: 0 },
+    red: { top: 0, mid: 0, bot: 0 },
+  };
+  const nexusDown = { blue: 0, red: 0 };
   const towerStep = (t: number) => {
     if (ended) return;
-    const s = pick(t, 10);
+    const s = pick(t, 8);
+    const open = LANE_IDS.filter((l) => laneDown[s][l] < 3);
+    // The nexus turrets open up once a lane's inhibitor turret is down and a second lane has been hit too.
+    const inhibUp = LANE_IDS.some((l) => laneDown[s][l] === 3) && LANE_IDS.filter((l) => laneDown[s][l] > 0).length >= 2;
+    let lane: 'top' | 'mid' | 'bot' | 'nexus';
+    let tier: number;
+    if (inhibUp && nexusDown[s] < 2 && (rng() < 0.85 || !open.length)) {
+      lane = 'nexus';
+      tier = ++nexusDown[s];
+    } else {
+      // Keep pushing the lane that is already furthest along, most of the time.
+      const l = weightedPick(open as unknown as string[], (x) => 0.6 + laneDown[s][x as 'top'] ** 2 * 2.2, rng) as 'top' | 'mid' | 'bot';
+      lane = l;
+      tier = ++laneDown[s][l];
+    }
     towerCount[s]++;
     totals[s].towers++;
     const tc = credit('tower', s);
-    add(t, 'tower', s, `${tc.who} destroys a tower (${towerCount[s]} of 11)`, { by: tc.role });
-    const n = towerCount[s];
-    if (n === 5 || n === 7 || n === TOWERS_TO_WIN) {
+    add(t, 'tower', s, `${tc.who} destroys a tower (${towerCount[s]} of 11)`, { by: tc.role, lane, tier });
+    if (lane !== 'nexus' && tier === 3) {
       const ti = t + randInt(15, 45, rng);
       inhibCount[s]++;
       const ic = credit('inhibitor', s);
       add(ti, 'inhibitor', s, `${ic.who} breaks an inhibitor (${inhibCount[s]} of 3)`, { by: ic.role });
       at(ti + 300, (tt) => add(tt, 'spawn', null, `${sideName(foeOf(s))}'s inhibitor respawns`));
     }
-    if (n >= TOWERS_TO_WIN) {
+    if (nexusDown[s] >= 2) {
       ended = true;
       winner = s;
-      endT = t + randInt(60, 100, rng);
+      endT = t + randInt(40, 80, rng);
       add(endT, 'nexus', s, `${credit('nexus', s).who} destroys the Nexus. Victory!`);
       return;
     }
-    const gap = Math.round(randInt(60, 115, rng) * (1 - 0.25 * Math.min(1, Math.abs(edge(t)) / 8)));
+    const gap = Math.round(randInt(TOWER_GAP_MIN, TOWER_GAP_MAX, rng) * (1 - 0.25 * Math.min(1, Math.abs(edge(t)) / 8)));
     at(t + gap, towerStep);
   };
 
@@ -285,7 +310,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   };
   const drake = (spawnT: number) => {
     if (elderSpawned || spawnT >= ELDER_TIMER) return;
-    add(spawnT, 'spawn', null, 'Dragon spawns');
+    add(spawnT, 'spawn', null, 'Dragon spawns', { drake: drakeKinds[Math.min(drakesSpawned, 2)] });
     at(spawnT + randInt(20, 150, rng), (t) => {
       if (elderSpawned) return;
       const s = pick(t, 10);

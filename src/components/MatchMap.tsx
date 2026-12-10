@@ -15,11 +15,11 @@ const AURA = { baron: '#B06BFF', elder: '#FFB347' } as const;
 
 export type MapLabel = { champion: string };
 const PIT_STYLE = {
-  baron: { c: '#B06BFF', t: 'B' },
-  herald: { c: '#8E7CFF', t: 'H' },
-  grubs: { c: '#7A5BD6', t: 'G' },
-  dragon: { c: '#E8A33D', t: 'D' },
-  elder: { c: '#FF7A3D', t: 'E' },
+  baron: { c: '#B06BFF', img: require('../../assets/images/objectives/baron.png') },
+  herald: { c: '#8E7CFF', img: require('../../assets/images/objectives/herald.png') },
+  grubs: { c: '#7A5BD6', img: require('../../assets/images/objectives/grub.png') },
+  dragon: { c: '#E8A33D', img: null },
+  elder: { c: '#FF7A3D', img: require('../../assets/images/objectives/elder.png') },
 } as const;
 
 function Icon({ icon, label, size, px, durationMs }: { icon: IconState; label: MapLabel; size: number; px: number; durationMs: number }) {
@@ -72,7 +72,7 @@ export function MatchMap({
 }) {
   const size = Math.round(px * 0.1);
   const tower = Math.round(px * 0.035);
-  const pit = Math.round(px * 0.075);
+  const pit = Math.round(px * 0.09);
   return (
     <View style={[styles.wrap, { width: px, height: px }]}>
       <Image source={MAP} style={{ width: px, height: px }} resizeMode="cover" />
@@ -93,7 +93,11 @@ export function MatchMap({
           key={p.key}
           style={[styles.pit, { width: pit, height: pit, borderRadius: pit / 2, left: p.at.x * px - pit / 2, top: p.at.y * px - pit / 2, borderColor: PIT_STYLE[p.key].c }]}
         >
-          {p.drake ? <DrakeIcon kind={p.drake} size={pit - 6} /> : <Text style={[styles.pitText, { color: PIT_STYLE[p.key].c, fontSize: pit * 0.5 }]}>{PIT_STYLE[p.key].t}</Text>}
+          {PIT_STYLE[p.key].img ? (
+            <Image source={PIT_STYLE[p.key].img} style={{ width: pit - 5, height: pit - 5, borderRadius: (pit - 5) / 2 }} />
+          ) : p.drake ? (
+            <DrakeIcon kind={p.drake} size={pit - 6} />
+          ) : null}
         </View>
       ))}
       {icons.map((ic) => (
@@ -111,7 +115,6 @@ const styles = StyleSheet.create({
   deadOverlay: { ...StyleSheet.absoluteFill, backgroundColor: '#000A', alignItems: 'center', justifyContent: 'center' },
   deadX: { color: '#FF5A5A', fontWeight: 'bold' },
   pit: { position: 'absolute', borderWidth: 2.5, backgroundColor: '#000C', alignItems: 'center', justifyContent: 'center' },
-  pitText: { fontWeight: 'bold' },
   tower: { position: 'absolute', borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
   x: { color: '#fff', fontWeight: 'bold' },
 });

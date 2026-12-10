@@ -55,6 +55,7 @@ const LANE_SPOT: Record<Side, Record<Role, Pt>> = {
     support: { x: 0.89, y: 0.69 },
   },
 };
+const OPP: Record<Lane, Lane> = { top: 'bot', mid: 'mid', bot: 'top' };
 const ROLE_LANE: Record<Role, Lane | null> = { top: 'top', jungle: null, mid: 'mid', adc: 'bot', support: 'bot' };
 
 export type TowerMark = { side: Side; lane: Lane | 'nexus'; tier: number; at: Pt; downAt?: number };
@@ -69,7 +70,22 @@ export type Beat = {
   /** Players who die in this beat. */
   dead: { side: Side; role: Role }[];
 };
-export type MapTimeline = { beats: Beat[]; towers: TowerMark[]; kills: { t: number; side: Side; role: Role }[] };
+/** A tower that falls: `side` is the attacker; `mark` is the foe's tower. */
+export type Fall = { t: number; side: Side; mark: TowerMark };
+/** A neutral objective being taken. `start` is when it spawned (or 60s before the take). */
+export type PitFight = { key: PitKey; start: number; t: number; taker: Side };
+/** One kill, as a small fight: winners run in, the victim dies. */
+export type Skirmish = { t: number; side: Side; winners: Role[]; victim: Role; pit?: PitKey; lane: Lane };
+export type MapTimeline = {
+  beats: Beat[];
+  towers: TowerMark[];
+  kills: { t: number; side: Side; role: Role }[];
+  falls: Fall[];
+  pits: PitFight[];
+  skirmishes: Skirmish[];
+  /** Base sieges: `side` is the attacker; they last until `until`. */
+  inhibs: { t: number; side: Side; until: number }[];
+};
 
 function pitOf(e: MatchEvent): PitKey | undefined {
   if (e.kind === 'baron') return 'baron';
@@ -80,11 +96,13 @@ function pitOf(e: MatchEvent): PitKey | undefined {
   return undefined;
 }
 
-function buildTowers(events: MatchEvent[]): TowerMark[] {
+function buildTowers(events: MatchEvent[]): { towers: TowerMark[]; falls: Fall[] } {
+  const falls: Fall[] = [];
   const towers: TowerMark[] = [];
   for (const side of ['blue', 'red'] as Side[]) {
     const place = (p: Pt) => (side === 'blue' ? p : mirror(p));
-    for (const lane of LANES) BLUE_TOWERS[lane].forEach((p, i) => towers.push({ side, lane, tier: i + 1, at: place(p) }));
+    // The map is point-symmetric, so red's mirrored top-lane towers sit in the physical bottom lane and vice versa.
+    for (const lane of LANES) BLUE_TOWERS[lane].forEach((p, i) => towers.push({ side, lane: side === 'blue' ? lane : OPP[lane], tier: i + 1, at: place(p) }));
     BLUE_NEXUS_TOWERS.forEach((p, i) => towers.push({ side, lane: 'nexus', tier: i + 1, at: place(p) }));
   }
   // The side that destroys the k-th tower takes one of the foe's: lane towers outside in, nexus towers last.
@@ -94,20 +112,31 @@ function buildTowers(events: MatchEvent[]): TowerMark[] {
     const victim = foe(e.side);
     taken[e.side]++;
     const mine = towers.filter((t) => t.side === victim && t.downAt === undefined);
+    if (e.lane && e.tier) {
+      const exact = mine.find((t) => t.lane === e.lane && t.tier === e.tier);
+      if (exact) {
+        exact.downAt = e.t;
+        falls.push({ t: e.t, side: e.side, mark: exact });
+        continue;
+      }
+    }
     const open = LANES.filter((l) => mine.some((t) => t.lane === l));
     let pick: TowerMark | undefined;
     if (open.length) {
       const lane = open[Math.floor(hash(e.t * 3 + taken[e.side]) * open.length)];
       pick = mine.filter((t) => t.lane === lane).sort((a, b) => a.tier - b.tier)[0];
     } else pick = mine.sort((a, b) => a.tier - b.tier)[0];
-    if (pick) pick.downAt = e.t;
+    if (pick) {
+      pick.downAt = e.t;
+      falls.push({ t: e.t, side: e.side, mark: pick });
+    }
   }
-  return towers;
+  return { towers, falls };
 }
 
 export function buildMapTimeline(match: MatchResult): MapTimeline {
   const events = match.events;
-  const towers = buildTowers(events);
+  const { towers, falls } = buildTowers(events);
   const kills: MapTimeline['kills'] = [];
   const beats: Beat[] = [];
   const team = (side: Side, roles: Role[]) => roles.map((role) => ({ side, role }));
@@ -190,47 +219,112 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     });
   }
   beats.sort((a, b) => a.t - b.t);
-  return { beats, towers, kills };
+  // Layers used by the movement model: every kill is a small skirmish, every neutral objective a contest.
+  const skirmishes: Skirmish[] = [];
+  for (const e of killEvents) {
+    const winSide = e.side as Side;
+    const victim = e.victim as Role;
+    const killer = e.killer as Role;
+    const near = events.find((o) => pitOf(o) && Math.abs(o.t - e.t) <= 25);
+    const laneOf = (r: Role) => ROLE_LANE[r];
+    const lane = laneOf(killer) ?? laneOf(victim) ?? LANES[Math.floor(hash(e.t) * 3)];
+    skirmishes.push({ t: e.t, side: winSide, winners: [killer, ...(e.helpers ?? [])], victim, pit: near ? pitOf(near) : undefined, lane });
+  }
+  const pits: PitFight[] = [];
+  for (const e of events) {
+    const key = pitOf(e);
+    if (!key || !e.side) continue;
+    let start = e.t - 60;
+    for (const o of events) {
+      if (o.t > e.t) break;
+      if (o.kind === 'spawn' && o.text.includes(key === 'grubs' ? 'Grubs' : key === 'herald' ? 'Herald' : key === 'dragon' ? 'Dragon spawns' : key === 'baron' ? 'Baron' : 'Elder')) start = Math.max(o.t, e.t - 60);
+    }
+    pits.push({ key, start, t: e.t, taker: e.side });
+  }
+  const inhibs: MapTimeline['inhibs'] = events.filter((e) => e.kind === 'inhibitor' && e.side).map((e) => ({ t: e.t, side: e.side as Side, until: e.t + 300 }));
+  for (const f of falls) if (f.mark.lane === 'nexus') inhibs.push({ t: f.t, side: f.side, until: match.durationSec + 60 });
+  return { beats, towers, kills, falls, pits, skirmishes, inhibs };
 }
 
 // ---- Positions ----------------------------------------------------------------------------
+// Every icon has a baseline job (hold its lane, or clear the jungle) that other layers pull it
+// away from: sieging or defending the tower that is about to fall, contesting a neutral objective,
+// joining a skirmish. Deaths send it to the fountain until it respawns, then it walks back.
 
 export type IconState = { side: Side; role: Role; x: number; y: number; dead: boolean; hot: boolean; aura?: 'baron' | 'elder' };
 
-const RING = (role: Role): Pt => {
+const RING = (role: Role, r = 0.03): Pt => {
   const a = (ROLES.indexOf(role) / ROLES.length) * Math.PI * 2;
-  return { x: Math.cos(a) * 0.035, y: Math.sin(a) * 0.035 };
+  return { x: Math.cos(a) * r, y: Math.sin(a) * r };
 };
 const add = (p: Pt, d: Pt): Pt => ({ x: p.x + d.x, y: p.y + d.y });
 const clampPt = (p: Pt): Pt => ({ x: clamp(p.x, 0.04, 0.96), y: clamp(p.y, 0.04, 0.96) });
+const toward = (from: Pt, to: Pt, d: number): Pt => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return { x: from.x + (dx / len) * d, y: from.y + (dy / len) * d };
+};
+const ramp = (t: number, from: number, to: number) => smooth((t - from) / (to - from));
+/** 1 inside [a, b], easing in over `inn` seconds before a and out over `out` seconds after b. */
+const window = (t: number, a: number, b: number, inn: number, out: number) => ramp(t, a - inn, a) * (1 - ramp(t, b, b + out));
 
 function respawnSec(t: number) {
   return Math.min(60, 20 + (t / 60) * 1.5);
 }
 
-/** The most recent objective that has spawned and not been taken yet, as a map point. */
-function activePit(events: MatchEvent[], t: number): Pt | undefined {
-  let pit: PitKey | undefined;
-  for (const e of events) {
-    if (e.t > t) break;
-    if (e.kind === 'spawn') {
-      if (e.text.startsWith('Baron')) pit = 'baron';
-      else if (e.text.startsWith('Dragon')) pit = 'dragon';
-      else if (e.text.startsWith('Elder')) pit = 'elder';
-      else if (e.text.includes('Herald')) pit = 'herald';
-      else if (e.text.includes('Grubs')) pit = 'grubs';
-    } else if (pitOf(e) && pit === pitOf(e)) pit = undefined;
+// Lane paths run blue base -> blue inhibitor turret -> inner -> outer -> centre -> red outer -> inner -> inhibitor -> red base.
+const laneTowers = (lane: Lane, side: Side): Pt[] => (side === 'blue' ? BLUE_TOWERS[lane] : BLUE_TOWERS[OPP[lane]].map(mirror));
+function lanePath(lane: Lane): Pt[] {
+  const b = laneTowers(lane, 'blue');
+  const r = laneTowers(lane, 'red');
+  return [b[2], b[1], b[0], LANE_CENTER[lane], r[0], r[1], r[2]];
+}
+const PATHS: Record<Lane, Pt[]> = { top: lanePath('top'), mid: lanePath('mid'), bot: lanePath('bot') };
+function onPath(lane: Lane, idx: number): Pt {
+  const P = PATHS[lane];
+  if (idx <= 0) return lerp(BASE.blue, P[0], clamp(idx + 1, 0, 1));
+  if (idx >= 6) return lerp(P[6], BASE.red, clamp(idx - 6, 0, 1));
+  const i = Math.floor(idx);
+  return lerp(P[i], P[i + 1], idx - i);
+}
+
+/** Path index of a side's outermost standing tower in a lane (-1 or 7: only the base is left). */
+function frontIdx(m: MapTimeline, side: Side, lane: Lane, t: number): number {
+  let best = 4;
+  for (const x of m.towers) {
+    if (x.side !== side || x.lane !== lane || (x.downAt !== undefined && x.downAt <= t)) continue;
+    best = Math.min(best, x.tier);
   }
-  return pit ? PIT[pit] : undefined;
+  if (best === 4) return side === 'blue' ? -1 : 7;
+  return side === 'blue' ? 3 - best : 3 + best;
+}
+
+const JUNGLE_CAMPS: Pt[] = [
+  { x: -0.07, y: 0.07 },
+  { x: 0.05, y: -0.06 },
+  { x: 0.09, y: 0.11 },
+  { x: -0.02, y: -0.11 },
+  { x: 0.13, y: 0.0 },
+];
+
+/** Where a laner stands: between the two front towers, nudged by who is ahead. */
+function lanePoint(m: MapTimeline, side: Side, role: Role, lane: Lane, t: number, lead: number): Pt {
+  const a = frontIdx(m, 'blue', lane, t);
+  const b = frontIdx(m, 'red', lane, t);
+  const frac = 0.5 + 0.14 * clamp(side === 'blue' ? lead : -lead, -1, 1);
+  const mid = a + (b - a) * frac;
+  const idx = side === 'blue' ? Math.min(mid - 0.25, b - 0.4) : Math.max(mid + 0.25, a + 0.4);
+  let p = onPath(lane, clamp(idx, -1, 7));
+  if (role === 'support') p = add(p, { x: side === 'blue' ? -0.02 : 0.02, y: 0.02 });
+  return p;
 }
 
 export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconState[] {
   const events = match.events;
   const goldNow = (s: Side) => teamGold(match, s, t);
   const out: IconState[] = [];
-  const group = smooth((t - 720) / 600);
-  const pit = activePit(events, t);
-  const standing = (s: Side) => m.towers.filter((x) => x.side === s && (x.downAt === undefined || x.downAt > t));
+  const group = ramp(t, 600, 1100); // from the mid game the non-laners join the pushes and fights
   const aura = (s: Side): 'baron' | 'elder' | undefined => {
     for (const e of events) {
       if (e.t > t) break;
@@ -240,64 +334,136 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
     }
     return undefined;
   };
+  const wobble = (role: Role, side: Side): Pt => {
+    const k = ROLES.indexOf(role) * 1.7 + (side === 'red' ? 2.3 : 0);
+    return { x: Math.sin(t / 8 + k) * 0.007, y: Math.cos(t / 9 + k * 1.3) * 0.007 };
+  };
 
   for (const side of ['blue', 'red'] as Side[]) {
     const lead = clamp((goldNow(side) - goldNow(foe(side))) / 6000, -1, 1);
-    const enemyBase = BASE[foe(side)];
+    const own = BASE[side];
     for (const role of ROLES) {
-      // Baseline: lane, then grouping around the next objective or the middle.
-      let lane: Pt = LANE_SPOT[side][role];
-      if (role === 'jungle') {
-        const target = LANE_CENTER[LANES[Math.floor(t / 90) % 3]];
-        lane = lerp(LANE_SPOT[side][role], lerp(target, LANE_SPOT[side][role], 0.4), 0.5 + 0.5 * Math.sin(t / 30));
+      const myLane = ROLE_LANE[role];
+      // 1. Baseline.
+      let p: Pt;
+      if (myLane) p = lanePoint(m, side, role, myLane, t, lead);
+      else {
+        const base = LANE_SPOT[side][role];
+        const step = Math.floor(t / 28);
+        const camp = (n: number) => {
+          const c = JUNGLE_CAMPS[((n % 5) + 5) % 5];
+          return add(base, side === 'blue' ? c : { x: -c.x, y: -c.y });
+        };
+        p = lerp(camp(step), camp(step + 1), ramp(t, step * 28 + 6, step * 28 + 28));
+        // After the first clears the jungler shadows the middle of the map.
+        p = lerp(p, lerp(lanePoint(m, side, 'mid', 'mid', t, lead), base, 0.35), 0.55 * ramp(t, 330, 600));
       }
-      const mid = LANE_CENTER.mid;
-      const groupBase = pit ?? lerp(mid, BASE[side], 0.12);
-      const groupSpot = add(lerp(groupBase, BASE[side], pit ? 0.12 : 0), RING(role));
-      let p = lerp(lane, groupSpot, group);
-      // Ahead: push forward. Behind: fall back to the nearest standing tower, or the base.
-      if (lead > 0) p = lerp(p, enemyBase, lead * 0.12);
-      else if (lead < 0) {
-        const own = standing(side);
-        let best: Pt = BASE[side];
-        let bd = Infinity;
-        for (const tw of own) {
-          const d = (tw.at.x - p.x) ** 2 + (tw.at.y - p.y) ** 2;
-          if (d < bd) {
-            bd = d;
-            best = tw.at;
+      const ring = RING(role, 0.026);
+
+      // 2. Sieges: attack the tower about to fall, or defend it. Base sieges pull everyone in.
+      let siege = 0;
+      let siegePt: Pt = p;
+      const share = (lane: Lane | 'nexus', heavy: boolean) => {
+        if (heavy || lane === 'nexus') return 1;
+        if (myLane === lane) return 1;
+        if (!myLane) return t > 300 ? 0.75 : 0;
+        return group * 0.85;
+      };
+      for (const f of m.falls) {
+        if (f.t < t - 30) continue;
+        if (f.t > t + 80) break;
+        const heavy = f.mark.tier === 3 || f.mark.lane === 'nexus';
+        if (f.side === side) {
+          const w = window(t, f.t - 25, f.t + 8, 40, 30) * share(f.mark.lane, heavy);
+          if (w > siege) {
+            siege = w;
+            siegePt = add(toward(f.mark.at, f.mark.lane === 'nexus' ? LANE_CENTER.mid : lanePathOutward(f.mark), 0.05), ring);
+          }
+        } else {
+          const w = window(t, f.t - 30, f.t + 5, 35, 20) * share(f.mark.lane, heavy) * (lead > 0.5 ? 0.45 : 1);
+          if (w > siege) {
+            siege = w;
+            siegePt = add(toward(f.mark.at, own, 0.03), ring);
           }
         }
-        p = lerp(p, best, -lead * 0.55);
       }
-      // Beats: run to the action, then drift back. Deaths send the champion to the fountain.
+      // A broken inhibitor means a base siege: the defenders fall back to the fountain, the attackers camp outside it.
+      for (const ib of m.inhibs) {
+        if (t < ib.t - 5 || t > ib.until) continue;
+        const w = ramp(t, ib.t - 5, ib.t + 15) * (1 - ramp(t, ib.until - 30, ib.until));
+        if (w <= siege) continue;
+        siege = w;
+        siegePt = ib.side === side ? add(toward(BASE[foe(side)], LANE_CENTER.mid, 0.17), ring) : add(toward(own, LANE_CENTER.mid, 0.05), ring);
+      }
+      p = lerp(p, siegePt, siege);
+
+      // 3. Neutral objectives: the taker sends the team, the other side contests with what it can spare.
+      let pitW = 0;
+      let pitPt: Pt = p;
+      for (const f of m.pits) {
+        if (f.t < t - 15) continue;
+        if (f.start > t + 40) break;
+        const mine = f.taker === side;
+        const roles: Role[] =
+          f.key === 'baron' || f.key === 'elder'
+            ? mine || lead < 0 ? [...ROLES] : ['jungle', 'support', 'adc']
+            : f.key === 'dragon'
+              ? ['jungle', 'adc', 'support', ...(group > 0.4 ? (['mid'] as Role[]) : [])]
+              : f.key === 'herald'
+                ? ['jungle', 'top', 'mid']
+                : ['jungle', 'top'];
+        if (!roles.includes(role)) continue;
+        const w = window(t, f.t - 40, f.t + 4, 25, 15) * (mine ? 1 : lead > 0 ? 0.85 : 0.5);
+        if (w > pitW) {
+          pitW = w;
+          pitPt = add(toward(PIT[f.key], own, 0.045), ring);
+        }
+      }
+      p = lerp(p, pitPt, pitW);
+
+      // 4. Skirmishes: the winners run in, the victim is dragged in and dies.
+      let fightW = 0;
+      let fightPt: Pt = p;
+      for (const k of m.skirmishes) {
+        if (k.t < t - 15) continue;
+        if (k.t > t + 30) break;
+        const winner = k.side === side;
+        const involved = winner ? k.winners.includes(role) : k.victim === role;
+        if (!involved) continue;
+        const spot = k.pit ? PIT[k.pit] : lanePoint(m, 'blue', 'mid', k.lane, t, 0);
+        const w = window(t, k.t - 4, k.t + 6, 18, 14);
+        if (w > fightW) {
+          fightW = w;
+          fightPt = add(spot, winner ? ring : { x: -ring.x, y: -ring.y });
+        }
+      }
+      p = lerp(p, fightPt, fightW);
+
+      // 5. Deaths: fountain until respawn, then the walk back.
       let dead = false;
-      let bestW = 0;
-      for (const b of m.beats) {
-        if (b.t > t + 30) break;
-        if (t > b.t + 45) continue;
-        if (b.dead.some((d) => d.side === side && d.role === role)) {
-          const back = b.t + respawnSec(b.t);
-          if (t >= b.t && t < back) {
-            p = lerp(p, BASE[side], smooth((t - b.t) / 8));
-            dead = true;
-            bestW = 2;
-            continue;
-          }
-        }
-        if (bestW >= 2 || !b.focus || !b.go.some((g) => g.side === side && g.role === role)) continue;
-        // Set up 30 seconds ahead, hold through the fight, then walk back over the next 20.
-        const w = smooth((t - (b.t - 30)) / 25) * (1 - smooth((t - (b.t + 15)) / 20));
-        if (w > bestW) {
-          bestW = w;
-          p = lerp(p, add(b.focus, side === b.side ? RING(role) : { x: -RING(role).x, y: -RING(role).y }), w);
-        }
+      for (const k of m.skirmishes) {
+        if (k.t > t) break;
+        if (k.side === side || k.victim !== role) continue;
+        const back = k.t + respawnSec(k.t);
+        if (t < back) {
+          p = lerp(p, own, ramp(t, k.t, k.t + 6));
+          dead = true;
+        } else if (t < back + 22) p = lerp(own, p, ramp(t, back, back + 22));
       }
       const kc = m.kills.filter((k) => k.t <= t && k.side === side && k.role === role).length;
+      p = add(p, wobble(role, side));
       out.push({ side, role, ...clampPt(p), dead, hot: kc >= 3, aura: aura(side) });
     }
   }
   return out;
+}
+
+/** The point just outside a tower along its lane (where attackers stand). */
+function lanePathOutward(mark: TowerMark): Pt {
+  const lane = mark.lane as Lane;
+  const P = PATHS[lane];
+  const idx = mark.side === 'blue' ? 3 - mark.tier : 3 + mark.tier;
+  return P[clamp(mark.side === 'blue' ? idx + 1 : idx - 1, 0, 6)];
 }
 
 export function towersAt(m: MapTimeline, t: number) {
@@ -329,6 +495,11 @@ export function pitsAt(match: MatchResult, t: number): PitMark[] {
       }
     }
   }
-  const nextDrake = match.events.find((e) => e.kind === 'dragon' && e.t >= t && e.drake)?.drake;
+  let nextDrake: import('@/engine/matchSim').DrakeKind | undefined;
+  for (const e of match.events) {
+    if (e.t > t) break;
+    if (e.kind === 'spawn' && e.text.startsWith('Dragon') && e.drake) nextDrake = e.drake;
+  }
+  if (!nextDrake) nextDrake = match.events.find((e) => e.kind === 'dragon' && e.t >= t && e.drake)?.drake;
   return [...up].map((key) => ({ key, at: PIT[key], ...(key === 'dragon' && nextDrake ? { drake: nextDrake } : {}) }));
 }

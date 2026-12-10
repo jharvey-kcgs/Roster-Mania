@@ -24,7 +24,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'What is the map in the match viewer?',
-    a: 'A minimap that shows what the text is describing. Your ten champions run to first blood, fights, objectives and towers; a team that is behind falls back to defend, and fallen turrets fade. The text under it only shows the key moments, and the full timeline is on the recap.',
+    a: 'A minimap that shows what the text is describing. Your ten champions hold lanes, push and defend towers, fall back when the base is sieged, and contest the dragon, Baron and other objectives, shown by their icons; fallen turrets fade. A game can only end by destroying the Nexus, which means breaking down a lane to its inhibitor turret, hitting a second lane, and taking both Nexus turrets first (6 to 11 towers). The text under it only shows the key moments, and the full timeline is on the recap.',
   },
   {
     q: 'Do objectives change who wins?',

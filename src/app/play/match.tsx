@@ -32,8 +32,8 @@ const zeroCounts = () => ({ kills: 0, towers: 0, inhibs: 0, dragons: 0, grubs: 0
 const foe = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 
 const TICK_MS = 200; // real time per tick
-// Game seconds per tick. 2x is the old pace; 1x takes its time so the map has room to move.
-const TICK_GAME_SECONDS: Record<ViewerSpeed, number> = { 1: 5, 2: 15 };
+// Every game plays out in the same real time, whatever its length: 90 seconds at 1x, 45 at 2x.
+const VIEW_SECONDS: Record<ViewerSpeed, number> = { 1: 90, 2: 45 };
 
 // Match viewer, then recap. The result was decided when the draft ended; the
 // viewer replays a timeline built to agree with it.
@@ -72,7 +72,7 @@ export default function MatchScreen() {
     if (phase !== 'show' || !match || paused) return;
     const id = setInterval(() => {
       setT((prev) => {
-        const next = prev + TICK_GAME_SECONDS[speed];
+        const next = prev + match.durationSec / ((VIEW_SECONDS[speed] * 1000) / TICK_MS);
         if (next >= match.durationSec) {
           clearInterval(id);
           return match.durationSec;
