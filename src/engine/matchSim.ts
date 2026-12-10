@@ -144,7 +144,7 @@ const AFFINITY: Record<MatchLoc, Record<Role, number>> = {
   grubs: { top: 0.7, jungle: 0.9, mid: 0.55, adc: 0.3, support: 0.4 },
   elder: { top: 0.3, jungle: 0.9, mid: 0.5, adc: 0.9, support: 0.7 },
 };
-const FIGHT_CHANCE: Partial<Record<MatchLoc, number>> = { dragon: 0.45, baron: 0.8, elder: 0.8, herald: 0.35 };
+const FIGHT_CHANCE: Partial<Record<MatchLoc, number>> = { grubs: 0.2, dragon: 0.45, baron: 0.8, elder: 0.8, herald: 0.35 };
 
 /** How long a dead champion stays down (game seconds). The map uses the same number. */
 export const respawnSec = (t: number) => Math.min(60, 20 + (t / 60) * 1.5);
