@@ -319,7 +319,7 @@ function lanePath(lane: Lane): Pt[] {
   const r = laneTowers(lane, 'red');
   return [b[2], b[1], b[0], LANE_CENTER[lane], r[0], r[1], r[2]];
 }
-const PATHS: Record<Lane, Pt[]> = { top: lanePath('top'), mid: lanePath('mid'), bot: lanePath('bot') };
+export const PATHS: Record<Lane, Pt[]> = { top: lanePath('top'), mid: lanePath('mid'), bot: lanePath('bot') };
 function onPath(lane: Lane, idx: number): Pt {
   const P = PATHS[lane];
   if (idx <= 0) return lerp(BASE.blue, P[0], clamp(idx + 1, 0, 1));
@@ -329,7 +329,7 @@ function onPath(lane: Lane, idx: number): Pt {
 }
 
 /** Path index of a side's outermost standing tower in a lane (-1 or 7: only the base is left). */
-function frontIdx(m: MapTimeline, side: Side, lane: Lane, t: number): number {
+export function frontIdx(m: MapTimeline, side: Side, lane: Lane, t: number): number {
   let best = 4;
   for (const x of m.towers) {
     if (x.side !== side || x.lane !== lane || (x.downAt !== undefined && x.downAt <= t)) continue;
@@ -629,10 +629,45 @@ const nearestNode = (p: Pt) => {
 };
 
 /** Distances (and next hops) from every node to one target node. Cached: there are only about 30 targets. */
-const NAV_FROM = new Map<number, { d: number[]; next: number[] }>();
-function navFrom(target: number) {
-  let r = NAV_FROM.get(target);
+const NAV_FROM = new Map<string, { d: number[]; next: number[] }>();
+
+/** Edges a side cannot walk through right now: the lane step deeper than any standing enemy turret. Returns a key plus the edge set. */
+const BLOCKS = new Map<string, { edges: Set<string>; reach: Set<number> }>();
+const edgeKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+export function blockedFor(m: MapTimeline, walker: Side, t: number): string {
+  const enemy = foe(walker);
+  const edges: string[] = [];
+  for (const x of m.towers) {
+    if (x.side !== enemy || x.lane === 'nexus' || (x.downAt !== undefined && x.downAt <= t)) continue;
+    const idx = enemy === 'blue' ? 3 - x.tier : 3 + x.tier;
+    const lane = NAV_LANE[x.lane as Lane];
+    if (enemy === 'red') edges.push(idx === 6 ? edgeKey(lane[6], NAV_BASE.red) : edgeKey(lane[idx], lane[idx + 1]));
+    else edges.push(idx === 0 ? edgeKey(lane[0], NAV_BASE.blue) : edgeKey(lane[idx - 1], lane[idx]));
+  }
+  edges.sort();
+  const key = `${walker}:${edges.join(',')}`;
+  if (!BLOCKS.has(key)) {
+    // The nodes this side can actually get to from its own fountain without breaking through a standing turret.
+    const set = new Set(edges);
+    const reach = new Set<number>([NAV_BASE[walker]]);
+    const todo = [NAV_BASE[walker]];
+    while (todo.length) {
+      const u = todo.pop() as number;
+      for (const v of NAV[u].to) if (!reach.has(v) && !set.has(edgeKey(u, v))) {
+        reach.add(v);
+        todo.push(v);
+      }
+    }
+    BLOCKS.set(key, { edges: set, reach });
+  }
+  return key;
+}
+
+function navFrom(target: number, blockKey = '') {
+  const ck = `${blockKey}|${target}`;
+  let r = NAV_FROM.get(ck);
   if (r) return r;
+  const blocked = BLOCKS.get(blockKey)?.edges;
   const d = NAV.map(() => Infinity);
   const next = NAV.map(() => -1);
   const todo = new Set(NAV.map((_, i) => i));
@@ -643,6 +678,7 @@ function navFrom(target: number) {
     if (d[u] === Infinity) break;
     todo.delete(u);
     for (const v of NAV[u].to) {
+      if (blocked && blocked.has(edgeKey(u, v))) continue;
       const nd = d[u] + dist(NAV[u].p, NAV[v].p);
       if (nd < d[v]) {
         d[v] = nd;
@@ -651,23 +687,51 @@ function navFrom(target: number) {
     }
   }
   r = { d, next };
-  NAV_FROM.set(target, r);
+  NAV_FROM.set(ck, r);
   return r;
 }
 
 /** The points an icon passes on the way to a target: onto the nearest useful lane node, along the lanes, then off. */
-function wayPoints(o: Pt, target: Pt): Pt[] {
-  const tn = nearestNode(target);
-  const { d, next } = navFrom(tn);
+export function wayPoints(o: Pt, target: Pt, blockKey = ''): Pt[] {
+  const reach = BLOCKS.get(blockKey)?.reach;
+  // The lane node the route ends on: the nearest one this side can really get to.
+  let tn = nearestNode(target);
+  if (reach && !reach.has(tn)) {
+    let bd = Infinity;
+    reach.forEach((i) => {
+      const dd = dist(NAV[i].p, target);
+      if (dd < bd) {
+        bd = dd;
+        tn = i;
+      }
+    });
+  }
+  let { d, next } = navFrom(tn, blockKey);
   let entry = -1;
   let best = Infinity;
+  // An icon steps onto the lane graph at a node close to it (never straight across the map), so the
+  // route really runs through the lanes and the jungle cut-throughs.
+  let nearest = 0;
   NAV.forEach((n, i) => {
-    const c = dist(o, n.p) + d[i];
-    if (c < best) {
-      best = c;
-      entry = i;
-    }
+    if (dist(o, n.p) < dist(o, NAV[nearest].p)) nearest = i;
   });
+  const reachR = 0.45;
+  const pick = () =>
+    NAV.forEach((n, i) => {
+      if (dist(o, n.p) > reachR || (reach && !reach.has(i))) return;
+      const c = dist(o, n.p) + d[i];
+      if (c < best) {
+        best = c;
+        entry = i;
+      }
+    });
+  pick();
+  if (entry < 0) {
+    // Walled in on every route: fall back to the plain lane graph rather than freeze.
+    ({ d, next } = navFrom(tn));
+    best = Infinity;
+    pick();
+  }
   const out: Pt[] = [];
   let at = entry;
   if (dist(o, NAV[at].p) < 0.012 && next[at] >= 0) at = next[at]; // already on it: head for the next node
@@ -681,12 +745,12 @@ function wayPoints(o: Pt, target: Pt): Pt[] {
 }
 
 /** Moves `o` toward `target` by at most `reach` along the lanes; short hops go straight. */
-export function walk(o: Pt, target: Pt, reach: number): Pt {
+export function walk(o: Pt, target: Pt, reach: number, blockKey = ''): Pt {
   const direct = dist(o, target);
   if (direct < 0.14) return direct <= reach ? target : lerp(o, target, reach / direct);
   let at = o;
   let left = reach;
-  for (const w of wayPoints(o, target)) {
+  for (const w of wayPoints(o, target, blockKey)) {
     const dd = dist(at, w);
     if (dd <= left) {
       at = w;
@@ -697,12 +761,12 @@ export function walk(o: Pt, target: Pt, reach: number): Pt {
 }
 
 /** Length of the lane route from a point to another. */
-export function routeLength(o: Pt, target: Pt): number {
+export function routeLength(o: Pt, target: Pt, blockKey = ''): number {
   const direct = dist(o, target);
   if (direct < 0.14) return direct;
   let len = 0;
   let at = o;
-  for (const w of wayPoints(o, target)) {
+  for (const w of wayPoints(o, target, blockKey)) {
     len += dist(at, w);
     at = w;
   }
@@ -719,6 +783,7 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
   steps.push(prev);
   for (let t = TRACK_DT; t <= match.durationSec + TRACK_DT; t += TRACK_DT) {
     const raw = rawIconsAt(m, match, t);
+    const bk = { blue: blockedFor(m, 'blue', t), red: blockedFor(m, 'red', t) };
     const next = raw.map((r, i) => {
       let o = prev[i];
       // Dead: the champion stays where it fell (grey, with an X). On respawn it reappears at the fountain and walks out.
@@ -735,7 +800,7 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
       // Keep every promise: leave early enough to be at the named spot on time, running faster if needed.
       if (r.due) {
         const spot = { x: r.due.x, y: r.due.y };
-        const len = routeLength(o, spot);
+        const len = routeLength(o, spot, bk[r.side]);
         const left = Math.max(r.due.T - t, TRACK_DT);
         {
           const need = (len / left) * TRACK_DT;
@@ -745,7 +810,7 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
           }
         }
       }
-      const q = walk(o, goal, reach);
+      const q = walk(o, goal, reach, bk[r.side]);
       return { ...r, x: q.x, y: q.y };
     });
     steps.push(next);
