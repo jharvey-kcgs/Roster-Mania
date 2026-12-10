@@ -180,7 +180,12 @@ const ELDER_TIMER = 2100;
 const TEMPO_FAST_P = 0.15;
 const TEMPO_SLOW_P = 0.15;
 const TEMPO_SCALE = 1.0;
-const NEED = 5.8;
+const NEED = 6.6;
+/** Chance a team with an inhibitor down keeps taking towers instead of going for the Nexus (see towerStep). */
+const GREED_BASE = 0.8;
+const GREED_DEAD = 0.05;
+const GREED_BUFF = 0.05;
+const GREED_DECAY = 0.65;
 const TOWER_GAP_MIN = 82;
 const TOWER_GAP_MAX = 160;
 
@@ -422,6 +427,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     red: { top: 0, mid: 0, bot: 0 },
   };
   const nexusDown = { blue: 0, red: 0 };
+  const extraPush = { blue: 0, red: 0 }; // towers taken after the base was open, before going for the Nexus
   let lastObjective = -999;
   // Game pace: about 15% of games are quick (20 to 29 min), 70% standard (30 to 40) and 15% long (41 to 50).
   // Each game draws a length it is heading for; the tower pushes speed up or slow down to match, and the
@@ -449,10 +455,18 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     const inhibUp = LANE_IDS.some((l) => laneDown[s][l] === 3) && LANE_IDS.filter((l) => laneDown[s][l] > 0).length >= 2;
     let lane: 'top' | 'mid' | 'bot' | 'nexus';
     let tier: number;
-    if (inhibUp && nexusDown[s] < 2 && (rng() < 0.85 || !open.length)) {
+    // With an inhibitor down a team can end it now or keep taking towers (a second lane, a second inhibitor: gold
+    // and super minions) while it has the time and the numbers: enemies dead, a Baron or Elder buff, a lead.
+    const sideEdge = (s === 'blue' ? 1 : -1) * edge(t);
+    const greed =
+      nexusDown[s] > 0
+        ? 0.1
+        : clampN(GREED_BASE + GREED_DEAD * (5 - livingOf(foeOf(s))) + (t < baronUntil[s] || t < elderUntil[s] ? GREED_BUFF : 0) + 0.03 * sideEdge, 0, 0.9) * GREED_DECAY ** extraPush[s];
+    if (inhibUp && nexusDown[s] < 2 && (rng() >= greed || !open.length)) {
       lane = 'nexus';
       tier = ++nexusDown[s];
     } else {
+      if (inhibUp) extraPush[s]++;
       // Keep pushing the lane that is already furthest along, most of the time.
       const l = weightedPick(open as unknown as string[], (x) => 0.6 + laneDown[s][x as 'top'] ** 2 * 2.2, rng) as 'top' | 'mid' | 'bot';
       lane = l;
