@@ -4,7 +4,7 @@ import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
 import type { IconState } from '@/engine/mapTimeline';
-import { pitsAt, towersAt, type MapTimeline } from '@/engine/mapTimeline';
+import { flashesAt, pitsAt, towersAt, type MapTimeline } from '@/engine/mapTimeline';
 import type { MatchResult } from '@/engine/matchSim';
 import { DrakeIcon } from '@/components/DrakeIcon';
 import { SIDE_COLOR } from '@/theme/sides';
@@ -61,6 +61,7 @@ export function MatchMap({
   labels,
   px,
   durationMs = 400,
+  showFlashes = true,
 }: {
   icons: IconState[];
   timeline: MapTimeline;
@@ -69,6 +70,7 @@ export function MatchMap({
   labels: Record<string, MapLabel>;
   px: number;
   durationMs?: number;
+  showFlashes?: boolean;
 }) {
   const size = Math.round(px * 0.1);
   const tower = Math.round(px * 0.035);
@@ -100,6 +102,21 @@ export function MatchMap({
           ) : null}
         </View>
       ))}
+      {showFlashes
+        ? flashesAt(timeline, match, t).map((f) => {
+            const base = f.kind === 'kill' ? size * 0.9 : f.kind === 'objective' ? pit * 1.1 : tower * 2.2;
+            const d = base * (1 + f.age * (f.kind === 'kill' ? 0.9 : 1.6));
+            return (
+              <View
+                key={f.key}
+                pointerEvents="none"
+                style={[styles.flash, { width: d, height: d, borderRadius: d / 2, left: f.x * px - d / 2, top: f.y * px - d / 2, borderColor: SIDE_COLOR[f.side], opacity: 1 - f.age * 0.9, borderWidth: f.kind === 'objective' ? 4 : 3 }]}
+              >
+                {f.kind === 'kill' ? <Text style={[styles.flashX, { fontSize: d * 0.55, color: SIDE_COLOR[f.side] }]}>✕</Text> : null}
+              </View>
+            );
+          })
+        : null}
       {icons.map((ic) => (
         <Icon key={`${ic.side}-${ic.role}`} icon={ic} label={labels[`${ic.side}-${ic.role}`]} size={size} px={px} durationMs={durationMs} />
       ))}
@@ -114,6 +131,8 @@ const styles = StyleSheet.create({
   hot: { shadowColor: '#FFD34D', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   deadOverlay: { ...StyleSheet.absoluteFill, backgroundColor: '#000A', alignItems: 'center', justifyContent: 'center' },
   deadX: { color: '#FF5A5A', fontWeight: 'bold' },
+  flash: { position: 'absolute', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF18' },
+  flashX: { fontWeight: 'bold' },
   pit: { position: 'absolute', borderWidth: 2.5, backgroundColor: '#000C', alignItems: 'center', justifyContent: 'center' },
   tower: { position: 'absolute', borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
   x: { color: '#fff', fontWeight: 'bold' },

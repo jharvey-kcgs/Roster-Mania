@@ -1,4 +1,4 @@
-import { BUFF_SEC, teamGold, type MatchEvent, type MatchResult } from '@/engine/matchSim';
+import { respawnSec, BUFF_SEC, teamGold, type MatchEvent, type MatchResult } from '@/engine/matchSim';
 import { ROLES, type Role } from '@/types/run';
 import type { Side } from '@/types/season';
 
@@ -76,6 +76,8 @@ export type Fall = { t: number; side: Side; mark: TowerMark };
 export type PitFight = { key: PitKey; start: number; t: number; taker: Side };
 /** One kill, as a small fight: winners run in, the victim dies. */
 export type Skirmish = { t: number; side: Side; winners: Role[]; victim: Role; pit?: PitKey; lane: Lane };
+/** A promise the map keeps: the player named in the text is at this place at this time. */
+export type Appt = { T: number; side: Side; role: Role; at?: Pt; lane?: Lane };
 export type MapTimeline = {
   beats: Beat[];
   towers: TowerMark[];
@@ -83,6 +85,7 @@ export type MapTimeline = {
   falls: Fall[];
   pits: PitFight[];
   skirmishes: Skirmish[];
+  appts: Appt[];
   /** Base sieges: `side` is the attacker; they last until `until`. */
   inhibs: { t: number; side: Side; until: number }[];
 };
@@ -225,14 +228,35 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     const winSide = e.side as Side;
     const victim = e.victim as Role;
     const killer = e.killer as Role;
-    const near = events.find((o) => pitOf(o) && Math.abs(o.t - e.t) <= 25);
     const laneOf = (r: Role) => ROLE_LANE[r];
-    // The fight happens where the victim was; only winners who could plausibly be there run in
-    // (jungle always, mid sometimes, a laner only in their own lane) so nobody teleports across the map.
-    const lane = laneOf(victim) ?? laneOf(killer) ?? LANES[Math.floor(hash(e.t) * 3)];
-    const can = (r: Role) => !!near || laneOf(r) === null || laneOf(r) === lane || (r === 'mid' && hash(e.t + 31) < 0.5);
-    skirmishes.push({ t: e.t, side: winSide, winners: [killer, ...(e.helpers ?? [])].filter(can), victim, pit: near ? pitOf(near) : undefined, lane });
+    // The sim says where each fight happened. Older saved games have no location: guess from the roles.
+    const isLane = e.loc === 'top' || e.loc === 'mid' || e.loc === 'bot';
+    const lane: Lane = isLane ? (e.loc as Lane) : (laneOf(victim) ?? laneOf(killer) ?? LANES[Math.floor(hash(e.t) * 3)]);
+    const pit = e.loc && !isLane ? (e.loc as PitKey) : undefined;
+    skirmishes.push({ t: e.t, side: winSide, winners: [killer, ...(e.helpers ?? [])], victim, pit, lane });
   }
+  // Appointments: whoever the text names is at the place it names when it happens.
+  const appts: Appt[] = [];
+  for (const k of skirmishes) {
+    for (const r of k.winners) appts.push({ T: k.t, side: k.side, role: r, ...(k.pit ? { at: PIT[k.pit] } : { lane: k.lane }) });
+    appts.push({ T: k.t, side: foe(k.side), role: k.victim, ...(k.pit ? { at: PIT[k.pit] } : { lane: k.lane }) });
+  }
+  for (const f of falls) {
+    const e = events.find((x) => x.kind === 'tower' && x.t === f.t && x.side === f.side);
+    if (!e?.by) continue;
+    const out = f.mark.lane === 'nexus' ? LANE_CENTER.mid : lanePathOutward(f.mark);
+    appts.push({ T: f.t, side: f.side, role: e.by, at: toward(f.mark.at, out, 0.045) });
+  }
+  for (const e of events) {
+    if (!e.by || !e.side) continue;
+    const key = pitOf(e);
+    if (key) appts.push({ T: e.t, side: e.side, role: e.by, at: toward(PIT[key], BASE[e.side], 0.03) });
+    else if (e.kind === 'inhibitor') {
+      const f = [...falls].reverse().find((x) => x.side === e.side && x.t <= e.t && x.mark.tier === 3);
+      if (f) appts.push({ T: e.t, side: e.side, role: e.by, at: toward(f.mark.at, lanePathOutward(f.mark), 0.03) });
+    } else if (e.kind === 'nexus') appts.push({ T: e.t, side: e.side, role: e.by, at: toward(BASE[foe(e.side)], LANE_CENTER.mid, 0.06) });
+  }
+  appts.sort((a, b) => a.T - b.T);
   const pits: PitFight[] = [];
   for (const e of events) {
     const key = pitOf(e);
@@ -246,7 +270,7 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
   }
   const inhibs: MapTimeline['inhibs'] = events.filter((e) => e.kind === 'inhibitor' && e.side).map((e) => ({ t: e.t, side: e.side as Side, until: e.t + 300 }));
   for (const f of falls) if (f.mark.lane === 'nexus') inhibs.push({ t: f.t, side: f.side, until: match.durationSec + 60 });
-  return { beats, towers, kills, falls, pits, skirmishes, inhibs };
+  return { beats, towers, kills, falls, pits, skirmishes, appts, inhibs };
 }
 
 // ---- Positions ----------------------------------------------------------------------------
@@ -254,7 +278,7 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
 // away from: sieging or defending the tower that is about to fall, contesting a neutral objective,
 // joining a skirmish. Deaths send it to the fountain until it respawns, then it walks back.
 
-export type IconState = { side: Side; role: Role; x: number; y: number; dead: boolean; hot: boolean; aura?: 'baron' | 'elder' };
+export type IconState = { side: Side; role: Role; x: number; y: number; dead: boolean; hot: boolean; aura?: 'baron' | 'elder'; due?: { T: number; x: number; y: number } };
 
 const RING = (role: Role, r = 0.03): Pt => {
   const a = (ROLES.indexOf(role) / ROLES.length) * Math.PI * 2;
@@ -272,9 +296,6 @@ const ramp = (t: number, from: number, to: number) => smooth((t - from) / (to - 
 /** 1 inside [a, b], easing in over `inn` seconds before a and out over `out` seconds after b. */
 const window = (t: number, a: number, b: number, inn: number, out: number) => ramp(t, a - inn, a) * (1 - ramp(t, b, b + out));
 
-function respawnSec(t: number) {
-  return Math.min(60, 20 + (t / 60) * 1.5);
-}
 
 // Lane paths run blue base -> blue inhibitor turret -> inner -> outer -> centre -> red outer -> inner -> inhibitor -> red base.
 const laneTowers = (lane: Lane, side: Side): Pt[] => (side === 'blue' ? BLUE_TOWERS[lane] : BLUE_TOWERS[OPP[lane]].map(mirror));
@@ -466,20 +487,32 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
       }
       p = lerp(p, fightPt, fightW);
 
-      // 5. Deaths: fountain until respawn (long enough to read on screen), then the walk back.
+      // 5. Appointments: if the text names this player, he is there when it happens.
+      let due: IconState['due'];
+      for (const ap of m.appts) {
+        if (ap.side !== side || ap.role !== role) continue;
+        if (ap.T < t - 0.4 * V) continue;
+        if (ap.T > t + 8 * V) break;
+        const spot = clampPt(add(ap.at ?? lanePoint(m, 'blue', 'mid', ap.lane as Lane, ap.T, 0), ring));
+        const w = window(t, ap.T - 0.3 * V, ap.T + 0.3 * V, 0.9 * V, 0.8 * V);
+        if (w > 0) p = lerp(p, spot, w);
+        if (ap.T >= t - 0.3 * V && !due) due = { T: ap.T, x: spot.x, y: spot.y };
+      }
+
+      // 6. Deaths: the champion is gone from the fight at once and sits in the fountain until it respawns.
       let dead = false;
       for (const k of m.skirmishes) {
         if (k.t > t) break;
         if (k.side === side || k.victim !== role) continue;
-        const back = k.t + Math.max(respawnSec(k.t), 1.6 * V);
-        if (t < back) {
-          p = lerp(p, own, ramp(t, k.t, k.t + 0.7 * V));
-          dead = true;
-        } else if (t < back + 2.5 * V) p = lerp(own, p, ramp(t, back, back + 2.5 * V));
+        if (t < k.t + respawnSec(k.t)) dead = true;
+      }
+      if (dead) {
+        p = own;
+        due = undefined;
       }
       const kc = m.kills.filter((k) => k.t <= t && k.side === side && k.role === role).length;
       p = add(p, wobble(role, side));
-      out.push({ side, role, ...clampPt(p), dead, hot: kc >= 3, aura: aura(side) });
+      out.push({ side, role, ...clampPt(p), dead, hot: kc >= 3, aura: aura(side), due });
     }
   }
   return out;
@@ -579,52 +612,85 @@ const nearestNode = (p: Pt) => {
   return best;
 };
 
-/** Shortest node route between two nodes (Dijkstra over about 30 nodes). */
-function navRoute(from: number, to: number): number[] {
+/** Distances (and next hops) from every node to one target node. Cached: there are only about 30 targets. */
+const NAV_FROM = new Map<number, { d: number[]; next: number[] }>();
+function navFrom(target: number) {
+  let r = NAV_FROM.get(target);
+  if (r) return r;
   const d = NAV.map(() => Infinity);
-  const prev = NAV.map(() => -1);
+  const next = NAV.map(() => -1);
   const todo = new Set(NAV.map((_, i) => i));
-  d[from] = 0;
+  d[target] = 0;
   while (todo.size) {
     let u = -1;
     for (const i of todo) if (u < 0 || d[i] < d[u]) u = i;
-    if (u === to || d[u] === Infinity) break;
+    if (d[u] === Infinity) break;
     todo.delete(u);
     for (const v of NAV[u].to) {
       const nd = d[u] + dist(NAV[u].p, NAV[v].p);
       if (nd < d[v]) {
         d[v] = nd;
-        prev[v] = u;
+        next[v] = u;
       }
     }
   }
-  const out: number[] = [];
-  for (let c = to; c >= 0; c = prev[c]) {
-    out.unshift(c);
-    if (c === from) break;
+  r = { d, next };
+  NAV_FROM.set(target, r);
+  return r;
+}
+
+/** The points an icon passes on the way to a target: onto the nearest useful lane node, along the lanes, then off. */
+function wayPoints(o: Pt, target: Pt): Pt[] {
+  const tn = nearestNode(target);
+  const { d, next } = navFrom(tn);
+  let entry = -1;
+  let best = Infinity;
+  NAV.forEach((n, i) => {
+    const c = dist(o, n.p) + d[i];
+    if (c < best) {
+      best = c;
+      entry = i;
+    }
+  });
+  const out: Pt[] = [];
+  let at = entry;
+  if (dist(o, NAV[at].p) < 0.012 && next[at] >= 0) at = next[at]; // already on it: head for the next node
+  for (let guard = 0; guard < 40 && at >= 0; guard++) {
+    out.push(NAV[at].p);
+    if (at === tn) break;
+    at = next[at];
   }
+  out.push(target);
   return out;
 }
 
 /** Moves `o` toward `target` by at most `reach` along the lanes; short hops go straight. */
-function walk(o: Pt, target: Pt, reach: number): Pt {
+export function walk(o: Pt, target: Pt, reach: number): Pt {
   const direct = dist(o, target);
   if (direct < 0.14) return direct <= reach ? target : lerp(o, target, reach / direct);
-  const route = navRoute(nearestNode(o), nearestNode(target)).map((i) => NAV[i].p);
-  // Skip waypoints the icon is already on or past (closer to the target than the icon is).
-  const way: Pt[] = [];
-  for (const w of route) if (way.length || dist(w, target) < direct - 0.03 || dist(o, w) > 0.05) way.push(w);
-  way.push(target);
   let at = o;
   let left = reach;
-  for (const w of way) {
-    const d = dist(at, w);
-    if (d <= left) {
+  for (const w of wayPoints(o, target)) {
+    const dd = dist(at, w);
+    if (dd <= left) {
       at = w;
-      left -= d;
-    } else return lerp(at, w, left / d);
+      left -= dd;
+    } else return lerp(at, w, left / dd);
   }
   return at;
+}
+
+/** Length of the lane route from a point to another. */
+export function routeLength(o: Pt, target: Pt): number {
+  const direct = dist(o, target);
+  if (direct < 0.14) return direct;
+  let len = 0;
+  let at = o;
+  for (const w of wayPoints(o, target)) {
+    len += dist(at, w);
+    at = w;
+  }
+  return len;
 }
 
 const TRACK_DT = 2;
@@ -639,12 +705,26 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
     const raw = rawIconsAt(m, match, t);
     const next = raw.map((r, i) => {
       const o = prev[i];
-      const fast = r.dead || o.dead;
-      const tau = (fast ? 0.3 : 0.6) * V;
-      const vmax = ((fast ? 3 : 1) / (3.2 * V)) * TRACK_DT;
-      const remaining = dist(o, r);
-      const reach = Math.min(vmax, Math.max(remaining * (1 - Math.exp(-TRACK_DT / tau)), 0.002));
-      const q = walk(o, r, reach);
+      // Dead: snapped to the fountain, no walk.
+      if (r.dead) return { ...r, due: undefined };
+      const tau = 0.6 * V;
+      const vmax = (1 / (3.2 * V)) * TRACK_DT;
+      let goal: Pt = r;
+      let reach = Math.min(vmax, Math.max(dist(o, r) * (1 - Math.exp(-TRACK_DT / tau)), 0.002));
+      // Keep every promise: leave early enough to be at the named spot on time, running faster if needed.
+      if (r.due) {
+        const spot = { x: r.due.x, y: r.due.y };
+        const len = routeLength(o, spot);
+        const left = Math.max(r.due.T - t, TRACK_DT);
+        {
+          const need = (len / left) * TRACK_DT;
+          if (need > vmax * 0.3) {
+            goal = spot;
+            reach = Math.min(Math.max(reach, need * 1.2), len, vmax * 2.4);
+          }
+        }
+      }
+      const q = walk(o, goal, reach);
       return { ...r, x: q.x, y: q.y };
     });
     steps.push(next);
@@ -667,3 +747,30 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
     return { ...a, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
   });
 }
+
+// ---- Flashes -----------------------------------------------------------------------------------
+export type Flash = { key: string; kind: 'kill' | 'objective' | 'tower'; side: Side; x: number; y: number; age: number };
+
+/** Brief marks for what just happened: a burst where someone died, a pulse when an objective or turret goes. */
+export function flashesAt(m: MapTimeline, match: MatchResult, t: number): Flash[] {
+  const V = match.durationSec / 90;
+  const span = 1.2 * V;
+  const out: Flash[] = [];
+  for (const e of match.events) {
+    if (e.t > t) break;
+    if (t - e.t > span || !e.side) continue;
+    const age = (t - e.t) / span;
+    const key = `${e.kind}-${e.t}`;
+    if (e.kind === 'kill' || e.kind === 'firstblood') {
+      const victim = icons(m, match, Math.max(0, e.t - 1)).find((i) => i.side !== e.side && i.role === e.victim);
+      if (victim) out.push({ key, kind: 'kill', side: e.side, x: victim.x, y: victim.y, age });
+    } else if (pitOf(e)) {
+      out.push({ key, kind: 'objective', side: e.side, ...PIT[pitOf(e) as PitKey], age });
+    } else if (e.kind === 'tower') {
+      const f = m.falls.find((x) => x.t === e.t && x.side === e.side);
+      if (f) out.push({ key, kind: 'tower', side: e.side, x: f.mark.at.x, y: f.mark.at.y, age });
+    } else if (e.kind === 'nexus') out.push({ key, kind: 'tower', side: e.side, x: BASE[foe(e.side)].x, y: BASE[foe(e.side)].y, age });
+  }
+  return out;
+}
+const icons = (m: MapTimeline, match: MatchResult, t: number) => iconsAt(m, match, t);

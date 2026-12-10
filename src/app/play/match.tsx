@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
@@ -18,6 +18,9 @@ import { ROLES } from '@/types/run';
 import type { Side } from '@/types/season';
 
 const NEUTRAL_DOT = '#8A93A6';
+
+/** The moment shown for a tapped event: just after it, so its flash is visible and its turret is down. */
+const mapT = (t: number, match: { durationSec: number }) => Math.min(match.durationSec, t + 0.3 * (match.durationSec / 90));
 
 const OBJECTIVE_ROWS: [keyof ReturnType<typeof zeroCounts>, string][] = [
   ['towers', 'TOWERS'],
@@ -86,6 +89,10 @@ export default function MatchScreen() {
   const { width: winWidth } = useWindowDimensions();
   const mapPx = Math.min(winWidth - 32, 560);
   const [fullTimeline, setFullTimeline] = useState(false);
+  // Recap: tapping a timeline row shows that moment on the map.
+  const [focusT, setFocusT] = useState<number | null>(null);
+  const recapScroll = useRef<ScrollViewInstance>(null);
+  const recapMapY = useRef(0);
   const mapTimeline = useMemo(() => (match ? buildMapTimeline(match) : undefined), [match]);
   const mapLabels = useMemo(() => {
     const out: Record<string, MapLabel> = {};
@@ -362,7 +369,7 @@ export default function MatchScreen() {
     .sort((a, b) => (b.kills + b.assists) / (b.deaths + 1) - (a.kills + a.assists) / (a.deaths + 1))[0];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView ref={recapScroll} style={styles.screen} contentContainerStyle={styles.content}>
       {spec ? (
         <>
           <Text style={[styles.result, { color: SIDE_COLOR[match.winner] }]} numberOfLines={2} adjustsFontSizeToFit>
@@ -423,16 +430,24 @@ export default function MatchScreen() {
 
       {mapTimeline ? (
         <>
-          <Text style={styles.sectionTitle}>END OF GAME</Text>
-          <MatchMap
-            icons={iconsAt(mapTimeline, match, Math.max(0, match.durationSec - 4))}
-            timeline={mapTimeline}
-            match={match}
-            t={match.durationSec}
-            labels={mapLabels}
-            px={mapPx}
-            durationMs={1}
-          />
+          <View onLayout={(ev) => (recapMapY.current = ev.nativeEvent.layout.y)}>
+            <Text style={styles.sectionTitle}>{focusT === null ? 'END OF GAME' : `MAP AT ${formatClock(focusT)}`}</Text>
+            {focusT !== null ? (
+              <Pressable onPress={() => setFocusT(null)} style={styles.skip}>
+                <Text style={styles.skipText}>BACK TO END OF GAME</Text>
+              </Pressable>
+            ) : null}
+            <MatchMap
+              icons={iconsAt(mapTimeline, match, focusT === null ? Math.max(0, match.durationSec - 4) : mapT(focusT, match))}
+              timeline={mapTimeline}
+              match={match}
+              t={focusT === null ? match.durationSec : mapT(focusT, match)}
+              labels={mapLabels}
+              px={mapPx}
+              durationMs={1}
+              showFlashes={focusT !== null}
+            />
+          </View>
         </>
       ) : null}
 
@@ -444,11 +459,18 @@ export default function MatchScreen() {
           </Pressable>
         ) : null}
         {(fullTimeline ? match.events : []).map((e, i) => (
-          <View key={`${e.t}-${e.kind}-${i}`} style={styles.event}>
+          <Pressable
+            key={`${e.t}-${e.kind}-${i}`}
+            onPress={() => {
+              setFocusT(e.t);
+              recapScroll.current?.scrollTo({ y: Math.max(0, recapMapY.current - 8), animated: true });
+            }}
+            style={[styles.event, focusT === e.t && { backgroundColor: '#FFFFFF14', borderRadius: 6 }]}
+          >
             <Text style={styles.eventTime}>{formatClock(e.t)}</Text>
             <View style={[styles.dot, { backgroundColor: e.side ? SIDE_COLOR[e.side] : NEUTRAL_DOT }]} />
             <Text style={[styles.eventText, e.kind === 'nexus' && { fontWeight: 'bold' }]}>{e.text}</Text>
-          </View>
+          </Pressable>
         ))}
         <Pressable onPress={() => { setT(0); setPaused(false); setPhase('show'); }} style={styles.skip}>
           <Text style={styles.skipText}>WATCH AGAIN</Text>

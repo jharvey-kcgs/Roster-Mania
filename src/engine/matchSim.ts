@@ -65,7 +65,11 @@ export type MatchEvent = {
   /** Tower events only: which of the foe's towers fell. Tier 1 is outer, 2 inner, 3 the inhibitor turret; nexus tiers are 1 and 2. */
   lane?: 'top' | 'mid' | 'bot' | 'nexus';
   tier?: number;
+  /** Kills only: where the fight happened (a lane, or the pit of the objective being fought over). */
+  loc?: MatchLoc;
 };
+
+export type MatchLoc = 'top' | 'mid' | 'bot' | 'baron' | 'dragon' | 'herald' | 'grubs' | 'elder';
 
 export type PlayerLine = {
   side: Side;
@@ -129,6 +133,22 @@ const CREDIT_WEIGHT: Record<'grubs' | 'herald' | 'dragon' | 'baron' | 'elder' | 
   nexus: { top: 14, jungle: 12, mid: 26, adc: 36, support: 12 },
 };
 
+/** Who can plausibly be where: a kill, tower or objective is credited to roles that are actually there. */
+const AFFINITY: Record<MatchLoc, Record<Role, number>> = {
+  top: { top: 1, jungle: 0.55, mid: 0.25, adc: 0.04, support: 0.06 },
+  mid: { top: 0.15, jungle: 0.5, mid: 1, adc: 0.18, support: 0.12 },
+  bot: { top: 0.04, jungle: 0.5, mid: 0.2, adc: 1, support: 0.8 },
+  dragon: { top: 0.2, jungle: 0.9, mid: 0.5, adc: 0.9, support: 0.7 },
+  baron: { top: 0.6, jungle: 0.9, mid: 0.6, adc: 0.7, support: 0.5 },
+  herald: { top: 0.7, jungle: 0.9, mid: 0.5, adc: 0.2, support: 0.3 },
+  grubs: { top: 0.7, jungle: 0.9, mid: 0.5, adc: 0.2, support: 0.3 },
+  elder: { top: 0.3, jungle: 0.9, mid: 0.5, adc: 0.9, support: 0.7 },
+};
+const FIGHT_CHANCE: Partial<Record<MatchLoc, number>> = { dragon: 0.45, baron: 0.8, elder: 0.8, herald: 0.35 };
+
+/** How long a dead champion stays down (game seconds). The map uses the same number. */
+export const respawnSec = (t: number) => Math.min(60, 20 + (t / 60) * 1.5);
+
 const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 const ELDER_TIMER = 2100;
@@ -164,12 +184,22 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     blue: { kills: 0, towers: 0, dragons: 0, barons: 0 },
     red: { kills: 0, towers: 0, dragons: 0, barons: 0 },
   };
-  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, extra?: { drake?: DrakeKind; by?: Role; killer?: Role; victim?: Role; helpers?: Role[]; lane?: MatchEvent['lane']; tier?: number }) => {
+  const add = (t: number, kind: MatchEventKind, side: Side | null, text: string, extra?: { drake?: DrakeKind; by?: Role; killer?: Role; victim?: Role; helpers?: Role[]; lane?: MatchEvent['lane']; tier?: number; loc?: MatchLoc }) => {
     events.push({ t, kind, side, text, ...extra });
   };
   /** Picks the player credited with an objective and returns the role plus "Handle (Champion)". */
-  const credit = (kind: keyof typeof CREDIT_WEIGHT, side: Side) => {
-    const role = weightedPick(ROLES, (r) => CREDIT_WEIGHT[kind][r] * ratingOf(side, r), rng);
+  // Who is dead when: a champion that is down cannot kill, assist, take a tower or an objective.
+  const deaths: { side: Side; role: Role; from: number; to: number }[] = [];
+  const alive = (side: Side, role: Role, t: number) => !deaths.some((d) => d.side === side && d.role === role && t >= d.from && t < d.to);
+  // Where each player was last involved, so nobody is credited at opposite ends of the map seconds apart.
+  const seen: { side: Side; role: Role; t: number; place: string }[] = [];
+  const busy = (side: Side, role: Role, t: number, place: string) => seen.some((x) => x.side === side && x.role === role && Math.abs(x.t - t) < 50 && x.place !== place);
+  const mark = (side: Side, role: Role, t: number, place: string) => seen.push({ side, role, t, place });
+  const credit = (kind: keyof typeof CREDIT_WEIGHT, side: Side, loc: MatchLoc | undefined, t: number) => {
+    const place = loc ?? 'base';
+    const w = (r: Role) => CREDIT_WEIGHT[kind][r] * (loc ? AFFINITY[loc][r] : 1) * ratingOf(side, r) * (busy(side, r, t, place) ? 0.08 : 1);
+    const role = weightedPick(ROLES, (r) => (alive(side, r, t) ? w(r) : 0), rng);
+    mark(side, role, t, place);
     const l = lineOf(side, role);
     return { role, who: `${l.handle} (${l.champion})` };
   };
@@ -209,20 +239,27 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const towerCount = { blue: 0, red: 0 };
   const inhibCount = { blue: 0, red: 0 };
 
-  // Kills: a skirmish every 45 to 110 seconds from 2:30, won by whoever is stronger right now.
-  const kill = (t: number) => {
-    const killerSide = pick(t, 12);
+  // Kills: a skirmish every 45 to 110 seconds from 2:30, won by whoever is stronger right now. Each one
+  // happens somewhere (a lane, or an objective pit) and only roles that could be there are in it.
+  const doKill = (t: number, killerSide: Side, loc: MatchLoc) => {
     const victimSide = foeOf(killerSide);
     const first = totals.blue.kills + totals.red.kills === 0;
-    const killer = weightedPick(ROLES, (r) => KILL_WEIGHT[r] * ratingOf(killerSide, r), rng);
-    const victim = weightedPick(ROLES, (r) => DEATH_WEIGHT[r] / ratingOf(victimSide, r), rng);
+    const aff = AFFINITY[loc];
+    const killer = weightedPick(ROLES, (r) => (alive(killerSide, r, t) ? KILL_WEIGHT[r] * aff[r] * ratingOf(killerSide, r) * (busy(killerSide, r, t, loc) ? 0.08 : 1) : 0), rng);
+    const victim = weightedPick(ROLES, (r) => (alive(victimSide, r, t) ? ((DEATH_WEIGHT[r] * aff[r]) / ratingOf(victimSide, r)) * (busy(victimSide, r, t, loc) ? 0.08 : 1) : 0), rng);
+    deaths.push({ side: victimSide, role: victim, from: t, to: t + respawnSec(t) });
+    mark(killerSide, killer, t, loc);
+    mark(victimSide, victim, t, loc);
     const kl = lineOf(killerSide, killer);
     const vl = lineOf(victimSide, victim);
     kl.kills++;
     vl.deaths++;
     totals[killerSide].kills++;
-    const helpers = ROLES.filter((r) => r !== killer && rng() < 0.55 * ASSIST_WEIGHT[r]);
-    helpers.forEach((r) => lineOf(killerSide, r).assists++);
+    const helpers = ROLES.filter((r) => r !== killer && alive(killerSide, r, t) && !busy(killerSide, r, t, loc) && rng() < 0.55 * ASSIST_WEIGHT[r] * Math.min(1, aff[r] * 1.3));
+    helpers.forEach((r) => {
+      lineOf(killerSide, r).assists++;
+      mark(killerSide, r, t, loc);
+    });
     // 300 to the killer (+100 first blood) and a 150 assist pool split among helpers.
     give(killerSide, killer, first ? 400 : 300);
     if (helpers.length) helpers.forEach((r) => give(killerSide, r, 150 / helpers.length));
@@ -232,9 +269,19 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       first ? 'firstblood' : 'kill',
       killerSide,
       `${first ? 'FIRST BLOOD! ' : ''}${kl.handle} (${kl.champion}) takes down ${vl.handle} (${vl.champion})`,
-      { killer, victim, helpers },
+      { killer, victim, helpers, loc },
     );
+  };
+  const kill = (t: number) => {
+    const loc: MatchLoc = weightedPick(['top', 'mid', 'bot'] as MatchLoc[], (l) => (l === 'bot' ? 1.3 : 1), rng);
+    doKill(t, pick(t, 12), loc);
     at(t + randInt(45, 110, rng), kill);
+  };
+  /** The fight over an objective: a kill or two just before it is taken, mostly won by the team that takes it. */
+  const objectiveFight = (t: number, taker: Side, loc: MatchLoc) => {
+    if (rng() >= (FIGHT_CHANCE[loc] ?? 0)) return;
+    const n = rng() < 0.4 ? 2 : 1;
+    for (let i = 0; i < n; i++) doKill(t - randInt(4, 24, rng), rng() < 0.75 ? taker : foeOf(taker), loc);
   };
 
   // Towers from about 11:00. Each lane has an outer, inner and inhibitor turret (tier 1 to 3);
@@ -265,12 +312,12 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     }
     towerCount[s]++;
     totals[s].towers++;
-    const tc = credit('tower', s);
+    const tc = credit('tower', s, lane === 'nexus' ? undefined : lane, t);
     add(t, 'tower', s, `${tc.who} destroys a tower (${towerCount[s]} of 11)`, { by: tc.role, lane, tier });
     if (lane !== 'nexus' && tier === 3) {
       const ti = t + randInt(15, 45, rng);
       inhibCount[s]++;
-      const ic = credit('inhibitor', s);
+      const ic = credit('inhibitor', s, lane as MatchLoc, ti);
       add(ti, 'inhibitor', s, `${ic.who} breaks an inhibitor (${inhibCount[s]} of 3)`, { by: ic.role });
       at(ti + 300, (tt) => add(tt, 'spawn', null, `${sideName(foeOf(s))}'s inhibitor respawns`));
     }
@@ -278,7 +325,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       ended = true;
       winner = s;
       endT = t + randInt(40, 80, rng);
-      add(endT, 'nexus', s, `${credit('nexus', s).who} destroys the Nexus. Victory!`);
+      add(endT, 'nexus', s, `${credit('nexus', s, undefined, endT).who} destroys the Nexus. Victory!`);
       return;
     }
     const gap = Math.round(randInt(TOWER_GAP_MIN, TOWER_GAP_MAX, rng) * (1 - 0.25 * Math.min(1, Math.abs(edge(t)) / 8)));
@@ -289,7 +336,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const grub = (t: number, n: number, last: Side) => {
     const s: Side = n > 1 && rng() < 0.6 ? last : pick(t, 10);
     grubs[s]++;
-    const gc = credit('grubs', s);
+    objectiveFight(t, s, 'grubs');
+    const gc = credit('grubs', s, 'grubs', t);
     add(t, 'grubs', s, `${gc.who} takes a Void Grub (${n} of 3)`, { by: gc.role });
     if (n < 3) at(t + randInt(10, 70, rng), (tt) => grub(tt, n + 1, s));
   };
@@ -305,7 +353,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     at(spawnT + randInt(40, 160, rng), (t) => {
       const s = pick(t, 9);
       elderUntil[s] = t + BUFF_SEC.elder;
-      const ec = credit('elder', s);
+      objectiveFight(t, s, 'elder');
+      const ec = credit('elder', s, 'elder', t);
       add(t, 'elder', s, `${ec.who} slays the Elder Dragon!`, { by: ec.role });
       at(t + BUFF_SEC.elder, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Elder Dragon buff fades`));
       at(t + 360, elder);
@@ -321,7 +370,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       drakesSpawned++;
       drakes[s]++;
       totals[s].dragons++;
-      const dc = credit('dragon', s);
+      objectiveFight(t, s, 'dragon');
+      const dc = credit('dragon', s, 'dragon', t);
       add(t, 'dragon', s, `${dc.who} slays the ${cap(kind)} Drake (${drakes[s]} total)`, { drake: kind, by: dc.role });
       if (drakes[s] === 4) {
         add(t, 'buff', s, `${sideName(s)} claims the ${cap(drakeKinds[2])} Dragon Soul!`);
@@ -340,7 +390,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       const s = pick(t, 9);
       baronUntil[s] = t + BUFF_SEC.baron;
       totals[s].barons++;
-      const bc = credit('baron', s);
+      objectiveFight(t, s, 'baron');
+      const bc = credit('baron', s, 'baron', t);
       add(t, 'baron', s, `${bc.who} takes Baron Nashor!`, { by: bc.role });
       at(t + BUFF_SEC.baron, (tt) => add(tt, 'buff', s, `${sideName(s)}'s Hand of Baron fades`));
       at(t + 360, (tt) => baron(tt, false));
@@ -366,7 +417,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     at(t + randInt(30, 240, rng), (tt) => {
       const s = pick(tt, 10);
       heraldUntil[s] = tt + BUFF_SEC.herald;
-      const hc = credit('herald', s);
+      objectiveFight(tt, s, 'herald');
+      const hc = credit('herald', s, 'herald', tt);
       add(tt, 'herald', s, `${hc.who} takes the Rift Herald`, { by: hc.role });
     });
   });
@@ -377,7 +429,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     ended = true;
     winner = towerCount.blue === towerCount.red ? (edge(t) >= 0 ? 'blue' : 'red') : towerCount.blue > towerCount.red ? 'blue' : 'red';
     endT = t + 60;
-    add(endT, 'nexus', winner, `${credit('nexus', winner).who} destroys the Nexus. Victory!`);
+    add(endT, 'nexus', winner, `${credit('nexus', winner, undefined, endT).who} destroys the Nexus. Victory!`);
   });
 
   for (let guard = 0; guard < 4000 && queue.length; guard++) {
