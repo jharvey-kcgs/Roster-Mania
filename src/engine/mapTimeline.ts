@@ -365,6 +365,15 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
   }
   const inhibs: MapTimeline['inhibs'] = events.filter((e) => e.kind === 'inhibitor' && e.side).map((e) => ({ t: e.t, side: e.side as Side, until: e.t + 300 }));
   for (const f of falls) if (f.mark.lane === 'nexus') inhibs.push({ t: f.t, side: f.side, until: match.durationSec + 60 });
+  // The team that has reached the Nexus turrets is the one pushing: the other team's earlier siege is over by then
+  // (otherwise the winners would be pulled back to defend while their Nexus attack is on).
+  const firstNexus: Partial<Record<Side, number>> = {};
+  for (const f of falls) if (f.mark.lane === 'nexus' && firstNexus[f.side] === undefined) firstNexus[f.side] = f.t;
+  for (const ib of inhibs) {
+    const other = firstNexus[foe(ib.side)];
+    if (other !== undefined && other > ib.t) ib.until = Math.min(ib.until, other);
+  }
+  inhibs.sort((x, y) => x.t - y.t);
   // Each inhibitor sits behind its lane's inhibitor turret; the break that follows that turret falling is its.
   const inhibMarks: InhibMark[] = [];
   const brokenEvents = events.filter((e) => e.kind === 'inhibitor' && e.side).map((e) => ({ t: e.t, side: e.side as Side, used: false }));
@@ -557,7 +566,7 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
       for (const ib of m.inhibs) {
         if (t < ib.t - 0.2 * V || t > ib.until) continue;
         const w = ramp(t, ib.t - 0.2 * V, ib.t + 1.5 * V) * (1 - ramp(t, ib.until - 1.5 * V, ib.until));
-        if (w <= siege) continue;
+        if (w < siege) continue; // ties go to the most recent siege
         siege = w;
         const victim = foe(ib.side);
         const lane = openedLane(m, victim, t);

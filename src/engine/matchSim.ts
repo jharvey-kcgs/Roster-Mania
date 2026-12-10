@@ -152,7 +152,7 @@ const AFFINITY: Record<MatchLoc, Record<Role, number>> = {
 };
 /** Multi-kill and ACE tuning (chance weights by fight size 1 to 5); tuned by simulation, never forced. */
 const PREFER_BONUS = 0.2;
-const MAJOR_FIGHT_CHANCE = 0.15;
+const MAJOR_FIGHT_CHANCE = 0.18;
 const FIGHT_SMALL = [0, 0.62, 0.26, 0.09, 0.025, 0.005];
 const FIGHT_BIG = [0, 0.25, 0.33, 0.22, 0.12, 0.08];
 const FIGHT_MAJOR = [0, 0.04, 0.1, 0.18, 0.26, 0.42];
@@ -372,6 +372,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     return Math.min(maxN, weightedPick([1, 2, 3, 4, 5], (k) => w[k], rng));
   };
   const kill = (t: number) => {
+    if (ended) return; // once the Nexus is as good as gone, the losers get no more fights or objectives
     const loc: MatchLoc = weightedPick(['top', 'mid', 'bot'] as MatchLoc[], (l) => (l === 'bot' ? 1.3 : 1), rng);
     const winSide = pick(t, 12);
     // From the mid game on, more of the skirmishes are real fights (several champions, several kills).
@@ -503,6 +504,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
 
   // Void Grubs: three of them, taken one at a time, so a team can take 1, 2 or all 3.
   const grub = (t: number, n: number, last: Side) => {
+    if (ended) return;
     const s: Side = n > 1 && rng() < 0.6 && ROLES.some((r) => alive(last, r, t)) ? last : pickLive(t, 10);
     grubs[s]++;
     const pres = objectivePresence(t, s, 'grubs');
@@ -520,6 +522,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const elder = (spawnT: number) => {
     add(spawnT, 'spawn', null, 'Elder Dragon spawns');
     at(spawnT + randInt(40, 160, rng), (t) => {
+      if (ended) return;
       const s = pickLive(t, 9);
       elderUntil[s] = t + BUFF_SEC.elder;
       const pres = objectivePresence(t, s, 'elder');
@@ -533,7 +536,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     if (elderSpawned) return;
     add(spawnT, 'spawn', null, 'Dragon spawns', { drake: drakeKinds[Math.min(drakesSpawned, 2)] });
     at(spawnT + randInt(20, 150, rng), (t) => {
-      if (elderSpawned) return;
+      if (elderSpawned || ended) return;
       const s = pickLive(t, 10);
       const kind = drakeKinds[Math.min(drakesSpawned, 2)];
       drakesSpawned++;
@@ -557,6 +560,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const baron = (spawnT: number, first: boolean) => {
     add(spawnT, 'spawn', null, 'Baron Nashor spawns');
     at(spawnT + (first ? randInt(40, 500, rng) : randInt(40, 300, rng)), (t) => {
+      if (ended) return;
       const s = pickLive(t, 9);
       baronUntil[s] = t + BUFF_SEC.baron;
       totals[s].barons++;
@@ -579,6 +583,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   at(900, (t) => {
     add(t, 'spawn', null, 'Rift Herald spawns');
     at(t + randInt(30, 240, rng), (tt) => {
+      if (ended) return;
       const s = pickLive(tt, 10);
       heraldUntil[s] = tt + BUFF_SEC.herald;
       const pres = objectivePresence(tt, s, 'herald');
