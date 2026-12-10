@@ -97,7 +97,10 @@ const KILL_WEIGHT: Record<Role, number> = { top: 1, jungle: 1, mid: 1.25, adc: 1
 const DEATH_WEIGHT: Record<Role, number> = { top: 1, jungle: 1, mid: 0.9, adc: 0.9, support: 1.1 };
 const ASSIST_WEIGHT: Record<Role, number> = { top: 0.8, jungle: 1.3, mid: 0.9, adc: 0.7, support: 1.5 };
 
-const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+const clock = (t: number) => {
+  const sec = Math.floor(t);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+};
 const sideName = (s: Side) => (s === 'blue' ? 'Blue' : 'Red');
 const foeOf = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 

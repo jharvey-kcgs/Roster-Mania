@@ -227,8 +227,11 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     const killer = e.killer as Role;
     const near = events.find((o) => pitOf(o) && Math.abs(o.t - e.t) <= 25);
     const laneOf = (r: Role) => ROLE_LANE[r];
-    const lane = laneOf(killer) ?? laneOf(victim) ?? LANES[Math.floor(hash(e.t) * 3)];
-    skirmishes.push({ t: e.t, side: winSide, winners: [killer, ...(e.helpers ?? [])], victim, pit: near ? pitOf(near) : undefined, lane });
+    // The fight happens where the victim was; only winners who could plausibly be there run in
+    // (jungle always, mid sometimes, a laner only in their own lane) so nobody teleports across the map.
+    const lane = laneOf(victim) ?? laneOf(killer) ?? LANES[Math.floor(hash(e.t) * 3)];
+    const can = (r: Role) => !!near || laneOf(r) === null || laneOf(r) === lane || (r === 'mid' && hash(e.t + 31) < 0.5);
+    skirmishes.push({ t: e.t, side: winSide, winners: [killer, ...(e.helpers ?? [])].filter(can), victim, pit: near ? pitOf(near) : undefined, lane });
   }
   const pits: PitFight[] = [];
   for (const e of events) {
@@ -320,10 +323,26 @@ function lanePoint(m: MapTimeline, side: Side, role: Role, lane: Lane, t: number
   return p;
 }
 
-export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconState[] {
+/** The lane a side has lost the most towers in: the one the attackers have opened up. */
+function openedLane(m: MapTimeline, victim: Side, t: number): Lane {
+  let best: Lane = 'mid';
+  let most = -1;
+  for (const lane of LANES) {
+    const n = m.towers.filter((x) => x.side === victim && x.lane === lane && x.downAt !== undefined && x.downAt <= t).length;
+    if (n > most) {
+      most = n;
+      best = lane;
+    }
+  }
+  return best;
+}
+
+export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconState[] {
   const events = match.events;
   const goldNow = (s: Side) => teamGold(match, s, t);
   const out: IconState[] = [];
+  // Windows are in 'view seconds': one view second is a 90th of the game, so every game feels the same.
+  const V = match.durationSec / 90;
   const group = ramp(t, 600, 1100); // from the mid game the non-laners join the pushes and fights
   const aura = (s: Side): 'baron' | 'elder' | undefined => {
     for (const e of events) {
@@ -370,30 +389,38 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
         return group * 0.85;
       };
       for (const f of m.falls) {
-        if (f.t < t - 30) continue;
-        if (f.t > t + 80) break;
+        if (f.t < t - 3 * V) continue;
+        if (f.t > t + 6 * V) break;
         const heavy = f.mark.tier === 3 || f.mark.lane === 'nexus';
         if (f.side === side) {
-          const w = window(t, f.t - 25, f.t + 8, 40, 30) * share(f.mark.lane, heavy);
+          const w = window(t, f.t - 0.8 * V, f.t + 0.4 * V, 3.6 * V, 2 * V) * share(f.mark.lane, heavy);
           if (w > siege) {
             siege = w;
             siegePt = add(toward(f.mark.at, f.mark.lane === 'nexus' ? LANE_CENTER.mid : lanePathOutward(f.mark), 0.05), ring);
           }
         } else {
-          const w = window(t, f.t - 30, f.t + 5, 35, 20) * share(f.mark.lane, heavy) * (lead > 0.5 ? 0.45 : 1);
+          const w = window(t, f.t - 1.2 * V, f.t + 0.3 * V, 3.2 * V, 1.6 * V) * share(f.mark.lane, heavy) * (lead > 0.5 ? 0.45 : 1);
           if (w > siege) {
             siege = w;
             siegePt = add(toward(f.mark.at, own, 0.03), ring);
           }
         }
       }
-      // A broken inhibitor means a base siege: the defenders fall back to the fountain, the attackers camp outside it.
+      // A base siege (a broken inhibitor, or a fallen nexus turret): the attackers camp outside the lane
+      // they have opened, the defenders hold behind its last turret, close to the fountain.
       for (const ib of m.inhibs) {
-        if (t < ib.t - 5 || t > ib.until) continue;
-        const w = ramp(t, ib.t - 5, ib.t + 15) * (1 - ramp(t, ib.until - 30, ib.until));
+        if (t < ib.t - 0.2 * V || t > ib.until) continue;
+        const w = ramp(t, ib.t - 0.2 * V, ib.t + 1.5 * V) * (1 - ramp(t, ib.until - 1.5 * V, ib.until));
         if (w <= siege) continue;
         siege = w;
-        siegePt = ib.side === side ? add(toward(BASE[foe(side)], LANE_CENTER.mid, 0.17), ring) : add(toward(own, LANE_CENTER.mid, 0.05), ring);
+        const victim = foe(ib.side);
+        const lane = openedLane(m, victim, t);
+        const f = frontIdx(m, victim, lane, t);
+        if (ib.side === side) {
+          siegePt = add(onPath(lane, clamp(victim === 'red' ? f - 0.7 : f + 0.7, -1, 7)), ring);
+        } else {
+          siegePt = add(lerp(onPath(lane, clamp(victim === 'red' ? f + 0.5 : f - 0.5, -1, 7)), own, 0.3), ring);
+        }
       }
       p = lerp(p, siegePt, siege);
 
@@ -401,8 +428,8 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
       let pitW = 0;
       let pitPt: Pt = p;
       for (const f of m.pits) {
-        if (f.t < t - 15) continue;
-        if (f.start > t + 40) break;
+        if (f.t < t - 2 * V) continue;
+        if (f.start > t + 6 * V) break;
         const mine = f.taker === side;
         const roles: Role[] =
           f.key === 'baron' || f.key === 'elder'
@@ -413,7 +440,7 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
                 ? ['jungle', 'top', 'mid']
                 : ['jungle', 'top'];
         if (!roles.includes(role)) continue;
-        const w = window(t, f.t - 40, f.t + 4, 25, 15) * (mine ? 1 : lead > 0 ? 0.85 : 0.5);
+        const w = window(t, f.t - 1.5 * V, f.t + 0.2 * V, 3 * V, 1.5 * V) * (mine ? 1 : lead > 0 ? 0.85 : 0.5);
         if (w > pitW) {
           pitW = w;
           pitPt = add(toward(PIT[f.key], own, 0.045), ring);
@@ -425,13 +452,13 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
       let fightW = 0;
       let fightPt: Pt = p;
       for (const k of m.skirmishes) {
-        if (k.t < t - 15) continue;
-        if (k.t > t + 30) break;
+        if (k.t < t - 2 * V) continue;
+        if (k.t > t + 4 * V) break;
         const winner = k.side === side;
         const involved = winner ? k.winners.includes(role) : k.victim === role;
         if (!involved) continue;
         const spot = k.pit ? PIT[k.pit] : lanePoint(m, 'blue', 'mid', k.lane, t, 0);
-        const w = window(t, k.t - 4, k.t + 6, 18, 14);
+        const w = window(t, k.t - 0.3 * V, k.t + 0.3 * V, 1.8 * V, 1.5 * V);
         if (w > fightW) {
           fightW = w;
           fightPt = add(spot, winner ? ring : { x: -ring.x, y: -ring.y });
@@ -439,16 +466,16 @@ export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconStat
       }
       p = lerp(p, fightPt, fightW);
 
-      // 5. Deaths: fountain until respawn, then the walk back.
+      // 5. Deaths: fountain until respawn (long enough to read on screen), then the walk back.
       let dead = false;
       for (const k of m.skirmishes) {
         if (k.t > t) break;
         if (k.side === side || k.victim !== role) continue;
-        const back = k.t + respawnSec(k.t);
+        const back = k.t + Math.max(respawnSec(k.t), 1.6 * V);
         if (t < back) {
-          p = lerp(p, own, ramp(t, k.t, k.t + 6));
+          p = lerp(p, own, ramp(t, k.t, k.t + 0.7 * V));
           dead = true;
-        } else if (t < back + 22) p = lerp(own, p, ramp(t, back, back + 22));
+        } else if (t < back + 2.5 * V) p = lerp(own, p, ramp(t, back, back + 2.5 * V));
       }
       const kc = m.kills.filter((k) => k.t <= t && k.side === side && k.role === role).length;
       p = add(p, wobble(role, side));
@@ -502,4 +529,141 @@ export function pitsAt(match: MatchResult, t: number): PitMark[] {
   }
   if (!nextDrake) nextDrake = match.events.find((e) => e.kind === 'dragon' && e.t >= t && e.drake)?.drake;
   return [...up].map((key) => ({ key, at: PIT[key], ...(key === 'dragon' && nextDrake ? { drake: nextDrake } : {}) }));
+}
+
+// ---- Smoothing and routes -----------------------------------------------------------------------
+// The targets above can change abruptly (a tower falls, a fight starts), so the icons chase them:
+// each one eases toward its target, never runs faster than a crossing of the map in about three
+// and a half view seconds, and long trips follow the lanes (so a push into the base goes through
+// the lane that has been opened, not across the walls). The whole track is worked out once per
+// game, in 2-second steps.
+
+type NavNode = { p: Pt; to: number[] };
+const NAV: NavNode[] = [];
+const navAdd = (p: Pt) => NAV.push({ p, to: [] }) - 1;
+const navLink = (a: number, b: number) => {
+  NAV[a].to.push(b);
+  NAV[b].to.push(a);
+};
+const NAV_LANE: Record<Lane, number[]> = { top: [], mid: [], bot: [] };
+const NAV_BASE = { blue: navAdd(BASE.blue), red: navAdd(BASE.red) };
+for (const lane of LANES) {
+  NAV_LANE[lane] = PATHS[lane].map((pt) => navAdd(pt));
+  for (let i = 0; i < 6; i++) navLink(NAV_LANE[lane][i], NAV_LANE[lane][i + 1]);
+  navLink(NAV_BASE.blue, NAV_LANE[lane][0]);
+  navLink(NAV_BASE.red, NAV_LANE[lane][6]);
+}
+// Jungle cut-throughs between lanes, and the objective pits.
+for (const i of [1, 2, 4, 5]) {
+  navLink(NAV_LANE.top[i], NAV_LANE.mid[i]);
+  navLink(NAV_LANE.mid[i], NAV_LANE.bot[i]);
+}
+const NAV_BARON = navAdd(PIT.baron);
+const NAV_DRAGON = navAdd(PIT.dragon);
+navLink(NAV_BARON, NAV_LANE.mid[3]);
+navLink(NAV_BARON, NAV_LANE.top[3]);
+navLink(NAV_DRAGON, NAV_LANE.mid[3]);
+navLink(NAV_DRAGON, NAV_LANE.bot[3]);
+
+const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
+const nearestNode = (p: Pt) => {
+  let best = 0;
+  let bd = Infinity;
+  NAV.forEach((n, i) => {
+    const d = dist(n.p, p);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
+};
+
+/** Shortest node route between two nodes (Dijkstra over about 30 nodes). */
+function navRoute(from: number, to: number): number[] {
+  const d = NAV.map(() => Infinity);
+  const prev = NAV.map(() => -1);
+  const todo = new Set(NAV.map((_, i) => i));
+  d[from] = 0;
+  while (todo.size) {
+    let u = -1;
+    for (const i of todo) if (u < 0 || d[i] < d[u]) u = i;
+    if (u === to || d[u] === Infinity) break;
+    todo.delete(u);
+    for (const v of NAV[u].to) {
+      const nd = d[u] + dist(NAV[u].p, NAV[v].p);
+      if (nd < d[v]) {
+        d[v] = nd;
+        prev[v] = u;
+      }
+    }
+  }
+  const out: number[] = [];
+  for (let c = to; c >= 0; c = prev[c]) {
+    out.unshift(c);
+    if (c === from) break;
+  }
+  return out;
+}
+
+/** Moves `o` toward `target` by at most `reach` along the lanes; short hops go straight. */
+function walk(o: Pt, target: Pt, reach: number): Pt {
+  const direct = dist(o, target);
+  if (direct < 0.14) return direct <= reach ? target : lerp(o, target, reach / direct);
+  const route = navRoute(nearestNode(o), nearestNode(target)).map((i) => NAV[i].p);
+  // Skip waypoints the icon is already on or past (closer to the target than the icon is).
+  const way: Pt[] = [];
+  for (const w of route) if (way.length || dist(w, target) < direct - 0.03 || dist(o, w) > 0.05) way.push(w);
+  way.push(target);
+  let at = o;
+  let left = reach;
+  for (const w of way) {
+    const d = dist(at, w);
+    if (d <= left) {
+      at = w;
+      left -= d;
+    } else return lerp(at, w, left / d);
+  }
+  return at;
+}
+
+const TRACK_DT = 2;
+const trackCache = new WeakMap<MapTimeline, { match: MatchResult; steps: IconState[][] }>();
+
+function buildTrack(m: MapTimeline, match: MatchResult) {
+  const V = match.durationSec / 90;
+  const steps: IconState[][] = [];
+  let prev: IconState[] = rawIconsAt(m, match, 0);
+  steps.push(prev);
+  for (let t = TRACK_DT; t <= match.durationSec + TRACK_DT; t += TRACK_DT) {
+    const raw = rawIconsAt(m, match, t);
+    const next = raw.map((r, i) => {
+      const o = prev[i];
+      const fast = r.dead || o.dead;
+      const tau = (fast ? 0.3 : 0.6) * V;
+      const vmax = ((fast ? 3 : 1) / (3.2 * V)) * TRACK_DT;
+      const remaining = dist(o, r);
+      const reach = Math.min(vmax, Math.max(remaining * (1 - Math.exp(-TRACK_DT / tau)), 0.002));
+      const q = walk(o, r, reach);
+      return { ...r, x: q.x, y: q.y };
+    });
+    steps.push(next);
+    prev = next;
+  }
+  return steps;
+}
+
+export function iconsAt(m: MapTimeline, match: MatchResult, t: number): IconState[] {
+  let c = trackCache.get(m);
+  if (!c || c.match !== match) {
+    c = { match, steps: buildTrack(m, match) };
+    trackCache.set(m, c);
+  }
+  const f = clamp(t / TRACK_DT, 0, c.steps.length - 1.001);
+  const i = Math.floor(f);
+  const k = f - i;
+  return c.steps[i].map((a, n) => {
+    const b = c.steps[i + 1][n];
+    return { ...a, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  });
 }

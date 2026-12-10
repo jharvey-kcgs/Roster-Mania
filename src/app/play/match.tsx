@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   muted: { fontSize: 15, color: colors.textMuted },
   board: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 6, alignItems: 'center' },
-  clock: { fontSize: 34, fontWeight: 'bold' },
+  clock: { fontSize: 34, fontWeight: 'bold', fontVariant: ['tabular-nums'], textAlign: 'center' },
   boardRow: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
   boardSide: { flex: 1, alignItems: 'center', gap: 2 },
   leadBox: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2 },
