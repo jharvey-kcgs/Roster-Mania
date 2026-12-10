@@ -73,9 +73,9 @@ export type Beat = {
 /** A tower that falls: `side` is the attacker; `mark` is the foe's tower. */
 export type Fall = { t: number; side: Side; mark: TowerMark };
 /** A neutral objective being taken. `start` is when it spawned (or 60s before the take). */
-export type PitFight = { key: PitKey; start: number; t: number; taker: Side };
+export type PitFight = { key: PitKey; start: number; t: number; taker: Side; crew?: Role[]; foes?: Role[] };
 /** One kill, as a small fight: winners run in, the victim dies. */
-export type Skirmish = { t: number; side: Side; winners: Role[]; victim: Role; pit?: PitKey; lane: Lane };
+export type Skirmish = { t: number; side: Side; winners: Role[]; losers: Role[]; victim: Role; pit?: PitKey; lane: Lane };
 /** A promise the map keeps: the player named in the text is at this place at this time. */
 export type Appt = { T: number; side: Side; role: Role; at?: Pt; lane?: Lane };
 export type MapTimeline = {
@@ -233,13 +233,13 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     const isLane = e.loc === 'top' || e.loc === 'mid' || e.loc === 'bot';
     const lane: Lane = isLane ? (e.loc as Lane) : (laneOf(victim) ?? laneOf(killer) ?? LANES[Math.floor(hash(e.t) * 3)]);
     const pit = e.loc && !isLane ? (e.loc as PitKey) : undefined;
-    skirmishes.push({ t: e.t, side: winSide, winners: [killer, ...(e.helpers ?? [])], victim, pit, lane });
+    skirmishes.push({ t: e.t, side: winSide, winners: e.crew ?? [killer, ...(e.helpers ?? [])], losers: e.foes ?? [victim], victim, pit, lane });
   }
   // Appointments: whoever the text names is at the place it names when it happens.
   const appts: Appt[] = [];
   for (const k of skirmishes) {
     for (const r of k.winners) appts.push({ T: k.t, side: k.side, role: r, ...(k.pit ? { at: PIT[k.pit] } : { lane: k.lane }) });
-    appts.push({ T: k.t, side: foe(k.side), role: k.victim, ...(k.pit ? { at: PIT[k.pit] } : { lane: k.lane }) });
+    for (const r of new Set([...k.losers, k.victim])) appts.push({ T: k.t, side: foe(k.side), role: r, ...(k.pit ? { at: PIT[k.pit] } : { lane: k.lane }) });
   }
   for (const f of falls) {
     const e = events.find((x) => x.kind === 'tower' && x.t === f.t && x.side === f.side);
@@ -250,7 +250,10 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
   for (const e of events) {
     if (!e.by || !e.side) continue;
     const key = pitOf(e);
-    if (key) appts.push({ T: e.t, side: e.side, role: e.by, at: toward(PIT[key], BASE[e.side], 0.03) });
+    if (key) {
+      for (const r of new Set([e.by, ...(e.crew ?? [])])) appts.push({ T: e.t, side: e.side, role: r, at: toward(PIT[key], BASE[e.side], 0.03) });
+      for (const r of e.foes ?? []) appts.push({ T: e.t, side: foe(e.side), role: r, at: toward(PIT[key], BASE[foe(e.side)], 0.03) });
+    }
     else if (e.kind === 'inhibitor') {
       const f = [...falls].reverse().find((x) => x.side === e.side && x.t <= e.t && x.mark.tier === 3);
       if (f) appts.push({ T: e.t, side: e.side, role: e.by, at: toward(f.mark.at, lanePathOutward(f.mark), 0.03) });
@@ -266,7 +269,7 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
       if (o.t > e.t) break;
       if (o.kind === 'spawn' && o.text.includes(key === 'grubs' ? 'Grubs' : key === 'herald' ? 'Herald' : key === 'dragon' ? 'Dragon spawns' : key === 'baron' ? 'Baron' : 'Elder')) start = Math.max(o.t, e.t - 60);
     }
-    pits.push({ key, start, t: e.t, taker: e.side });
+    pits.push({ key, start, t: e.t, taker: e.side, crew: e.crew, foes: e.foes });
   }
   const inhibs: MapTimeline['inhibs'] = events.filter((e) => e.kind === 'inhibitor' && e.side).map((e) => ({ t: e.t, side: e.side as Side, until: e.t + 300 }));
   for (const f of falls) if (f.mark.lane === 'nexus') inhibs.push({ t: f.t, side: f.side, until: match.durationSec + 60 });
@@ -452,8 +455,9 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
         if (f.t < t - 2 * V) continue;
         if (f.start > t + 6 * V) break;
         const mine = f.taker === side;
-        const roles: Role[] =
-          f.key === 'baron' || f.key === 'elder'
+        const roles: Role[] = f.crew
+          ? (mine ? f.crew : (f.foes ?? []))
+          : f.key === 'baron' || f.key === 'elder'
             ? mine || lead < 0 ? [...ROLES] : ['jungle', 'support', 'adc']
             : f.key === 'dragon'
               ? ['jungle', 'adc', 'support', ...(group > 0.4 ? (['mid'] as Role[]) : [])]
@@ -461,7 +465,7 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
                 ? ['jungle', 'top', 'mid']
                 : ['jungle', 'top'];
         if (!roles.includes(role)) continue;
-        const w = window(t, f.t - 1.5 * V, f.t + 0.2 * V, 3 * V, 1.5 * V) * (mine ? 1 : lead > 0 ? 0.85 : 0.5);
+        const w = window(t, f.t - 1.5 * V, f.t + 0.2 * V, 3 * V, 1.5 * V) * (mine || f.crew ? 1 : lead > 0 ? 0.85 : 0.5);
         if (w > pitW) {
           pitW = w;
           pitPt = add(toward(PIT[f.key], own, 0.045), ring);
@@ -476,7 +480,7 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
         if (k.t < t - 2 * V) continue;
         if (k.t > t + 4 * V) break;
         const winner = k.side === side;
-        const involved = winner ? k.winners.includes(role) : k.victim === role;
+        const involved = winner ? k.winners.includes(role) : k.victim === role || k.losers.includes(role);
         if (!involved) continue;
         const spot = k.pit ? PIT[k.pit] : lanePoint(m, 'blue', 'mid', k.lane, t, 0);
         const w = window(t, k.t - 0.3 * V, k.t + 0.3 * V, 1.8 * V, 1.5 * V);
@@ -704,9 +708,14 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
   for (let t = TRACK_DT; t <= match.durationSec + TRACK_DT; t += TRACK_DT) {
     const raw = rawIconsAt(m, match, t);
     const next = raw.map((r, i) => {
-      const o = prev[i];
-      // Dead: snapped to the fountain, no walk.
-      if (r.dead) return { ...r, due: undefined };
+      let o = prev[i];
+      // Dead: the champion stays where it fell (grey, with an X). On respawn it reappears at the fountain and walks out.
+      if (r.dead) return { ...r, x: o.x, y: o.y, due: undefined };
+      const wasDown = o.dead;
+      if (wasDown) {
+        const home = BASE[r.side];
+        o = { ...o, x: home.x, y: home.y };
+      }
       const tau = 0.6 * V;
       const vmax = (1 / (3.2 * V)) * TRACK_DT;
       let goal: Pt = r;
