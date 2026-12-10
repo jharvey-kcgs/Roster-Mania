@@ -322,7 +322,14 @@ export default function MatchScreen() {
           {mapTimeline ? (
             <MatchMap icons={mapIcons} timeline={mapTimeline} match={match} t={t} labels={mapLabels} px={mapPx} durationMs={TICK_MS * 1.1} />
           ) : null}
-          {banner ? (
+          {finished ? (
+            <View pointerEvents="none" style={[styles.banner, styles.victory, { borderColor: SIDE_COLOR[match.winner] }]}>
+              <Text style={[styles.bannerTitle, styles.victoryTitle, { color: SIDE_COLOR[match.winner] }]}>
+                {match.winner === 'blue' ? 'BLUE VICTORY' : 'RED VICTORY'}
+              </Text>
+              <Text style={styles.bannerSub} numberOfLines={1}>{names[match.winner]}</Text>
+            </View>
+          ) : banner ? (
             <View pointerEvents="none" style={[styles.banner, { opacity: banner.alpha, borderColor: SIDE_COLOR[banner.side] }]} key={banner.key}>
               <Text style={[styles.bannerTitle, { color: SIDE_COLOR[banner.side] }]}>{banner.title}</Text>
               <Text style={styles.bannerSub} numberOfLines={1}>
@@ -556,6 +563,8 @@ const styles = StyleSheet.create({
   mapBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   banner: { position: 'absolute', alignSelf: 'center', top: '38%', paddingVertical: 8, paddingHorizontal: 22, borderRadius: 12, borderWidth: 2, backgroundColor: 'rgba(8,14,32,0.88)', alignItems: 'center', maxWidth: '92%' },
   bannerTitle: { fontSize: 26, fontWeight: 'bold', letterSpacing: 3 },
+  victory: { top: '34%', paddingVertical: 14, paddingHorizontal: 30, borderWidth: 3 },
+  victoryTitle: { fontSize: 34, letterSpacing: 4 },
   bannerSub: { fontSize: 14, color: colors.text, letterSpacing: 1 },
   board: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingVertical: 8, paddingHorizontal: 12, gap: 4, alignItems: 'center' },
   clock: { fontSize: 26, fontWeight: 'bold', fontVariant: ['tabular-nums'], textAlign: 'center' },
