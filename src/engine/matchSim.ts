@@ -180,7 +180,7 @@ const ELDER_TIMER = 2100;
 const TEMPO_FAST_P = 0.15;
 const TEMPO_SLOW_P = 0.15;
 const TEMPO_SCALE = 1.0;
-const NEED = 6.6;
+const NEED = 6.9;
 /** Chance a team with an inhibitor down keeps taking towers instead of going for the Nexus (see towerStep). */
 const GREED_BASE = 0.8;
 const GREED_DEAD = 0.05;
@@ -526,7 +526,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     });
   };
   const drake = (spawnT: number) => {
-    if (elderSpawned || spawnT >= ELDER_TIMER) return;
+    if (elderSpawned) return;
     add(spawnT, 'spawn', null, 'Dragon spawns', { drake: drakeKinds[Math.min(drakesSpawned, 2)] });
     at(spawnT + randInt(20, 150, rng), (t) => {
       if (elderSpawned) return;
@@ -541,7 +541,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       if (drakes[s] === 4) {
         add(t, 'buff', s, `${sideName(s)} claims the ${cap(drakeKinds[2])} Dragon Soul!`);
         elderSpawned = true;
-        elder(t);
+        // The Elder needs a team with four drakes, then the usual 5 minute wait, and never spawns before 35:00.
+        at(Math.max(ELDER_TIMER, t + 300), elder);
       } else {
         drake(t + 300);
       }
@@ -567,12 +568,6 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   at(150 + randInt(85, 200, rng), kill);
   at(660 + randInt(0, 120, rng), towerStep);
   at(300, drake);
-  at(ELDER_TIMER, (t) => {
-    if (!elderSpawned) {
-      elderSpawned = true;
-      elder(t);
-    }
-  });
   at(480, (t) => {
     add(t, 'spawn', null, 'Void Grubs spawn');
     at(t + randInt(40, 200, rng), (tt) => grub(tt, 1, 'blue'));

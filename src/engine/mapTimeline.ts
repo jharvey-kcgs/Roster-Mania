@@ -339,6 +339,17 @@ export function frontIdx(m: MapTimeline, side: Side, lane: Lane, t: number): num
   return side === 'blue' ? 3 - best : 3 + best;
 }
 
+/** Blue's jungle camps in clearing order: the top-side half (west of the mid lane), then the bot-side half (its mirror). */
+const TOP_SIDE_CAMPS: Pt[] = [
+  { x: 0.17, y: 0.62 },
+  { x: 0.14, y: 0.51 },
+  { x: 0.24, y: 0.47 },
+  { x: 0.31, y: 0.57 },
+  { x: 0.36, y: 0.48 },
+  { x: 0.23, y: 0.4 },
+];
+const FULL_CLEAR: Pt[] = [...TOP_SIDE_CAMPS, ...TOP_SIDE_CAMPS.map((c) => ({ x: 1 - c.y, y: 1 - c.x })).reverse()];
+
 const JUNGLE_CAMPS: Pt[] = [
   { x: -0.07, y: 0.07 },
   { x: 0.05, y: -0.06 },
@@ -403,13 +414,15 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
       let p: Pt;
       if (myLane) p = lanePoint(m, side, role, myLane, t, lead);
       else {
+        // A full clear: every camp on the top-side half of the jungle, then every camp on the bot-side half, then round again.
+        // (Red is the point-mirror of blue.) 20 game seconds per camp: 12 clearing, 8 walking to the next one.
         const base = LANE_SPOT[side][role];
-        const step = Math.floor(t / 28);
+        const step = Math.floor(t / 20);
         const camp = (n: number) => {
-          const c = JUNGLE_CAMPS[((n % 5) + 5) % 5];
-          return add(base, side === 'blue' ? c : { x: -c.x, y: -c.y });
+          const c = FULL_CLEAR[((n % FULL_CLEAR.length) + FULL_CLEAR.length) % FULL_CLEAR.length];
+          return side === 'blue' ? c : { x: 1 - c.x, y: 1 - c.y };
         };
-        p = lerp(camp(step), camp(step + 1), ramp(t, step * 28 + 6, step * 28 + 28));
+        p = lerp(camp(step), camp(step + 1), ramp(t, step * 20 + 12, step * 20 + 20));
         // After the first clears the jungler shadows the middle of the map.
         p = lerp(p, lerp(lanePoint(m, side, 'mid', 'mid', t, lead), base, 0.35), 0.55 * ramp(t, 330, 600));
       }
@@ -744,6 +757,32 @@ export function wayPoints(o: Pt, target: Pt, blockKey = ''): Pt[] {
   return out;
 }
 
+/** A planned trip: the lane nodes an icon is committed to, so the route does not flip between near-equal choices every step. */
+export type Trip = { goal: Pt; key: string; pts: Pt[] };
+
+/** Moves `o` along a committed trip by at most `reach` (replanning only when the goal or the open lanes change). */
+function walkTrip(o: Pt, goal: Pt, reach: number, key: string, trip: Trip | undefined): { at: Pt; trip: Trip | undefined } {
+  const direct = dist(o, goal);
+  if (direct < 0.14) return { at: direct <= reach ? goal : lerp(o, goal, reach / direct), trip: undefined };
+  let tr = trip;
+  if (!tr || tr.key !== key || dist(tr.goal, goal) > 0.07 || !tr.pts.length) tr = { goal, key, pts: wayPoints(o, goal, key) };
+  const pts = tr.pts.slice();
+  let at = o;
+  let left = reach;
+  while (pts.length) {
+    const dd = dist(at, pts[0]);
+    if (dd <= left) {
+      at = pts.shift() as Pt;
+      left -= dd;
+    } else {
+      at = lerp(at, pts[0], left / dd);
+      left = 0;
+      break;
+    }
+  }
+  return { at, trip: { goal: tr.goal, key, pts } };
+}
+
 /** Moves `o` toward `target` by at most `reach` along the lanes; short hops go straight. */
 export function walk(o: Pt, target: Pt, reach: number, blockKey = ''): Pt {
   const direct = dist(o, target);
@@ -773,6 +812,18 @@ export function routeLength(o: Pt, target: Pt, blockKey = ''): number {
   return len;
 }
 
+/** Nudges a point out of the range of a standing enemy lane turret, unless the icon is there to attack it. */
+function avoidTowers(m: MapTimeline, side: Side, t: number, p: Pt, goal: Pt): Pt {
+  let q = p;
+  for (const x of m.towers) {
+    if (x.side === side || x.lane === 'nexus' || (x.downAt !== undefined && x.downAt <= t)) continue;
+    if (dist(goal, x.at) < 0.09) continue;
+    const d = dist(q, x.at);
+    if (d < 0.045) q = d < 1e-6 ? { x: q.x + 0.045, y: q.y } : lerp(x.at, q, 0.045 / d);
+  }
+  return q;
+}
+
 const TRACK_DT = 2;
 const trackCache = new WeakMap<MapTimeline, { match: MatchResult; steps: IconState[][] }>();
 
@@ -781,17 +832,23 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
   const steps: IconState[][] = [];
   let prev: IconState[] = rawIconsAt(m, match, 0);
   steps.push(prev);
+  const trips: (Trip | undefined)[] = prev.map(() => undefined);
+  const latch: (number | undefined)[] = prev.map(() => undefined);
   for (let t = TRACK_DT; t <= match.durationSec + TRACK_DT; t += TRACK_DT) {
     const raw = rawIconsAt(m, match, t);
     const bk = { blue: blockedFor(m, 'blue', t), red: blockedFor(m, 'red', t) };
     const next = raw.map((r, i) => {
       let o = prev[i];
       // Dead: the champion stays where it fell (grey, with an X). On respawn it reappears at the fountain and walks out.
-      if (r.dead) return { ...r, x: o.x, y: o.y, due: undefined };
+      if (r.dead) {
+        trips[i] = undefined;
+        return { ...r, x: o.x, y: o.y, due: undefined };
+      }
       const wasDown = o.dead;
       if (wasDown) {
         const home = BASE[r.side];
         o = { ...o, x: home.x, y: home.y };
+        trips[i] = undefined;
       }
       const tau = 0.6 * V;
       const vmax = (1 / (3.0 * V)) * TRACK_DT;
@@ -804,13 +861,17 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
         const left = Math.max(r.due.T - t, TRACK_DT);
         {
           const need = (len / left) * TRACK_DT;
-          if (need > vmax * 0.3) {
+          // Once an icon has set off for an appointment it keeps going (no flip-flopping between the spot and its post).
+          if (need > vmax * 0.3) latch[i] = r.due.T;
+          if (latch[i] === r.due.T) {
             goal = spot;
             reach = Math.min(Math.max(reach, need * 1.2), len, vmax * 2.4);
           }
         }
       }
-      const q = walk(o, goal, reach, bk[r.side]);
+      const w = walkTrip(o, goal, reach, bk[r.side], trips[i]);
+      trips[i] = w.trip;
+      const q = avoidTowers(m, r.side, t, w.at, goal);
       return { ...r, x: q.x, y: q.y };
     });
     steps.push(next);
