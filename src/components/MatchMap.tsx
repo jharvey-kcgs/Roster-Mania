@@ -138,12 +138,12 @@ export function MatchMap({
         </View>
       ))}
       {showFlashes
-        ? flashesAt(timeline, match, t).map((f) => {
+        ? flashesAt(timeline, match, t).map((f, n) => {
             const base = f.kind === 'kill' ? size * 0.9 : f.kind === 'objective' ? pit * 1.1 : tower * 2.2;
             const d = base * (1 + f.age * (f.kind === 'kill' ? 0.9 : 1.6));
             return (
               <View
-                key={f.key}
+                key={`${f.key}-${n}`}
                 pointerEvents="none"
                 style={[styles.flash, { width: d, height: d, borderRadius: d / 2, left: f.x * px - d / 2, top: f.y * px - d / 2, borderColor: SIDE_COLOR[f.side], opacity: 1 - f.age * 0.9, borderWidth: f.kind === 'objective' ? 4 : 3 }]}
               >
