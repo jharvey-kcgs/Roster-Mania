@@ -150,6 +150,12 @@ const AFFINITY: Record<MatchLoc, Record<Role, number>> = {
   grubs: { top: 0.7, jungle: 0.9, mid: 0.55, adc: 0.3, support: 0.4 },
   elder: { top: 0.3, jungle: 0.9, mid: 0.5, adc: 0.9, support: 0.7 },
 };
+/** Multi-kill and ACE tuning (chance weights by fight size 1 to 5); tuned by simulation, never forced. */
+const PREFER_BONUS = 0.2;
+const MAJOR_FIGHT_CHANCE = 0.2;
+const FIGHT_SMALL = [0, 0.62, 0.26, 0.09, 0.025, 0.005];
+const FIGHT_BIG = [0, 0.25, 0.33, 0.22, 0.12, 0.08];
+const FIGHT_MAJOR = [0, 0.04, 0.1, 0.18, 0.26, 0.42];
 const FIGHT_CHANCE: Partial<Record<MatchLoc, number>> = { grubs: 0.2, dragon: 0.45, baron: 0.8, elder: 0.8, herald: 0.35 };
 
 /** How long a dead champion stays down (game seconds). The map uses the same number. */
@@ -259,7 +265,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     const inLose = (r: Role) => !lose?.length || lose.includes(r);
     const killer = weightedPick(
       ROLES,
-      (r) => (alive(killerSide, r, t) && inWin(r) ? KILL_WEIGHT[r] * aff[r] * ratingOf(killerSide, r) * (busy(killerSide, r, t, loc) ? 0.08 : 1) * (r === prefer ? 3.5 : 1) : 0),
+      (r) => (alive(killerSide, r, t) && inWin(r) ? KILL_WEIGHT[r] * aff[r] * ratingOf(killerSide, r) * (busy(killerSide, r, t, loc) ? 0.08 : 1) * (r === prefer ? PREFER_BONUS : 1) : 0),
       rng,
     );
     const victim = weightedPick(
@@ -270,7 +276,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     const key = `${killerSide}-${killer}`;
     const last = streaks[key];
     const diedSince = last ? deaths.some((d) => d.side === killerSide && d.role === killer && d.from > last.t && d.from <= t) : false;
-    const n = last && t >= last.t && t - last.t <= 14 && !diedSince ? last.n + 1 : 1;
+    const n = last && t >= last.t && t - last.t <= 10 && !diedSince ? last.n + 1 : 1;
     streaks[key] = { t, n };
     deaths.push({ side: victimSide, role: victim, from: t, to: t + respawnSec(t) });
     mark(killerSide, killer, t, loc);
@@ -328,20 +334,25 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     });
     if (deadFoes >= 5 && lose.length >= 5) add(tEnd + 1, 'ace', winSide, `ACE! ${sideName(winSide)} wipes out ${sideName(foeOf(winSide))}`, { loc });
   };
-  const fightSize = (maxN: number, big: boolean) => {
-    const w = big ? [0, 0.25, 0.33, 0.22, 0.12, 0.08] : [0, 0.62, 0.26, 0.09, 0.025, 0.005];
+  const fightSize = (maxN: number, big: boolean, major = false) => {
+    const w = major ? FIGHT_MAJOR : big ? FIGHT_BIG : FIGHT_SMALL;
     return Math.min(maxN, weightedPick([1, 2, 3, 4, 5], (k) => w[k], rng));
   };
   const kill = (t: number) => {
     const loc: MatchLoc = weightedPick(['top', 'mid', 'bot'] as MatchLoc[], (l) => (l === 'bot' ? 1.3 : 1), rng);
     const winSide = pick(t, 12);
     // From the mid game on, more of the skirmishes are real fights (several champions, several kills).
-    if (rng() < 0.08 + 0.14 * Math.min(1, t / 1800)) {
+    if (t > 780 && rng() < MAJOR_FIGHT_CHANCE) {
+      // A decisive 5v5: whoever is ahead usually wins it, and sometimes it ends in a wipe (an ACE).
+      const win = pickRoles(winSide, loc, 5, t);
+      const lose = pickRoles(foeOf(winSide), loc, 5, t);
+      teamFight(t, winSide, loc, win, lose, fightSize(lose.length, true, true));
+    } else if (rng() < 0.08 + 0.14 * Math.min(1, t / 1800)) {
       const win = pickRoles(winSide, loc, 2 + (rng() < 0.45 ? 1 : 0) + (t > 900 && rng() < 0.3 ? 1 : 0), t);
       const lose = pickRoles(foeOf(winSide), loc, win.length, t);
       teamFight(t, winSide, loc, win, lose, fightSize(lose.length, false));
     } else doKill(t, winSide, loc);
-    at(t + randInt(50, 125, rng), kill);
+    at(t + randInt(70, 165, rng), kill);
   };
   /**
    * Who is at an objective, and the fight over it. Void Grubs and the Herald can be taken by one champion,
@@ -364,7 +375,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       const winSide = rng() < 0.78 ? taker : foe;
       const win = winSide === taker ? crew : foes;
       const lose = winSide === taker ? foes : crew;
-      teamFight(t - randInt(2, 6, rng), winSide, loc, win, lose, fightSize(lose.length, big || loc === 'dragon'));
+      teamFight(t - randInt(2, 6, rng), winSide, loc, win, lose, fightSize(lose.length, big || loc === 'dragon', big));
     }
     lastObjective = Math.max(lastObjective, t);
     crew.forEach((r) => mark(taker, r, t, loc));
