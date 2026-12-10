@@ -88,6 +88,8 @@ export type PitFight = { key: PitKey; start: number; t: number; taker: Side; cre
 export type Skirmish = { t: number; side: Side; winners: Role[]; losers: Role[]; victim: Role; pit?: PitKey; lane: Lane };
 /** A promise the map keeps: the player named in the text is at this place at this time. */
 export type Appt = { T: number; side: Side; role: Role; at?: Pt; lane?: Lane };
+/** A trip home (presentation only): channels at its spot from t0 to t1, is in the fountain until t2, then walks back. */
+export type Recall = { side: Side; role: Role; t0: number; t1: number; t2: number };
 export type MapTimeline = {
   beats: Beat[];
   towers: TowerMark[];
@@ -100,6 +102,7 @@ export type MapTimeline = {
   inhibs: { t: number; side: Side; until: number }[];
   /** The six inhibitors themselves (side = the team that owns it): standing, broken at `downAt`, back at `upAt`. */
   inhibMarks: InhibMark[];
+  recalls: Recall[];
 };
 
 function pitOf(e: MatchEvent): PitKey | undefined {
@@ -148,6 +151,80 @@ function buildTowers(events: MatchEvent[]): { towers: TowerMark[]; falls: Fall[]
   }
   return { towers, falls };
 }
+
+const hash01 = (a: number, b: number, c = 0) => {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+
+/**
+ * Who goes home and when. Presentation only: it never changes who wins. A recall happens in a safe moment (no fight
+ * just before or soon after, the other team not about to take an objective) after something good happened:
+ * a team recall after Baron or Elder, a few players after a Dragon, the laner after a tower or a kill, the jungler
+ * after its first full clear and after objectives. A player named in the text around then does not recall.
+ */
+function planRecalls(match: MatchResult, appts: Appt[], skirmishes: Skirmish[]): Recall[] {
+  const V = viewUnit(match);
+  const CH = 1.6 * V; // channel
+  const SHOP = 1.2 * V; // in the fountain
+  const BACK = 3.5 * V; // room to walk back before the next named moment
+  const out: Recall[] = [];
+  const deadIn = (side: Side, role: Role, a: number, b: number) =>
+    skirmishes.some((k) => k.side !== side && k.victim === role && k.t < b && k.t + respawnSec(k.t) > a);
+  const objectiveBy = (side: Side, a: number, b: number) =>
+    match.events.some((e) => e.side === side && e.t > a && e.t <= b && (pitOf(e) !== undefined || e.kind === 'nexus'));
+  const safe = (side: Side, t: number) =>
+    !skirmishes.some((k) => k.t > t - 3 && k.t < t + CH + SHOP) && !objectiveBy(foe(side), t, t + 60);
+  const tryRecall = (side: Side, role: Role, at: number, solo: boolean, key: number, back = BACK, together = 1): boolean => {
+    const t0 = at;
+    const t1 = t0 + CH;
+    const t2 = t1 + SHOP;
+    if (t0 < 100 || t2 + back > match.durationSec - 40) return false;
+    if (out.some((o) => o.side === side && o.role === role && Math.abs(t0 - o.t0) < (solo ? 150 : 90))) return false;
+    if (appts.some((a) => a.side === side && a.role === role && a.T > t0 - 0.3 * V && a.T < t2 + back)) return false;
+    if (deadIn(side, role, t0 - 5, t2 + back * 0.4)) return false;
+    if (!safe(side, t0)) return false;
+    // Laners and the jungler go one at a time; a team or Dragon recall is allowed to overlap itself.
+    if (solo && out.filter((o) => o.side === side && o.t0 < t2 + V && o.t2 > t0 - V).length >= together) return false;
+    out.push({ side, role, t0, t1, t2 });
+    return true;
+  };
+  // The jungler's first full clear is 12 camps of 20 seconds.
+  for (const side of ['blue', 'red'] as Side[]) tryRecall(side, 'jungle', 250 + 10 * hash01(match.durationSec, side === 'blue' ? 1 : 2), true, 1);
+  match.events.forEach((e, n) => {
+    if (!e.side) return;
+    const side = e.side;
+    const k = Math.round(e.t) + n;
+    if (e.kind === 'baron' || e.kind === 'elder') {
+      ROLES.forEach((role, i) => tryRecall(side, role, e.t + 0.8 * V + i * 0.25 * V, false, k + i, 1.2 * V));
+    } else if (e.kind === 'dragon') {
+      ROLES.forEach((role, i) => {
+        if (hash01(k, i, 3) < (role === 'jungle' ? 0.5 : 0.4)) tryRecall(side, role, e.t + 0.8 * V + i * 0.2 * V, false, k + i);
+      });
+    } else if (e.kind === 'herald' || e.kind === 'grubs') {
+      if (hash01(k, 9, 4) < 0.35) tryRecall(side, 'jungle', e.t + 0.8 * V, true, k);
+    } else if (e.kind === 'tower' && e.lane && e.lane !== 'nexus') {
+      ROLES.filter((r) => ROLE_LANE[r] === e.lane || (ROLE_LANE[r] === null && hash01(k, 5, 6) < 0.3)).forEach((role, i) => {
+        if (hash01(k, i, 7) < 0.55) tryRecall(side, role, e.t + 1.2 * V + i * 0.4 * V, true, k + i);
+      });
+    } else if ((e.kind === 'kill' || e.kind === 'firstblood') && e.killer && hash01(k, 11, 8) < 0.2) {
+      tryRecall(side, e.killer, e.t + 1.2 * V, true, k);
+    }
+  });
+  // Everyone also goes home when the gold is in: about every 8 to 10 minutes, at the first safe moment after it is due.
+  for (const side of ['blue', 'red'] as Side[]) {
+    ROLES.forEach((role, ri) => {
+      let due = 200 + 170 * hash01(match.durationSec, ri + 3, side === 'blue' ? 5 : 6);
+      for (let n = 0; due < match.durationSec - 150 && n < 8; n++) {
+        for (let tryAt = due; tryAt < due + 200; tryAt += 6) if (tryRecall(side, role, tryAt, true, n, BACK, 3)) break;
+        due += RECALL_EVERY + 150 * hash01(match.durationSec, ri + 11, n + (side === 'blue' ? 20 : 40));
+      }
+    });
+  }
+  return out.sort((a, b) => a.t0 - b.t0);
+}
+const RECALL_EVERY = 300;
 
 export function buildMapTimeline(match: MatchResult): MapTimeline {
   const events = match.events;
@@ -304,7 +381,8 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     }
     inhibMarks.push(mark);
   }
-  return { beats, towers, kills, falls, pits, skirmishes, appts, inhibs, inhibMarks };
+  const recalls = planRecalls(match, appts, skirmishes);
+  return { beats, towers, kills, falls, pits, skirmishes, appts, inhibs, inhibMarks, recalls };
 }
 
 // ---- Positions ----------------------------------------------------------------------------
@@ -312,7 +390,7 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
 // away from: sieging or defending the tower that is about to fall, contesting a neutral objective,
 // joining a skirmish. Deaths send it to the fountain until it respawns, then it walks back.
 
-export type IconState = { side: Side; role: Role; x: number; y: number; dead: boolean; hot: boolean; aura?: 'baron' | 'elder'; due?: { T: number; x: number; y: number } };
+export type IconState = { side: Side; role: Role; x: number; y: number; dead: boolean; hot: boolean; recall?: 'channel' | 'shop'; aura?: 'baron' | 'elder'; due?: { T: number; x: number; y: number } };
 
 const RING = (role: Role, r = 0.03): Pt => {
   const a = (ROLES.indexOf(role) / ROLES.length) * Math.PI * 2;
@@ -558,9 +636,20 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
         p = own;
         due = undefined;
       }
+      // 7. Recalls: channel where it stands, then sit in the fountain (the track holds it still, then moves it home).
+      let recall: IconState['recall'];
+      if (!dead) {
+        for (const rc of m.recalls) {
+          if (rc.side !== side || rc.role !== role || t < rc.t0 || t >= rc.t2) continue;
+          recall = t < rc.t1 ? 'channel' : 'shop';
+          if (recall === 'shop') p = own;
+          due = undefined;
+          break;
+        }
+      }
       const kc = m.kills.filter((k) => k.t <= t && k.side === side && k.role === role).length;
       p = add(p, wobble(role, side));
-      out.push({ side, role, ...clampPt(p), dead, hot: kc >= 3, aura: aura(side), due });
+      out.push({ side, role, ...clampPt(p), dead, hot: kc >= 3, aura: aura(side), due, recall });
     }
   }
   return out;
@@ -863,11 +952,17 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
     const next = raw.map((r, i) => {
       let o = prev[i];
       // Dead: the champion stays where it fell (grey, with an X). On respawn it reappears at the fountain and walks out.
+      if (!r.dead && r.recall === 'channel') {
+        // Recalling: stands still where it is (the channel), then it is sent home.
+        trips[i] = undefined;
+        latch[i] = undefined;
+        return { ...r, x: o.x, y: o.y, due: undefined };
+      }
       if (r.dead) {
         trips[i] = undefined;
         return { ...r, x: o.x, y: o.y, due: undefined };
       }
-      const wasDown = o.dead;
+      const wasDown = o.dead || o.recall === 'channel';
       if (wasDown) {
         const home = BASE[r.side];
         o = { ...o, x: home.x, y: home.y };

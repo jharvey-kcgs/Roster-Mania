@@ -22,6 +22,27 @@ const PIT_STYLE = {
   elder: { c: '#FF7A3D', img: require('../../assets/images/objectives/elder.png') },
 } as const;
 
+// A small pulsing "B" badge above a champion who is recalling.
+function RecallMark({ size }: { size: number }) {
+  const pulse = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => {
+    const a = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 350, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.4, duration: 350, useNativeDriver: true }),
+      ]),
+    );
+    a.start();
+    return () => a.stop();
+  }, [pulse]);
+  const d = Math.round(size * 0.5);
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -d * 0.7, alignSelf: 'center', width: d, height: d, borderRadius: d / 2, backgroundColor: '#57C7FF', borderWidth: 1, borderColor: '#FFF', alignItems: 'center', justifyContent: 'center', opacity: pulse }}>
+      <Text style={{ fontSize: d * 0.7, fontWeight: 'bold', color: '#06223A', lineHeight: d }}>B</Text>
+    </Animated.View>
+  );
+}
+
 function Icon({ icon, label, size, px, durationMs }: { icon: IconState; label: MapLabel; size: number; px: number; durationMs: number }) {
   const x = useRef(new Animated.Value(icon.x * px - size / 2)).current;
   const y = useRef(new Animated.Value(icon.y * px - size / 2)).current;
@@ -42,6 +63,7 @@ function Icon({ icon, label, size, px, durationMs }: { icon: IconState; label: M
         <View style={{ opacity: icon.dead ? 0.5 : 1 }}>
           <ChampionIcon champion={label.champion} size={size - 4} />
         </View>
+        {icon.recall === 'channel' ? <RecallMark size={size} /> : null}
         {icon.dead ? (
           <View style={[styles.deadOverlay, { borderRadius: size * 0.2 }]}>
             <Text style={[styles.deadX, { fontSize: size * 0.6 }]}>✕</Text>
