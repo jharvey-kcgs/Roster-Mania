@@ -67,6 +67,7 @@ export const VIEW_SECONDS_1X = 120;
  */
 export const viewUnit = (m: { durationSec: number }) => Math.max(m.durationSec / VIEW_SECONDS_1X, 15);
 
+export type InhibMark = { side: Side; lane: Lane; at: Pt; downAt?: number; upAt?: number };
 export type TowerMark = { side: Side; lane: Lane | 'nexus'; tier: number; at: Pt; downAt?: number };
 export type Beat = {
   t: number;
@@ -97,6 +98,8 @@ export type MapTimeline = {
   appts: Appt[];
   /** Base sieges: `side` is the attacker; they last until `until`. */
   inhibs: { t: number; side: Side; until: number }[];
+  /** The six inhibitors themselves (side = the team that owns it): standing, broken at `downAt`, back at `upAt`. */
+  inhibMarks: InhibMark[];
 };
 
 function pitOf(e: MatchEvent): PitKey | undefined {
@@ -285,7 +288,23 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
   }
   const inhibs: MapTimeline['inhibs'] = events.filter((e) => e.kind === 'inhibitor' && e.side).map((e) => ({ t: e.t, side: e.side as Side, until: e.t + 300 }));
   for (const f of falls) if (f.mark.lane === 'nexus') inhibs.push({ t: f.t, side: f.side, until: match.durationSec + 60 });
-  return { beats, towers, kills, falls, pits, skirmishes, appts, inhibs };
+  // Each inhibitor sits behind its lane's inhibitor turret; the break that follows that turret falling is its.
+  const inhibMarks: InhibMark[] = [];
+  const brokenEvents = events.filter((e) => e.kind === 'inhibitor' && e.side).map((e) => ({ t: e.t, side: e.side as Side, used: false }));
+  for (const tw of towers) {
+    if (tw.lane === 'nexus' || tw.tier !== 3) continue;
+    const mark: InhibMark = { side: tw.side, lane: tw.lane, at: lerp(tw.at, BASE[tw.side], 0.42) };
+    if (tw.downAt !== undefined) {
+      const ev = brokenEvents.find((b) => !b.used && b.side === foe(tw.side) && b.t >= (tw.downAt as number));
+      if (ev) {
+        ev.used = true;
+        mark.downAt = ev.t;
+        mark.upAt = ev.t + 300;
+      }
+    }
+    inhibMarks.push(mark);
+  }
+  return { beats, towers, kills, falls, pits, skirmishes, appts, inhibs, inhibMarks };
 }
 
 // ---- Positions ----------------------------------------------------------------------------
@@ -553,6 +572,10 @@ function lanePathOutward(mark: TowerMark): Pt {
   const P = PATHS[lane];
   const idx = mark.side === 'blue' ? 3 - mark.tier : 3 + mark.tier;
   return P[clamp(mark.side === 'blue' ? idx + 1 : idx - 1, 0, 6)];
+}
+
+export function inhibsAt(m: MapTimeline, t: number) {
+  return m.inhibMarks.map((x) => ({ ...x, down: x.downAt !== undefined && x.downAt <= t && !(x.upAt !== undefined && x.upAt <= t) }));
 }
 
 export function towersAt(m: MapTimeline, t: number) {

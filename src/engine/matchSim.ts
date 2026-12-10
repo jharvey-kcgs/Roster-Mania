@@ -280,6 +280,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   let winner: Side = 'blue';
   const towerCount = { blue: 0, red: 0 };
   const inhibCount = { blue: 0, red: 0 };
+  const inhibBack: Record<Side, number[]> = { blue: [], red: [] }; // when each inhibitor s has broken comes back
 
   // Kills: a skirmish every 45 to 110 seconds from 2:30, won by whoever is stronger right now. Each one
   // happens somewhere (a lane, or an objective pit) and only roles that could be there are in it.
@@ -478,9 +479,12 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(t, 'tower', s, `${tc.who} destroys a tower (${towerCount[s]} of 11)`, { by: tc.role, lane, tier });
     if (lane !== 'nexus' && tier === 3) {
       const ti = t + randInt(15, 45, rng);
-      inhibCount[s]++;
+      // The count is how many of the victim's inhibitors are down right now: one that has respawned no longer counts.
+      inhibBack[s] = inhibBack[s].filter((b) => b > ti);
+      inhibBack[s].push(ti + 300);
+      inhibCount[s] = inhibBack[s].length;
       const ic = credit('inhibitor', s, lane as MatchLoc, ti);
-      add(ti, 'inhibitor', s, `${ic.who} breaks an inhibitor (${inhibCount[s]} of 3)`, { by: ic.role });
+      add(ti, 'inhibitor', s, `${ic.who} breaks an inhibitor (${inhibCount[s]} of 3 down)`, { by: ic.role });
       at(ti + 300, (tt) => add(tt, 'spawn', null, `${sideName(foeOf(s))}'s inhibitor respawns`));
     }
     if (nexusDown[s] >= 2) {

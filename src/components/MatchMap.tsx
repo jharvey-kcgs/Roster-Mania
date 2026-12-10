@@ -4,7 +4,7 @@ import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/AppText';
 import { ChampionIcon } from '@/components/ChampionIcon';
 import type { IconState } from '@/engine/mapTimeline';
-import { flashesAt, pitsAt, towersAt, type MapTimeline } from '@/engine/mapTimeline';
+import { flashesAt, inhibsAt, pitsAt, towersAt, type MapTimeline } from '@/engine/mapTimeline';
 import type { MatchResult } from '@/engine/matchSim';
 import { DrakeIcon } from '@/components/DrakeIcon';
 import { SIDE_COLOR } from '@/theme/sides';
@@ -90,6 +90,19 @@ export function MatchMap({
           {tw.down ? <Text style={[styles.x, { fontSize: tower * 0.8 }]}>✕</Text> : null}
         </View>
       ))}
+      {inhibsAt(timeline, t).map((ib, i) => {
+        const sz = Math.round(tower * 0.8);
+        return (
+          <View
+            key={`inhib-${i}`}
+            style={[
+              styles.tower,
+              { width: sz, height: sz, left: ib.at.x * px - sz / 2, top: ib.at.y * px - sz / 2, borderRadius: sz / 2, transform: [{ rotate: '45deg' }], borderWidth: 1.5, borderColor: '#FFF', backgroundColor: ib.down ? 'transparent' : SIDE_COLOR[ib.side as Side], opacity: ib.down ? 0.55 : 0.95 },
+              ib.down && { borderColor: SIDE_COLOR[ib.side as Side], borderStyle: 'dashed' },
+            ]}
+          />
+        );
+      })}
       {pitsAt(match, t).map((p) => (
         <View
           key={p.key}
