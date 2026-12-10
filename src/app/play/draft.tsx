@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
@@ -9,6 +9,7 @@ import { LaneIcon } from '@/components/LaneIcon';
 import { CHAMPIONS, championRole, signatureChampions } from '@/data/champions';
 import { comfort, comfortLabel } from '@/engine/champComfort';
 import { currentStep, openRoles } from '@/engine/draft';
+import { fonts } from '@/theme/fonts';
 import { getSettings } from '@/state/settings';
 import { hasSeriesRecap, showRecap } from '@/state/recapView';
 import { hubFor, oppTeam, pickChampion, simRestOfSeries, useCurrentRun } from '@/state/currentRun';
@@ -26,6 +27,7 @@ export default function DraftScreen() {
   const [hints, setHints] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<Role | 'all'>('all');
+  const [query, setQuery] = useState('');
   // Roles you have already picked a champion for can't be filtered on any more.
   const openNow = game ? openRoles(game.draft, game.side) : [...ROLES];
   const openKey = openNow.join(',');
@@ -44,8 +46,11 @@ export default function DraftScreen() {
 
   const champions = useMemo(() => {
     const taken = new Set([...(game?.draft.taken ?? []), ...(game?.draft.locked ?? [])]);
-    return CHAMPIONS.filter((c) => !taken.has(c) && (filter === 'all' || championRole(c) === filter));
-  }, [game?.draft.taken, game?.draft.locked, filter]);
+    // Search ignores case, spaces and punctuation, so "kaisa", "Kai'Sa" and "kai sa" all find Kai'Sa.
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const q = norm(query);
+    return CHAMPIONS.filter((c) => !taken.has(c) && (filter === 'all' || championRole(c) === filter) && (!q || norm(c).includes(q)));
+  }, [game?.draft.taken, game?.draft.locked, filter, query]);
 
   if (!run || !game || !run.series) {
     return (
@@ -97,7 +102,7 @@ export default function DraftScreen() {
   );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.muted}>
         Game {gameNumber} vs {opp.name} {opp.subtitle} · You are{' '}
         <Text style={{ color: SIDE_COLOR[side], fontWeight: 'bold' }}>{side.toUpperCase()}</Text> side
@@ -224,6 +229,25 @@ export default function DraftScreen() {
             })}
           </View>
 
+          <View style={styles.searchRow}>
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search champions"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              style={styles.search}
+            />
+            {query ? (
+              <Pressable onPress={() => setQuery('')} style={styles.searchClear} hitSlop={8}>
+                <Text style={styles.searchClearText}>✕</Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {champions.length === 0 ? <Text style={styles.muted}>No champions match.</Text> : null}
           <View style={styles.grid}>
             {champions.map((c) => (
               <Pressable
@@ -295,6 +319,10 @@ const styles = StyleSheet.create({
   filterOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   filterDone: { opacity: 0.45 },
   filterTextDone: { textDecorationLine: 'line-through' },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  search: { flex: 1, height: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, color: colors.text, fontSize: 17, fontFamily: fonts.regular },
+  searchClear: { width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  searchClearText: { fontSize: 16, color: colors.textMuted },
   filterText: { fontSize: 15, fontWeight: 'bold' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   champ: { width: '31.5%', paddingVertical: 10, paddingHorizontal: 6, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 4 },
