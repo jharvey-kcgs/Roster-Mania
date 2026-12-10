@@ -4,17 +4,18 @@ import { useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
 import { Text } from '@/components/AppText';
+import { BracketView } from '@/components/BracketView';
 import { LaneIcon } from '@/components/LaneIcon';
 import { TeamLogo } from '@/components/TeamLogo';
 import { REGIONS } from '@/data/regions';
 import { isSeasonOver, standings, userPair } from '@/engine/season';
-import { nextMatch, participants } from '@/engine/playoffs';
 import { addRun } from '@/state/runHistory';
 import { getSettings } from '@/state/settings';
 import {
   clearRun,
   getCurrentRun,
   isRunEnded,
+  playoffSeriesRecap,
   markRecorded,
   playerPlacement,
   simNextSeries,
@@ -187,7 +188,6 @@ export default function SeasonScreen() {
         </View>
       ) : null}
 
-      {run.playoffs ? <AppButton variant="secondary" label="VIEW BRACKET" onPress={() => router.push('/play/bracket')} /> : null}
 
       {run.playoffs && run.playoffMatch ? (
         <View style={styles.card}>
@@ -281,29 +281,17 @@ export default function SeasonScreen() {
         <>
           <Text style={styles.cardLabel}>PLAYOFF BRACKET</Text>
           <View style={styles.card}>
-            {run.playoffs.defs.map((def) => {
-              const po = run.playoffs as NonNullable<typeof run.playoffs>;
-              const res = po.results[def.id];
-              const nm = nextMatch(po);
-              if (def.id === 'GF2' && !res && nm?.def.id !== 'GF2') return null;
-              const teams = res ? ([res.a, res.b] as [number, number]) : participants(po, def);
-              const name = (i: number | undefined) => (i === undefined ? 'TBD' : season.teams[i].name);
-              const mine = teams?.includes(0);
-              return (
-                <View key={def.id} style={[styles.bracketRow, mine && styles.rowMe]}>
-                  <Text style={styles.bracketLabel}>{def.label.toUpperCase()}</Text>
-                  <View style={styles.bracketTeams}>
-                    <Text numberOfLines={1} style={[styles.bracketName, res && res.winsA > res.winsB && styles.bracketWin]}>
-                      {name(teams?.[0])}
-                    </Text>
-                    <Text style={styles.bracketScore}>{res ? `${res.winsA}-${res.winsB}` : 'vs'}</Text>
-                    <Text numberOfLines={1} style={[styles.bracketName, { textAlign: 'right' }, res && res.winsB > res.winsA && styles.bracketWin]}>
-                      {name(teams?.[1])}
-                    </Text>
-                  </View>
-                </View>
-              );
-            })}
+            <BracketView
+              state={run.playoffs}
+              name={(i) => season.teams[i].name}
+              onOpen={(def, rec) => {
+                const recap = playoffSeriesRecap(run, def.id, def.label, rec.a, rec.b);
+                if (recap) {
+                  showRecap(recap, '/play/season');
+                  router.push('/play/series-recap');
+                }
+              }}
+            />
           </View>
         </>
       ) : null}
