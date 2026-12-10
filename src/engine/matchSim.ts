@@ -135,13 +135,13 @@ const CREDIT_WEIGHT: Record<'grubs' | 'herald' | 'dragon' | 'baron' | 'elder' | 
 
 /** Who can plausibly be where: a kill, tower or objective is credited to roles that are actually there. */
 const AFFINITY: Record<MatchLoc, Record<Role, number>> = {
-  top: { top: 1, jungle: 0.55, mid: 0.25, adc: 0.04, support: 0.06 },
-  mid: { top: 0.15, jungle: 0.5, mid: 1, adc: 0.18, support: 0.12 },
-  bot: { top: 0.04, jungle: 0.5, mid: 0.2, adc: 1, support: 0.8 },
-  dragon: { top: 0.2, jungle: 0.9, mid: 0.5, adc: 0.9, support: 0.7 },
+  top: { top: 1, jungle: 0.6, mid: 0.35, adc: 0.12, support: 0.16 },
+  mid: { top: 0.3, jungle: 0.6, mid: 1, adc: 0.3, support: 0.28 },
+  bot: { top: 0.12, jungle: 0.6, mid: 0.3, adc: 1, support: 0.85 },
+  dragon: { top: 0.3, jungle: 0.9, mid: 0.6, adc: 0.9, support: 0.75 },
   baron: { top: 0.6, jungle: 0.9, mid: 0.6, adc: 0.7, support: 0.5 },
-  herald: { top: 0.7, jungle: 0.9, mid: 0.5, adc: 0.2, support: 0.3 },
-  grubs: { top: 0.7, jungle: 0.9, mid: 0.5, adc: 0.2, support: 0.3 },
+  herald: { top: 0.7, jungle: 0.9, mid: 0.55, adc: 0.3, support: 0.4 },
+  grubs: { top: 0.7, jungle: 0.9, mid: 0.55, adc: 0.3, support: 0.4 },
   elder: { top: 0.3, jungle: 0.9, mid: 0.5, adc: 0.9, support: 0.7 },
 };
 const FIGHT_CHANCE: Partial<Record<MatchLoc, number>> = { dragon: 0.45, baron: 0.8, elder: 0.8, herald: 0.35 };
