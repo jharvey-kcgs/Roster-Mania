@@ -38,9 +38,9 @@ Only a small amount of game state is saved locally:
 
 1. **Your run history** — the region, roster, regular-season record, and
    where each run ended (for example, Swiss stage or Champion). The Home
-   screen shows your last three runs.
+   screen shows your last five runs.
 2. **Your settings** — match viewer speed, whether to skip the viewer,
-   and whether draft hints are shown.
+   whether draft hints and rating hints are shown.
 3. **An in-progress run**, if the app saves one so you can resume after
    closing it.
 
