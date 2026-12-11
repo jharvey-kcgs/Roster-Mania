@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppButton } from '@/components/AppButton';
@@ -11,10 +11,13 @@ import { ALL_TEAMS, getTeamsForRegion } from '@/data/teams';
 import { drawTeams } from '@/engine/rosterDraw';
 import { ratingTier, rosterOverall, synergyBonus, synergyPairs } from '@/engine/ratings';
 import { startRun } from '@/state/currentRun';
+import { REROLLS_PER_RUN, clearDraft, loadDraft, saveDraft } from '@/state/draftSave';
 import { getSettings } from '@/state/settings';
 import { colors } from '@/theme/colors';
 import { ROLES, ROLE_LABELS, type Role, type RunPlayer } from '@/types/run';
 import type { TeamEntry } from '@/types/team';
+
+const REROLL_IMG = require('../../../assets/images/reroll.png');
 
 // Roster draft: five draws, free choice of role. Each draw shows three
 // different Worlds teams. Tap a team to open its five starters, tap one
@@ -35,11 +38,56 @@ export default function RosterDraftScreen() {
 
   const [picks, setPicks] = useState<RunPlayer[]>([]);
   const [options, setOptions] = useState<TeamEntry[]>(() => drawTeams(pool, 3));
+  const [rerollsLeft, setRerollsLeft] = useState(REROLLS_PER_RUN);
+  const [openTeam, setOpenTeam] = useState<TeamEntry | null>(null);
+  // The draft is saved after every change, so leaving the app can't be used to reroll or to back out of a team.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const saved = regionConfig ? await loadDraft(regionConfig.id) : null;
+      if (!alive) return;
+      if (saved) {
+        const byId = new Map(pool.map((t) => [t.id, t]));
+        const opts = saved.optionIds.map((id) => byId.get(id)).filter((t): t is TeamEntry => !!t);
+        if (opts.length === saved.optionIds.length) {
+          setPicks(saved.picks);
+          setOptions(opts);
+          setRerollsLeft(saved.rerollsLeft);
+          setOpenTeam(saved.lockedTeamId ? byId.get(saved.lockedTeamId) ?? null : null);
+        }
+      }
+      setLoaded(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [regionConfig, pool]);
   const [ratingHints, setRatingHints] = useState(false);
   useEffect(() => {
     void getSettings().then((s) => setRatingHints(s.ratingHints));
   }, []);
-  const [openTeam, setOpenTeam] = useState<TeamEntry | null>(null);
+
+  useEffect(() => {
+    if (!loaded || !regionConfig) return;
+    saveDraft(regionConfig.id, { picks, optionIds: options.map((t) => t.id), lockedTeamId: openTeam?.id ?? null, rerollsLeft });
+  }, [loaded, regionConfig, picks, options, openTeam, rerollsLeft]);
+
+  // Once a team is chosen there is no way back: block the Android back button too.
+  const locked = !!openTeam;
+  useEffect(() => {
+    if (!locked) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, [locked]);
+
+  const reroll = () => {
+    if (rerollsLeft <= 0 || openTeam) return;
+    // A fresh three, never the teams just shown when the pool is big enough.
+    const fresh = pool.filter((t) => !options.some((o) => o.id === t.id));
+    setOptions(drawTeams(fresh.length >= 3 ? fresh : pool, 3));
+    setRerollsLeft((n) => n - 1);
+  };
 
   const openRoles = ROLES.filter((r) => !picks.some((p) => p.role === r));
   const done = openRoles.length === 0;
@@ -65,18 +113,14 @@ export default function RosterDraftScreen() {
 
   const pairs = done ? synergyPairs(picks, ALL_TEAMS) : [];
 
-  const restart = () => {
-    setPicks([]);
-    setOpenTeam(null);
-    setOptions(drawTeams(pool, 3));
-  };
+  if (!loaded) return <View style={styles.screen} />;
 
   if (openTeam && !done) {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-        <Stack.Screen options={{ title: `${openTeam.name} ${openTeam.year}` }} />
+        <Stack.Screen options={{ title: `${openTeam.name} ${openTeam.year}`, headerBackVisible: false, gestureEnabled: false }} />
         <Text style={styles.title}>Choose a player</Text>
-        <Text style={styles.muted}>Tap a player to add him to your roster. Draw {picks.length + 1} of {ROLES.length}.</Text>
+        <Text style={styles.muted}>You picked this team, so choose one of its players. Draw {picks.length + 1} of {ROLES.length}.</Text>
         <TeamCard team={openTeam} openRoles={openRoles} />
         {ROLES.map((r) => {
           const open = openRoles.includes(r);
@@ -100,7 +144,6 @@ export default function RosterDraftScreen() {
             </Pressable>
           );
         })}
-        <AppButton label="BACK TO TEAMS" variant="secondary" onPress={() => setOpenTeam(null)} />
       </ScrollView>
     );
   }
@@ -140,9 +183,20 @@ export default function RosterDraftScreen() {
               Draw {picks.length + 1} of {ROLES.length}
             </Text>
             <Text style={styles.muted}>
-              Tap a team to see its five players and pick one.
+              Tap a team to pick it. You can't go back, so choose one of its players.
             </Text>
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={rerollsLeft <= 0}
+            onPress={reroll}
+            style={({ pressed }) => [styles.reroll, rerollsLeft <= 0 && styles.rerollEmpty, pressed && styles.playerRowPressed]}
+          >
+            <Image source={REROLL_IMG} style={styles.rerollIcon} />
+            <Text style={styles.rerollText}>REROLL TEAMS</Text>
+            <Text style={styles.rerollCount}>{rerollsLeft} / {REROLLS_PER_RUN}</Text>
+          </Pressable>
 
           {options.map((team) => (
             <TeamCard key={team.id} team={team} openRoles={openRoles} onPress={() => setOpenTeam(team)} />
@@ -183,11 +237,11 @@ export default function RosterDraftScreen() {
             label="START SEASON"
             onPress={() => {
               if (!regionConfig) return;
-              startRun(regionConfig.id, picks);
+              startRun(regionConfig.id, picks, REROLLS_PER_RUN - rerollsLeft);
+              clearDraft(regionConfig.id);
               router.replace('/play/season');
             }}
           />
-          <AppButton label="DRAFT AGAIN" variant="secondary" onPress={restart} />
           <AppButton label="HOME" variant="secondary" onPress={() => router.replace('/')} />
         </>
       )}
@@ -210,6 +264,21 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     padding: 14,
   },
+  reroll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  rerollEmpty: { opacity: 0.4, borderColor: colors.border },
+  rerollIcon: { width: 26, height: 26 },
+  rerollText: { flex: 1, fontSize: 18, fontWeight: 'bold' },
+  rerollCount: { fontSize: 20, fontWeight: 'bold', color: colors.accent },
   playerRowClosed: { opacity: 0.4, borderColor: colors.border },
   playerRowPressed: { opacity: 0.8 },
   playerRowText: { flex: 1 },

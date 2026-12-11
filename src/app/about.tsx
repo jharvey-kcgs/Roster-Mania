@@ -20,7 +20,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Do I lose my run if I close the app?',
-    a: 'No. Your run is saved automatically after every pick, game and series, and a Continue Run button appears on the home screen. You can keep one run going in each region at the same time (say LCK and LEC) and switch between them from the Continue Run screen. Only the roster draft itself is not saved, so finish your five picks before closing. A run that has ended (missed the playoffs, or finished Worlds) is not kept; a run that has qualified for Worlds stays saved until Worlds is over.',
+    a: 'No. Your run is saved automatically after every pick, game and series, and a Continue Run button appears on the home screen. You can keep one run going in each region at the same time (say LCK and LEC) and switch between them from the Continue Run screen. The roster draft is saved too, including your rerolls left and a team you have already picked, so closing the app does not change your options. A run that has ended (missed the playoffs, or finished Worlds) is not kept; a run that has qualified for Worlds stays saved until Worlds is over.',
   },
   {
     q: 'What is the map in the match viewer?',

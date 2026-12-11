@@ -21,9 +21,10 @@ const STEPS: Step[] = [
       'You build a five-player roster in five draws, and you choose the order. ' +
       'Each draw shows three team cards from past years, such as MAD Lions 2021. Every card shows the ' +
       'team, the year and all five starters with their lane icons. Tap the team you ' +
-      'like and a screen opens with its five starters. Tap the player you want for any role you still ' +
-      'need: a Mid first and a Jungle next is fine. Roles you have filled are dimmed. After each pick ' +
-      'you return to three new teams.',
+      'like and you are locked into it: there is no going back to the list, so pick one of its five ' +
+      'starters for any role you still need (a Mid first and a Jungle next is fine; filled roles are dimmed). ' +
+      'After each pick you get three new teams. Don\'t like the three on offer? You have 3 rerolls for the ' +
+      'whole draft, so use them wisely.',
     ready: true,
   },
   {

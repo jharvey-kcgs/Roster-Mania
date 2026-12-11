@@ -59,6 +59,8 @@ export type CurrentRun = {
   playoffMatch?: { def: MatchDef; teams: [number, number] };
   /** The Worlds tournament, once the player has qualified and entered it. */
   worlds?: WorldsState;
+  /** Roster-draft rerolls used (of 3) when the roster was built. */
+  rerollsUsed?: number;
   /** True once this run's result has been written to run history. */
   recorded?: boolean;
   /** The recap of the series the player just finished. */
@@ -182,7 +184,7 @@ export function useCurrentRun(): CurrentRun | null {
 const rng = Math.random;
 const foe = (s: Side): Side => (s === 'blue' ? 'red' : 'blue');
 
-export function startRun(regionId: RegionId, roster: RunPlayer[]) {
+export function startRun(regionId: RegionId, roster: RunPlayer[], rerollsUsed = 0) {
   const region = REGIONS.find((r) => r.id === regionId);
   if (!region) return;
   const season = createSeason(region, roster, getTeamsForRegion(regionId), ALL_TEAMS, rng);
@@ -191,6 +193,7 @@ export function startRun(regionId: RegionId, roster: RunPlayer[]) {
     roster,
     synergy: season.teams[0].synergy,
     season,
+    rerollsUsed,
   });
 }
 
@@ -204,7 +207,7 @@ export function clearRun() {
 export async function deleteAllSavedRuns() {
   set(null);
   try {
-    await AsyncStorage.multiRemove([LEGACY_KEY, ...REGIONS.map((r) => slotKey(r.id))]);
+    await AsyncStorage.multiRemove([LEGACY_KEY, ...REGIONS.map((r) => slotKey(r.id)), ...REGIONS.map((r) => `rosterMania.draft.${r.id}`)]);
   } catch {
     // Nothing more we can do; the next list will drop anything unreadable.
   }
