@@ -1,20 +1,30 @@
 # Roster Mania — Developer Guide & Documentation
 
+**Roster Mania** is a free, ad-free, offline fan-made roguelike for League of Legends esports fans.
+
+| | |
+|---|---|
+| **Website** | **https://jharvey-kcgs.github.io/Roster-Mania/** |
+| Privacy Policy | https://jharvey-kcgs.github.io/Roster-Mania/privacy.html |
+| Terms of Use | https://jharvey-kcgs.github.io/Roster-Mania/terms.html |
+| Contact | JHarvey.appdeveloper@gmail.com |
+
+*Unofficial fan project. Not endorsed by or affiliated with Riot Games. The app makes no network requests and does not use the Riot Games API.*
+
 *A solo-built project — this doc serves as both working documentation for
 myself (commands, gotchas, decisions, what's still open) and an
 overview for anyone else looking at the repo.*
 
-> **Where this stands right now:** scaffold in place, game not built. The
-> Expo SDK 58 project runs (typechecked, bundled, and both app variants
-> validated): Home with run history, Settings, About & FAQ, a placeholder
-> region list driven by the real season rules, Rajdhani, the theme, the
-> versioning scripts and the EAS config. A first roster draft works
-> end to end on real Worlds team-years (team cards with lane icons), and
-> a full regional season is playable: Season Hub, champion draft, match viewer
-> and recap. The double-elimination playoffs and Worlds (Play-Ins, Swiss, Knockout) are
-> playable too, with a Watch option for the other matches. Anything
-> marked *(proposed)* is the plan, not the repo. The full spec lives in
-> `Roster-Mania-Roadmap.md` (kept local, not in the repo — see `.gitignore`).
+> **Where this stands right now (December 2026):** the game is playable end
+> to end: roster draft (3 rerolls, a team you tap is locked in, the draft is
+> saved), regional season, champion draft with search and Fearless rules, an
+> animated match minimap, Game and Series Recaps, regional double-elimination
+> playoffs and Worlds (Play-Ins, Swiss, Knockout). A TestFlight build is in
+> Beta App Review, and a Riot Developer Portal application is pending with a
+> landing site on GitHub Pages (see [Section 11](#11-testflight--release-readiness)).
+> Benched until Riot answers: a Season Recap with a shareable image. The full
+> spec and decision log live in `Roster-Mania-Roadmap.md` (kept local, not in
+> the repo; see `.gitignore`).
 
 ## Table of Contents
 
@@ -43,15 +53,16 @@ Built with React Native + Expo, developed on Windows. Everything ships in
 the app itself — there's no server this project depends on, and nothing
 it collects or transmits about you.
 
-**What's planned for v1, for anyone skimming this for the first time:**
+**What's in the game, for anyone skimming this for the first time:**
 - Six selectable regions on a world map (NA, EU, KR, CN, LCP, BR)
 - A roster draft: five draws, three random Worlds teams per draw, pick one
-  player per role
+  player per role. You get 3 rerolls for the whole draft, tapping a team locks
+  you into it, and the draft is saved if you close the app
 - A regional season of best-of-3 series against random teams, then a
   best-of-5 double-elimination playoff bracket
 - A mandatory champion draft before every game (pro order, 10 bans and
-  10 picks) — bans are automatic, your picks are yours
-- An animated minimap in the match viewer: the ten champion icons hold lanes, siege and defend towers (what the text says is what the map shows, and tapping any event in the recap timeline shows that moment on the map), fall back to the base when it is sieged, contest dragon, Baron, Herald, grubs and Elder (with their icons on the map) and run to every fight, turrets fade as they fall, and a short ticker shows only the key moments; the recap shows the end-of-game map and keeps the full timeline behind a tap
+  10 picks) — bans are automatic, your picks are yours; search by name, filter by role, and optional Fearless rules lock champions for the rest of a series
+- An animated minimap in the match viewer: the ten champion icons hold lanes, siege and defend towers (what the text says is what the map shows, and tapping any event in the recap timeline shows that moment on the map), fall back to the base when it is sieged, contest dragon, Baron, Herald, grubs and Elder (with their icons on the map) and run to every fight, turrets fade as they fall, champions recall to base to spend gold, and banners show Aces, Pentakills, Baron and Elder; the recap shows the end-of-game map and keeps the full timeline behind a tap
 - A skippable match viewer and a recap screen, with objective spawns on the real timers, drake counts shown as element icons, objectives that change the game (Grubs, Herald, drakes, Baron and Elder give real buffs that snowball a lead and give a team behind a comeback chance), a live scoreboard (kills, gold lead, towers, inhibitors, Void Grubs, drakes, Herald, Baron, Elder per side); the recap shows a stat strip (time, kills, gold, towers, drakes, Baron, Elder), Player of the Game, and per-player K/D/A, CS and gold that add up to the team total with a gold-sources breakdown
 - Worlds: 19 teams (3 each from LCS, LEC and LCP, 4 each from LCK and LPL, 2 from CBLOL), random squads for every team but yours. Play-Ins (4 teams, Bo3 double elimination, 1 advances), Swiss (16 teams, Bo1, Bo3 at a win or a loss from the end, 3 wins advance, 3 losses out), Knockout (8 teams, Bo5 double elimination). Worlds is played match by match from the very first Play-In game (the Worlds hub always shows the next match, yours or not): see both rosters, watch the bans, picks and game, skip a game, or skip the rest of the current stage; Standings shows Play-Ins and Knockout brackets and a Swiss table, and reopens finished series recaps
 - Every series is optional: play game 1, then SIM REST OF SERIES, or sim the whole series from the draft screen or the hub
@@ -150,11 +161,13 @@ src/
                                       How To Play, last 5 runs, footer links
     continue.tsx                     Continue Run: a card + recap per saved run
     howto.tsx                        How to Play: step-by-step walkthrough;
-                                      each step is flagged PLAYABLE NOW or
+                                      a step that isn't built yet is flagged
                                       COMING SOON (flip `ready` as it's built)
     settings.tsx                     Viewer speed, always-skip-viewer, draft
-                                      hints (default on), About link, clear
-                                      run history, delete all saved runs
+                                      hints (default on), Fearless draft
+                                      (default on), rating hints (default off),
+                                      About link, clear run history, delete
+                                      all saved runs
     about.tsx                        About + FAQ + version/variant + the
                                       fan-project disclaimer
     play/
@@ -162,7 +175,8 @@ src/
                                       region (or its button), see its season
                                       rules, then start the draft
       roster.tsx                     Roster draft: five draws, three team
-                                      cards each, one player per role.
+                                      cards each, one player per role, 3
+                                      rerolls, locked team pick, autosaved.
                                       Teams come from data/teams.ts
       season.tsx                     Season hub: next opponent, PLAY / SIM
                                       buttons, SAVE RUN (back to Home) / ABANDON
@@ -172,7 +186,8 @@ src/
       match.tsx                      Match viewer (1x/2x, skip, banners), stays on
                                       the map at game end; recap has the full timeline
       worlds.tsx, specdraft.tsx, standings.tsx   (Worlds hub, draft replay, results)
-      summary.tsx                    (planned)
+      series-recap.tsx               Series Recap: every game, Player of the Series
+      season-recap.tsx               (benched: Season Recap with a shareable image)
 
   components/
     AppText.tsx                      Drop-in replacement for RN's <Text> —
@@ -185,6 +200,9 @@ src/
                                       (`assets/images/minimap.png`, Riot
                                       art, in-game only), turret marks and
                                       the ten champion icons
+    BracketView.tsx                  Playoff / Play-Ins / Knockout brackets
+                                      (inline on the Season Hub) and the Swiss table
+    DrakeIcon.tsx                    The six drake element icons
     LaneIcon.tsx                     Role icon for Top / Jungle / Mid / ADC /
                                       Support (optional `dimmed` for an
                                       unfilled roster slot)
@@ -205,7 +223,12 @@ src/
   state/
     runHistory.ts                    AsyncStorage: last 5 runs, newest first, deduped
     settings.ts                      AsyncStorage: viewer speed, skip viewer,
-                                      draft hints
+                                      draft hints, Fearless draft, rating hints
+    draftSave.ts                     The roster draft in progress (picks, teams
+                                      on offer, locked team, rerolls left),
+                                      `rosterMania.draft.<REGION>`
+    recapView.ts, spectate.ts        Hand-off state for the recap and Worlds
+                                      watch screens
 
   theme/
     colors.ts                        Dark-only palette (original)
@@ -232,10 +255,16 @@ src/
     ratings.ts                       Tiers, roster overall, chemistry
     champComfort.ts                  Champion comfort (0-1) and its rating effect
     draft.ts                         Pro draft order, auto bans, AI picks
-    matchSim.ts                      Win probability (WIN_K), match timeline
+    matchSim.ts                      Win probability (WIN_K), the time-ordered
+                                      game sim (kills, objectives, towers, gold)
+    mapTimeline.ts                   Map presentation layer: icon tracks, pathing
+                                      around turrets, recalls, inhibitors
+    recap.ts                         Game and series summaries, Player of the
+                                      Game / Series
+    swiss.ts, worlds.ts, spectate.ts Swiss stage, Worlds state machine, watch/skip
     season.ts                        Schedule (round robin), standings, sims
     playoffs.ts                      Double-elimination bracket (6 or 8 teams)
-    (planned) compBonus, swiss, worlds
+    (planned) compBonus
 
 assets/
   icon.png, adaptive-icon.png       App icon (gold shield with five player
@@ -246,6 +275,8 @@ assets/
   images/lanes/                     top, jungle, mid, adc, support (256 px
                                      transparent PNGs, gold/brown)
 
+index.html, privacy.html, terms.html, style.css   Landing site served by GitHub Pages
+riot.txt                             Riot Developer Portal verification code (keep it)
 scripts/bump-version.js              Same as League Base / Cooking Base
 scripts/data-build/build-champions.py  Rebuilds data-src/champion-stats.json from the
                                       Oracle's Elixir CSVs (`python scripts/data-build/build-champions.py <csv-folder>`)
@@ -273,7 +304,7 @@ Project root also has `app.config.js`, `eas.json`, `version.json`
 `scripts/bump-version.js` — same pattern as League Base; see
 [Versioning](#versioning-and-build-commands) in Section 11.
 
-### Where to make common changes *(proposed)*
+### Where to make common changes
 
 - **Change a screen** → the matching file in `src/app/`
 - **Change game rules** (slots, series counts, formats) → `src/engine/` and
@@ -290,8 +321,8 @@ Project root also has `app.config.js`, `eas.json`, `version.json`
   `src/app/howto.tsx`, add or edit its entry in the FAQ in
   `src/app/about.tsx`, and update this README's structure and status.
 - **Anything that touches the network, data sources or permissions** →
-  `PRIVACY.md` and the App Store privacy answers in
-  `Roster-Mania-Store-Info.md`.
+  `PRIVACY.md`, `privacy.html` (the Pages site) and the App Store privacy
+  answers in `Roster-Mania-Store-Info.md`.
 - **A feature or number that's in the store description** (years covered,
   regions, formats) → `Roster-Mania-Store-Info.md`.
 - **Decisions, scope, open questions** → `Roster-Mania-Roadmap.md` (and its
@@ -418,12 +449,13 @@ Teams without a logo show their initials in a gold circle.
 
 ## 8. The game engine
 
-*(Proposed.)* All rules live in `src/engine/` as pure functions so they can
+All rules live in `src/engine/` as pure functions so they can
 be unit-tested and simulated tens of thousands of times without a screen.
 
-- **Roster draft:** five draws, three random distinct Worlds teams per draw. Free choice of role: tap a team, a screen opens with its five starters, tap one for any open role to draft him, then three new teams appear.
-- **Season:** one Bo3 per opponent (capped at 10), standings by series
-  wins, then game differential, then head-to-head.
+- **Roster draft:** five draws, three random distinct Worlds teams per draw. Free choice of role: tap a team, a screen opens with its five starters, tap one for any open role to draft him, then three new teams appear. 3 rerolls for the whole draft; a tapped team is locked in (no back); autosaved (`state/draftSave.ts`).
+- **Season:** Bo3 series using the real lolesports counts (NA 7, EU 9, KR 26,
+  CN 14, LCP 7, BR 7), standings by series wins, then game differential,
+  then head-to-head.
 - **Playoffs:** double elimination, every series Bo5 (`engine/playoffs.ts`):
   6 teams in the 8-team leagues, 8 elsewhere, single Bo5 grand final (no reset). Placement
   decides Worlds: top 3 for LCS/LEC/LCP, top 4 for LCK/LPL, top 2 for CBLOL.
@@ -440,6 +472,11 @@ be unit-tested and simulated tens of thousands of times without a screen.
   Play-Ins. Other teams are random squads; their series are decided on ratings
   up front, and WATCH rebuilds a game (drafts and all) that agrees with the
   recorded result. Nothing is played ahead: `WorldsState.next` is the next match and `live` holds an other-teams series being watched or skipped game by game (decided when first touched). Skip Stage plays the other teams' matches of the current stage and stops at your own series or the stage's end. Code: `engine/worlds.ts`, `swiss.ts`, `spectate.ts`; screens `play/worlds.tsx`, `play/specdraft.tsx` and `play/standings.tsx`.
+- **Game sim:** `generateMatch` plays a game out in time order: kills, towers,
+  objectives (real timers), gold, respawns, Nexus; the draft gap is damped so
+  the win rate tracks the draft odds. The map (`mapTimeline.ts`) only
+  presents what the sim decided and never changes the result. Viewer pacing is
+  120 s at 1x and 60 s at 2x for any game length.
 - **Series options:** `finishGame(simRest)` and `simRestOfSeries()` sim the
   rest of any series on rating alone.
 
@@ -462,8 +499,9 @@ rating, the team rating (average of the five) and a chemistry bonus (+1 per
 pair of former teammates, capped at +3, starting values). An optional
 Settings switch, *Rating hints* (off by default), shows a coarse tier next to
 each player on the team screen: S 94+, A 87+, B 79+, C 71+, D below. The
-helpers are in `src/engine/ratings.ts`. Difficulty is not tuned yet; that
-comes from simulating runs once the season engine exists.
+helpers are in `src/engine/ratings.ts`. In-game win rates are calibrated against the draft odds
+(`scripts/simulate-game.ts`); further difficulty tuning (`WIN_K`,
+`GAP_DAMPING`) is done by simulation, not by feel.
 
 As in League Base, don't trust a guess about data quality: spot-check the
 computed ratings against known greats after every rebuild, and bump the
@@ -541,8 +579,8 @@ constant.
 ### Gotcha #9: Don't tune by feel — simulate
 
 Balance constants (the win-probability scale, comfort weight, comp bonus)
-should be tuned with `scripts/simulate-runs.ts` over tens of thousands of
-runs, not by playing a few games. Check that an average roster rarely wins
+should be tuned with `scripts/simulate-season.ts` and `scripts/simulate-game.ts` over
+thousands of games, not by playing a few games. Check that an average roster rarely wins
 Worlds, an elite roster wins it often, and no region is wildly easier to
 qualify from.
 
@@ -560,12 +598,11 @@ Don't bump either one on its own.
 
 ## 11. TestFlight / Release readiness
 
-Current status, as of this writing: **config ready, no build yet.**
-`app.config.js` validates for both variants (UAT: `com.JHarvey.RosterMania`,
-Store: `com.JHarvey.RosterManiaStore`), the Metro bundle builds, and the
-native config plugins (Router, fonts, splash) run cleanly. Still to do:
-`eas init` (paste the projectId into `app.config.js` by hand) and run the first
-`npm run build:uat`.
+Current status (December 2026): **a UAT build is on TestFlight, in Beta App
+Review.** `app.config.js` validates for both variants (UAT:
+`com.JHarvey.RosterMania`, Store: `com.JHarvey.RosterManiaStore`). Still to
+do: `eas init` (paste the projectId into `app.config.js` by hand), the App
+Store listing, and iPad screenshots.
 
 Setup, following League Base's:
 
@@ -586,6 +623,18 @@ Setup, following League Base's:
   patterns as League Base.
 - **App Store Connect metadata** — drafted separately in
   `Roster-Mania-Store-Info.md`, not checked into this repo.
+- **Riot Developer Portal and the landing site.** Riot's Legal Jibber Jabber
+  does not allow app-store projects without a written license or a valid API
+  key, and prohibits Riot IP in games and apps, so a production key
+  application is pending (the app itself calls no Riot API). The site in the
+  repo root (`index.html`, `privacy.html`, `terms.html`, `style.css`) is
+  served by GitHub Pages from `main` at
+  `https://jharvey-kcgs.github.io/Roster-Mania/`, and `riot.txt` is the
+  portal's verification file (it must hold only the product's code). Every
+  push to `main` triggers a harmless Pages deploy. The public TestFlight link
+  goes to Riot only. The Riot-owned art in the game (champion and lane icons,
+  minimap, objective and drake art, recall icon) is used only inside the
+  game, with no Riot logos. See the roadmap, decision 22.
 
 ### Versioning and build commands
 
@@ -606,18 +655,19 @@ locally on-device via AsyncStorage, never transmitted anywhere.
 
 ---
 
-## 12. Roadmap (genuinely open, not yet built)
+## 12. Roadmap (what's open)
 
-- **Data pipeline next:** JSON schema, `build-ratings.ts`, spot-check
-  ratings against known greats.
-- **Headless engine** with unit tests and a Monte Carlo balance script,
-  before any real UI.
-- **Decided:** TCL / CIS / LLA / OCE teams are ignored; season lengths are
-  the real lolesports counts (LCS 7, LEC 9, LCP 7, LPL 14, LCK 26, CBLOL 7);
-  Rajdhani; draft hints default on; `supportsTablet` stays true (so an iPad
-  screenshot set is required).
-- **Still open** (tracked in `Roster-Mania-Roadmap.md`): whether Play-Ins get
-  the faithful two-stage format, and how to keep the 26-series LCK season
-  from feeling endless.
-- Parked ideas: a "Fearless" draft mode (no repeat champions across a
-  series), direct champion-vs-champion counters, a double-stage Play-Ins.
+- **Waiting on Riot:** the production key application and App Note (decision
+  22 in the roadmap). The answer decides whether the Riot art stays and
+  whether a store release is allowed.
+- **Benched: Season Recap** with a shareable PNG (team, Player of the Game /
+  Series per player, best champion, rerolls used, Fearless and hint settings).
+  Fully planned in the roadmap; it waits on Riot's answer because a share
+  image is public.
+- **Not built:** champion composition bonus (`compBonus`), the slow zoom into
+  a region on the world map, an "Are you sure?" confirm on ABANDON RUN.
+- **Release chores:** `eas init`, App Store listing, iPad screenshots.
+- **Open design question:** how to keep the 26-series LCK season from feeling
+  endless (the SIM buttons are the stopgap).
+- **Parked ideas:** direct champion-vs-champion counters, a double-stage
+  Play-Ins.

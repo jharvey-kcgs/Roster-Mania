@@ -44,8 +44,7 @@ const STEPS: Step[] = [
       'so everyone starts on an even footing. ' +
       'The number of series matches the real league: for example 7 in North America and 26 in Korea. ' +
       'Each series is a Season Hub visit: see your next opponent, then play it, or simulate it to save time ' +
-      '(handy in a 26-series Korean season). Finish in the top spots of the standings to reach the playoffs. ' +
-      '(The playoffs themselves are coming soon; for now a season ends with the standings.)',
+      '(handy in a 26-series Korean season). Finish in the top spots of the standings to reach the playoffs.',
     ready: true,
   },
   {
@@ -118,15 +117,15 @@ export default function HowToPlayScreen() {
             <Text style={styles.title}>{step.title}</Text>
           </View>
           <Text style={styles.body}>{step.body}</Text>
-          <Text style={[styles.pill, step.ready ? styles.pillReady : styles.pillSoon]}>
-            {step.ready ? 'PLAYABLE NOW' : 'COMING SOON'}
-          </Text>
+          {!step.ready && <Text style={[styles.pill, styles.pillSoon]}>COMING SOON</Text>}
         </View>
       ))}
 
-      <Text style={styles.footnote}>
-        Roster Mania is still being built. Steps marked Coming Soon describe how the game will work.
-      </Text>
+      {STEPS.some((st) => !st.ready) && (
+        <Text style={styles.footnote}>
+          Roster Mania is still being built. Steps marked Coming Soon describe how the game will work.
+        </Text>
+      )}
     </ScrollView>
   );
 }
