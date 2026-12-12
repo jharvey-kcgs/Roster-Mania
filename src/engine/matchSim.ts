@@ -493,7 +493,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       winner = s;
       // The team has to walk in: never sooner than a map crossing after its last fight or objective.
       endT = Math.max(t + randInt(40, 80, rng), lastObjective + Math.round(1.2 * crossingSec(t)));
-      add(endT, 'nexus', s, `${credit('nexus', s, undefined, endT).who} destroys the Nexus. Victory!`);
+      const nc = credit('nexus', s, undefined, endT);
+      add(endT, 'nexus', s, `${nc.who} destroys the Nexus. Victory!`, { by: nc.role });
       return;
     }
     const stepsLeft = Math.max(1, (NEED - Math.max(towerCount.blue, towerCount.red)) / 0.65);
@@ -598,7 +599,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     ended = true;
     winner = towerCount.blue === towerCount.red ? (edge(t) >= 0 ? 'blue' : 'red') : towerCount.blue > towerCount.red ? 'blue' : 'red';
     endT = t + 60;
-    add(endT, 'nexus', winner, `${credit('nexus', winner, undefined, endT).who} destroys the Nexus. Victory!`);
+    const nc = credit('nexus', winner, undefined, endT);
+    add(endT, 'nexus', winner, `${nc.who} destroys the Nexus. Victory!`, { by: nc.role });
   });
 
   for (let guard = 0; guard < 4000 && queue.length; guard++) {

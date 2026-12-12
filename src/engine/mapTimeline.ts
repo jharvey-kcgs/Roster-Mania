@@ -103,6 +103,8 @@ export type MapTimeline = {
   /** The six inhibitors themselves (side = the team that owns it): standing, broken at `downAt`, back at `upAt`. */
   inhibMarks: InhibMark[];
   recalls: Recall[];
+  /** The Nexus falling: which side takes it and when (the winners are committed to it from a map crossing before). */
+  nexus?: { side: Side; t: number };
 };
 
 function pitOf(e: MatchEvent): PitKey | undefined {
@@ -370,8 +372,13 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
   const firstNexus: Partial<Record<Side, number>> = {};
   for (const f of falls) if (f.mark.lane === 'nexus' && firstNexus[f.side] === undefined) firstNexus[f.side] = f.t;
   for (const ib of inhibs) {
-    const other = firstNexus[foe(ib.side)];
-    if (other !== undefined && other > ib.t) ib.until = Math.min(ib.until, other);
+    const defender = foe(ib.side);
+    const other = firstNexus[defender];
+    if (other === undefined) continue;
+    if (other > ib.t) ib.until = Math.min(ib.until, other);
+    // A siege that starts after the eventual winner is already at the Nexus turrets does not pull the winners home:
+    // they are committed (the other team's siege is no longer on the map once the Nexus is the story).
+    else if (defender === match.winner) ib.until = ib.t;
   }
   inhibs.sort((x, y) => x.t - y.t);
   // Each inhibitor sits behind its lane's inhibitor turret; the break that follows that turret falling is its.
@@ -391,7 +398,9 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     inhibMarks.push(mark);
   }
   const recalls = planRecalls(match, appts, skirmishes);
-  return { beats, towers, kills, falls, pits, skirmishes, appts, inhibs, inhibMarks, recalls };
+  const nexEv = events.find((e) => e.kind === 'nexus' && e.side);
+  const nexus = nexEv ? { side: nexEv.side as Side, t: nexEv.t } : undefined;
+  return { beats, towers, kills, falls, pits, skirmishes, appts, inhibs, inhibMarks, recalls, nexus };
 }
 
 // ---- Positions ----------------------------------------------------------------------------
@@ -634,6 +643,20 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
         if (ap.T >= t - 0.3 * V && !due) due = { T: ap.T, x: spot.x, y: spot.y };
       }
 
+      // 5b. The final push: the winners are committed to the enemy Nexus from a map crossing (plus a margin) before it falls,
+      // spread around it so they do not sit in one pile. Nothing else pulls them away (a dead champion still stays where it fell).
+      let pushing = false;
+      if (m.nexus && m.nexus.side === side) {
+        const t0 = m.nexus.t - Math.max(45, match.durationSec / 40) - 15;
+        const w = ramp(t, t0, t0 + 0.4 * V);
+        if (w > 0) {
+          const spot = clampPt(add(toward(BASE[foe(side)], LANE_CENTER.mid, 0.075), RING(role, 0.04)));
+          p = lerp(p, spot, w);
+          due = { T: m.nexus.t, x: spot.x, y: spot.y };
+          pushing = true;
+        }
+      }
+
       // 6. Deaths: the champion is gone from the fight at once and sits in the fountain until it respawns.
       let dead = false;
       for (const k of m.skirmishes) {
@@ -647,7 +670,7 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
       }
       // 7. Recalls: channel where it stands, then sit in the fountain (the track holds it still, then moves it home).
       let recall: IconState['recall'];
-      if (!dead) {
+      if (!dead && !pushing) {
         for (const rc of m.recalls) {
           if (rc.side !== side || rc.role !== role || t < rc.t0 || t >= rc.t2) continue;
           recall = t < rc.t1 ? 'channel' : 'shop';
