@@ -122,7 +122,23 @@ export const BUFF_SEC = { baron: 180, elder: 150, herald: 240 } as const;
  * a lead, so the raw gap is damped to keep the overall win rate near the draft's
  * win chance (tuned with scripts/simulate-game.ts).
  */
-const GAP_DAMPING = 0.25;
+const GAP_DAMPING = 0.24;
+// How sharply each decision follows the current edge (smaller = the team ahead gets it more often). Calibrated against
+// Worlds win rates by gold lead, first tower, first Baron, Soul, Elder and first inhibitor (scripts/calibrate-game.ts).
+
+const K_TOWER = 6.5;
+const K_GRUB = 10;
+const K_DRAKE = 8;
+const K_HERALD = 6;
+const K_BARON = 5;
+const K_ELDER = 5;
+const GOLDW = 0.2;
+/** Gold lead counts for more early (2.2x at the start) and less late (0.45x), because the same lead is a bigger share of the total. */
+const GOLD_REF = 1500;
+const GOLD_MINF = 0.45;
+/** Edge per tower of lead (capped at 6) and per enemy inhibitor currently down: structure leads snowball. */
+const STRUCT_W = 0.3;
+const INHIB_W = 1.5;
 
 const DRAKE_KINDS: DrakeKind[] = ['infernal', 'mountain', 'ocean', 'cloud', 'hextech', 'chemtech'];
 const cap = (k: string) => k[0].toUpperCase() + k.slice(1);
@@ -262,7 +278,9 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   /** Blue's current edge over red, in rating points. */
   const edge = (t: number) => {
     const goldLead = (teamGold(partial, 'blue', t) - teamGold(partial, 'red', t)) / 1000;
-    return strengthDiff * GAP_DAMPING + bonus('blue', t) - bonus('red', t) + clampN(0.35 * goldLead, -3.5, 3.5);
+    const downNow = (x: Side) => inhibBack[x].filter((b) => b > t).length;
+    const structure = STRUCT_W * clampN(towerCount.blue - towerCount.red, -6, 6) + INHIB_W * (downNow('red') - downNow('blue'));
+    return strengthDiff * GAP_DAMPING + bonus('blue', t) - bonus('red', t) + clampN(GOLDW * clampN(GOLD_REF / Math.max(t, 1), GOLD_MINF, 2.2) * goldLead, -4, 4) + structure;
   };
   const pick = (t: number, k: number): Side => (rng() < logistic(edge(t) / k) ? 'blue' : 'red');
   /** Like pick, but a team with nobody alive cannot take anything: the other side does. */
@@ -443,7 +461,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       at(lastObjective + 40 + randInt(0, 15, rng), towerStep);
       return;
     }
-    let s = pick(t, 8);
+    let s = pick(t, K_TOWER);
     const livingOf = (x: Side) => ROLES.filter((r) => alive(x, r, t)).length;
     if (livingOf(s) < 2) {
       if (livingOf(foeOf(s)) >= 2) s = foeOf(s);
@@ -506,7 +524,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   // Void Grubs: three of them, taken one at a time, so a team can take 1, 2 or all 3.
   const grub = (t: number, n: number, last: Side) => {
     if (ended) return;
-    const s: Side = n > 1 && rng() < 0.6 && ROLES.some((r) => alive(last, r, t)) ? last : pickLive(t, 10);
+    const s: Side = n > 1 && rng() < 0.6 && ROLES.some((r) => alive(last, r, t)) ? last : pickLive(t, K_GRUB);
     grubs[s]++;
     const pres = objectivePresence(t, s, 'grubs');
     const gc = credit('grubs', s, 'grubs', t, pres.crew);
@@ -524,7 +542,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(spawnT, 'spawn', null, 'Elder Dragon spawns');
     at(spawnT + randInt(40, 160, rng), (t) => {
       if (ended) return;
-      const s = pickLive(t, 9);
+      const s = pickLive(t, K_ELDER);
       elderUntil[s] = t + BUFF_SEC.elder;
       const pres = objectivePresence(t, s, 'elder');
       const ec = credit('elder', s, 'elder', t, pres.crew);
@@ -538,7 +556,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(spawnT, 'spawn', null, 'Dragon spawns', { drake: drakeKinds[Math.min(drakesSpawned, 2)] });
     at(spawnT + randInt(20, 150, rng), (t) => {
       if (elderSpawned || ended) return;
-      const s = pickLive(t, 10);
+      const s = pickLive(t, K_DRAKE);
       const kind = drakeKinds[Math.min(drakesSpawned, 2)];
       drakesSpawned++;
       drakes[s]++;
@@ -562,7 +580,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(spawnT, 'spawn', null, 'Baron Nashor spawns');
     at(spawnT + (first ? randInt(40, 500, rng) : randInt(40, 300, rng)), (t) => {
       if (ended) return;
-      const s = pickLive(t, 9);
+      const s = pickLive(t, K_BARON);
       baronUntil[s] = t + BUFF_SEC.baron;
       totals[s].barons++;
       const pres = objectivePresence(t, s, 'baron');
@@ -585,7 +603,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(t, 'spawn', null, 'Rift Herald spawns');
     at(t + randInt(30, 240, rng), (tt) => {
       if (ended) return;
-      const s = pickLive(tt, 10);
+      const s = pickLive(tt, K_HERALD);
       heraldUntil[s] = tt + BUFF_SEC.herald;
       const pres = objectivePresence(tt, s, 'herald');
       const hc = credit('herald', s, 'herald', tt, pres.crew);

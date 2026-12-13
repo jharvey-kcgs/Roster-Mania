@@ -112,6 +112,7 @@ export default function MatchScreen() {
   const banner = useMemo(() => {
     if (!match || phase !== 'show') return null;
     const win = BANNER_SEC * (match.durationSec / VIEW_SECONDS[speed]);
+    const firstTower = match.events.find((x) => x.kind === 'tower');
     for (let i = match.events.length - 1; i >= 0; i--) {
       const e = match.events[i];
       if (e.t > t) continue;
@@ -124,8 +125,17 @@ export default function MatchScreen() {
         title = 'PENTAKILL';
         const l = match.lines.find((x) => x.side === e.side && x.role === e.killer);
         sub = l ? `${l.handle} (${l.champion})` : '';
-      } else if (e.kind === 'baron') title = 'BARON NASHOR';
-      else if (e.kind === 'elder') title = 'ELDER DRAGON';
+      } else if (e.kind === 'firstblood') {
+        title = 'FIRST BLOOD';
+        const l = match.lines.find((x) => x.side === e.side && x.role === e.killer);
+        sub = l ? `${l.handle} (${l.champion})` : '';
+      } else if (e === firstTower) {
+        title = 'FIRST TOWER';
+        const l = match.lines.find((x) => x.side === e.side && x.role === e.by);
+        sub = l ? `${l.handle} (${l.champion})` : '';
+      }
+      if (!title && e.kind === 'baron') title = 'BARON NASHOR';
+      if (!title && e.kind === 'elder') title = 'ELDER DRAGON';
       if (!title) continue;
       const age = (t - e.t) / win;
       const alpha = Math.min(1, age / 0.08, (1 - age) / 0.25);
@@ -142,7 +152,10 @@ export default function MatchScreen() {
       const c = s[e.side];
       if (e.kind === 'kill' || e.kind === 'firstblood') c.kills++;
       else if (e.kind === 'tower') c.towers++;
-      else if (e.kind === 'inhibitor') c.inhibs++;
+      else if (e.kind === 'inhibitor') {
+        // Inhibitors still down right now: one comes back 5 minutes after it broke (the map already shows this).
+        if (t < e.t + 300) c.inhibs++;
+      }
       else if (e.kind === 'dragon') c.dragons++;
       else if (e.kind === 'grubs') c.grubs++;
       else if (e.kind === 'herald') c.heralds++;
@@ -150,7 +163,7 @@ export default function MatchScreen() {
       else if (e.kind === 'elder') c.elders++;
     }
     return s;
-  }, [shown]);
+  }, [shown, t]);
 
   // Drakes taken so far per side, in order (older saved games have no kind, so they fall back to a number).
   const drakesOf = (events: MatchEvent[], s: Side): DrakeKind[] =>

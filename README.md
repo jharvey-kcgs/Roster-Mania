@@ -283,6 +283,7 @@ scripts/data-build/build-champions.py  Rebuilds data-src/champion-stats.json fro
 scripts/fetch-champion-icons.js      Downloads champion icons (run on your PC) and writes
                                       src/data/championIcons.ts
 scripts/simulate-game.ts             Calibration: in-game results vs the draft win chance
+scripts/calibrate-game.ts            Calibration: win rates by gold lead, first objectives, Soul, towers and inhibitors
 scripts/simulate-season.ts           Balance check: bot drafters play seasons
                                       (`npx tsx scripts/simulate-season.ts 300`)
 scripts/validate-teams.js            Checks data-src/worlds-teams.json
