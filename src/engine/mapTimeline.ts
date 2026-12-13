@@ -1015,7 +1015,7 @@ function buildTrack(m: MapTimeline, match: MatchResult) {
           if (need > vmax * 0.3) latch[i] = r.due.T;
           if (latch[i] === r.due.T) {
             goal = spot;
-            reach = Math.min(Math.max(reach, need * 1.2), len, vmax * 2.4);
+            reach = Math.min(Math.max(reach, need * 1.2), len, vmax * 1.8);
           }
         }
       }
