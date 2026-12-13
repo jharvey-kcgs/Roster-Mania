@@ -336,7 +336,7 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     const e = events.find((x) => x.kind === 'tower' && x.t === f.t && x.side === f.side);
     if (!e?.by) continue;
     const out = f.mark.lane === 'nexus' ? LANE_CENTER.mid : lanePathOutward(f.mark);
-    appts.push({ T: f.t, side: f.side, role: e.by, at: toward(f.mark.at, out, 0.045) });
+    for (const r of new Set([e.by, ...(e.crew ?? [])])) appts.push({ T: f.t, side: f.side, role: r, at: toward(f.mark.at, out, 0.045) });
   }
   for (const e of events) {
     if (!e.by || !e.side) continue;
@@ -347,7 +347,7 @@ export function buildMapTimeline(match: MatchResult): MapTimeline {
     }
     else if (e.kind === 'inhibitor') {
       const f = [...falls].reverse().find((x) => x.side === e.side && x.t <= e.t && x.mark.tier === 3);
-      if (f) appts.push({ T: e.t, side: e.side, role: e.by, at: toward(f.mark.at, lanePathOutward(f.mark), 0.03) });
+      if (f) for (const r of new Set([e.by, ...(e.crew ?? [])])) appts.push({ T: e.t, side: e.side, role: r, at: toward(f.mark.at, lanePathOutward(f.mark), 0.03) });
     } else if (e.kind === 'nexus') {
       // Every champion that is alive when the Nexus falls is at the enemy base (a dead one stays grey where it fell).
       for (const r of ROLES) appts.push({ T: e.t, side: e.side, role: r, at: toward(BASE[foe(e.side)], LANE_CENTER.mid, 0.06) });
