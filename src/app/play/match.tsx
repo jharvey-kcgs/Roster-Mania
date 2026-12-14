@@ -176,7 +176,9 @@ export default function MatchScreen() {
       if (e.side !== s) continue;
       const len = e.kind === 'baron' ? BUFF_SEC.baron : e.kind === 'elder' ? BUFF_SEC.elder : e.kind === 'herald' ? BUFF_SEC.herald : 0;
       const left = Math.ceil(e.t + len - t);
-      if (len && left > 0) out.push(`${e.kind === 'baron' ? 'BARON' : e.kind === 'elder' ? 'ELDER' : 'HERALD'} ${formatClock(left)}`);
+      // Baron and Elder belong to the champions that got them: one who dies loses it, and with none left the chip goes.
+      const kept = e.holders ? e.holders.filter((r) => !shown.some((k) => (k.kind === 'kill' || k.kind === 'firstblood') && k.side !== s && k.victim === r && k.t > e.t && k.t <= t)).length : 5;
+      if (len && left > 0 && kept > 0) out.push(`${e.kind === 'baron' ? 'BARON' : e.kind === 'elder' ? 'ELDER' : 'HERALD'} ${formatClock(left)}${kept < 5 && e.holders ? ` (${kept}/5)` : ''}`);
     }
     return out;
   };

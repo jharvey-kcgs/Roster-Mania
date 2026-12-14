@@ -200,6 +200,10 @@ function planRecalls(match: MatchResult, appts: Appt[], skirmishes: Skirmish[]):
     const k = Math.round(e.t) + n;
     if (e.kind === 'baron' || e.kind === 'elder') {
       ROLES.forEach((role, i) => tryRecall(side, role, e.t + 0.8 * V + i * 0.25 * V, false, k + i, 1.2 * V));
+    } else if (e.kind === 'ace') {
+      // After an ACE the winners take what is up (an objective, a tower); if they do not, they go home.
+      const acted = match.events.some((x) => x.side === side && x.t > e.t && x.t <= e.t + respawnSec(e.t) && (pitOf(x) !== undefined || x.kind === 'tower' || x.kind === 'inhibitor'));
+      if (!acted) ROLES.forEach((role, i) => tryRecall(side, role, e.t + 0.6 * V + i * 0.2 * V, false, k + i, 1.5 * V));
     } else if (e.kind === 'dragon') {
       ROLES.forEach((role, i) => {
         if (hash01(k, i, 3) < (role === 'jungle' ? 0.5 : 0.4)) tryRecall(side, role, e.t + 0.8 * V + i * 0.2 * V, false, k + i);
@@ -506,12 +510,15 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
   // Windows are in 'view seconds': one view second is a 90th of the game, so every game feels the same.
   const V = viewUnit(match);
   const group = ramp(t, 600, 1100); // from the mid game the non-laners join the pushes and fights
-  const aura = (s: Side): 'baron' | 'elder' | undefined => {
+  // The Baron or Elder buff belongs to the champions that were alive when it was taken, and a champion who dies loses it.
+  const aura = (s: Side, role: Role): 'baron' | 'elder' | undefined => {
     for (const e of events) {
       if (e.t > t) break;
-      if (e.side !== s) continue;
-      if (e.kind === 'elder' && t < e.t + BUFF_SEC.elder) return 'elder';
-      if (e.kind === 'baron' && t < e.t + BUFF_SEC.baron) return 'baron';
+      if (e.side !== s || (e.kind !== 'elder' && e.kind !== 'baron')) continue;
+      if (t >= e.t + (e.kind === 'elder' ? BUFF_SEC.elder : BUFF_SEC.baron)) continue;
+      if (e.holders && !e.holders.includes(role)) continue;
+      const died = events.some((k) => (k.kind === 'kill' || k.kind === 'firstblood') && k.side === foe(s) && k.victim === role && k.t > e.t && k.t <= t);
+      if (!died) return e.kind;
     }
     return undefined;
   };
@@ -681,7 +688,7 @@ export function rawIconsAt(m: MapTimeline, match: MatchResult, t: number): IconS
       }
       const kc = m.kills.filter((k) => k.t <= t && k.side === side && k.role === role).length;
       p = add(p, wobble(role, side));
-      out.push({ side, role, ...clampPt(p), dead, hot: kc >= 3, aura: aura(side), due, recall });
+      out.push({ side, role, ...clampPt(p), dead, hot: kc >= 3, aura: aura(side, role), due, recall });
     }
   }
   return out;
