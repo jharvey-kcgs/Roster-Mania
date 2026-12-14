@@ -124,7 +124,7 @@ export const BUFF_SEC = { baron: 180, elder: 150, herald: 240 } as const;
  * a lead, so the raw gap is damped to keep the overall win rate near the draft's
  * win chance (tuned with scripts/simulate-game.ts).
  */
-const GAP_DAMPING = 0.35;
+const GAP_DAMPING = 0.46;
 // How sharply each decision follows the current edge (smaller = the team ahead gets it more often). Calibrated against
 // Worlds win rates by gold lead, first tower, first Baron, Soul, Elder and first inhibitor (scripts/calibrate-game.ts).
 
@@ -195,8 +195,8 @@ const crossingSec = (t: number) => Math.max(45, t / 40);
 const clampN = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const logistic = (x: number) => 1 / (1 + Math.exp(-x));
 const ELDER_TIMER = 2100;
-const TEMPO_FAST_P = 0.15;
-const TEMPO_SLOW_P = 0.34;
+const TEMPO_FAST_P = 0.2;
+const TEMPO_SLOW_P = 0.31;
 const TEMPO_SCALE = 1.0;
 const NEED = 4.6;
 /** Chance a team with an inhibitor down keeps taking towers instead of going for the Nexus (see towerStep). */
@@ -470,7 +470,13 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
    */
   const objectivePresence = (t: number, taker: Side, loc: MatchLoc, mode: 'auto' | 'calm' | 'fight' = 'auto'): { crew: Role[]; foes: Role[] } => {
     const foe = foeOf(taker);
-    const fight = mode === 'fight' || (mode === 'auto' && rng() < (FIGHT_CHANCE[loc] ?? 0));
+    // Risk: the side that is behind avoids fights it does not need; the side that is ahead takes them.
+    const foeEdge = (foe === 'blue' ? 1 : -1) * edge(t);
+    const fight = mode === 'fight' || (mode === 'auto' && rng() < (FIGHT_CHANCE[loc] ?? 0) * clampN(1 + 0.12 * foeEdge, 0.25, 1.4));
+    if (!fight && mode === 'auto' && foeEdge < -1.5 && (loc === 'dragon' || loc === 'herald') && rng() < 0.3) {
+      // The side that is behind lets it go and takes safe gold instead.
+      at(t + randInt(15, 45, rng), (tt) => towerStep(tt, foe));
+    }
     const big = loc === 'baron' || loc === 'elder';
     let crewN = big ? 5 : loc === 'dragon' ? 2 + (rng() < 0.25 ? 1 : 0) : 1;
     let foeN = 0;
@@ -481,7 +487,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     const crew = pickRoles(taker, loc, crewN, t);
     const foes = fight ? pickRoles(foe, loc, foeN, t) : [];
     if (fight) {
-      const winSide = rng() < 0.78 ? taker : foe;
+      const winSide = rng() < clampN(0.78 - 0.04 * foeEdge, 0.45, 0.93) ? taker : foe;
       const win = winSide === taker ? crew : foes;
       let lose = winSide === taker ? foes : crew;
       // Even when the other side wins the fight, one of the crew gets away to take the objective.
@@ -516,6 +522,11 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     // A team that has just taken an objective is not instantly at a turret across the map.
     if (!forced && t - lastObjective < 40) {
       at(lastObjective + 40 + randInt(0, 15, rng), towerStep);
+      return;
+    }
+    // Objectives come first: while Baron or Elder is up, and while a Dragon, Herald or Grubs is up, pushes mostly wait.
+    if (!forced && (pending['baron'] || pending['elder'] ? rng() < 0.7 : (pending['dragon'] || pending['herald'] || pending['grubs']) && rng() < 0.35)) {
+      at(t + randInt(20, 50, rng), towerStep);
       return;
     }
     let s = forced ?? pick(t, K_TOWER);
@@ -606,7 +617,7 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   const aceFollow = (side: Side, tA: number) => {
     if (ended || ROLES.filter((r) => alive(side, r, tA)).length < 3 || !hasMate(side, tA)) return;
     const tGo = tA + randInt(10, 22, rng);
-    for (const key of ['baron', 'elder', 'dragon', 'herald', 'grubs']) {
+    for (const key of ['elder', 'baron', 'herald', 'grubs', 'dragon']) {
       const f = pending[key];
       if (f) {
         f(tGo, side);
@@ -627,9 +638,30 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
   };
   const objMode = (s: Side, t: number, forced?: Side): 'auto' | 'calm' => (forced !== undefined || inBig(foeOf(s), t) ? 'calm' : 'auto');
 
+  // Priority ladder: Elder, Baron, Soul Dragon, Grubs/Herald, Dragon. When a smaller objective is about to be taken
+  // while a bigger one is up, the team goes for the bigger one now and comes back to the small one afterwards.
+  const soulPoint = () => drakes.blue === 3 || drakes.red === 3;
+  const RANK: Record<string, number> = { elder: 5, baron: 4, grubs: 3, herald: 3, dragon: 2 };
+  const rankOf = (key: string) => (key === 'dragon' && soulPoint() ? 3.5 : RANK[key]);
+  /** If something outranks `key` and is up, start it now and return the delay before `key` is retried; otherwise undefined. */
+  const outranked = (key: string, t: number, forced?: Side): number | undefined => {
+    if (forced !== undefined) return undefined;
+    let best: string | undefined;
+    for (const k of Object.keys(pending)) if (pending[k] && rankOf(k) > rankOf(key) && (!best || rankOf(k) > rankOf(best))) best = k;
+    if (!best) return undefined;
+    const f = pending[best]!;
+    f(t);
+    return (best === 'baron' || best === 'elder' ? BIG_LEAD + 40 : 20) + randInt(5, 40, rng);
+  };
+
   // Void Grubs: three of them, taken one at a time, so a team can take 1, 2 or all 3.
   const grub = (t: number, n: number, last: Side, forced?: Side) => {
     if (ended) return;
+    const wait = outranked('grubs', t, forced);
+    if (wait !== undefined) {
+      armed('grubs', t + wait, (tt, ff) => grub(tt, n, last, ff));
+      return;
+    }
     let s: Side = forced ?? (n > 1 && rng() < 0.6 && ROLES.some((r) => alive(last, r, t)) ? last : pickLive(t, K_GRUB));
     if (!forced) {
       const f = freeTaker(s, t);
@@ -669,7 +701,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       const foe = foeOf(s);
       const foeLiving = ROLES.filter((r) => alive(foe, r, tP)).length;
       const behind = (foe === 'blue' ? 1 : -1) * edge(tP);
-      const contest = foeLiving >= 3 && rng() < clampN(0.82 + 0.13 * clampN(behind, -4, 0), 0.3, 0.82);
+      // Contest only if it can win: a side that is behind needs a near-full team, and the further behind, the less it tries.
+      const contest = foeLiving >= (behind < -1 ? 4 : 3) && rng() < clampN(0.9 + 0.2 * clampN(behind, -4, 1), 0.1, 0.92);
       const tTake = tP + BIG_LEAD;
       bigWin.push({ side: s, from: tP, to: tTake + 25 });
       if (contest) bigWin.push({ side: foe, from: tP, to: tTake + 25 });
@@ -707,6 +740,11 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(spawnT, 'spawn', null, 'Dragon spawns', { drake: drakeKinds[Math.min(drakesSpawned, 2)] });
     const dragonBody = (t: number, forced?: Side) => {
       if (elderSpawned || ended) return;
+      const wait = outranked('dragon', t, forced);
+      if (wait !== undefined) {
+        armed('dragon', t + wait, dragonBody);
+        return;
+      }
       let s = forced ?? pickLive(t, K_DRAKE);
       if (!forced) {
         const f = freeTaker(s, t);
@@ -720,7 +758,8 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
       drakesSpawned++;
       drakes[s]++;
       totals[s].dragons++;
-      const pres = objectivePresence(t, s, 'dragon', objMode(s, t, forced));
+      const soul = !forced && soulPoint() && ROLES.filter((r) => alive(foeOf(s), r, t)).length >= 3;
+      const pres = objectivePresence(t, s, 'dragon', soul ? 'fight' : objMode(s, t, forced));
       const dc = credit('dragon', s, 'dragon', t, pres.crew);
       if (dc.partner && !pres.crew.includes(dc.partner)) pres.crew.push(dc.partner);
       add(t, 'dragon', s, `${dc.who} slays the ${cap(kind)} Drake (${drakes[s]} total)`, { drake: kind, by: dc.role, crew: pres.crew, foes: pres.foes });
@@ -733,13 +772,13 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
         drake(t + 300);
       }
     };
-    armed('dragon', spawnT + randInt(20, 150, rng), dragonBody);
+    armed('dragon', spawnT + randInt(20, 110, rng), dragonBody);
   };
 
   // Rift Herald (15:00) and Baron (20:00, back every 6 minutes).
   const baron = (spawnT: number, first: boolean) => {
     add(spawnT, 'spawn', null, 'Baron Nashor spawns');
-    const takeAt = spawnT + (first ? randInt(40, 500, rng) : randInt(40, 300, rng));
+    const takeAt = spawnT + (first ? randInt(40, 260, rng) : randInt(30, 200, rng));
     bigObjective('baron', Math.max(spawnT + 1, takeAt - BIG_LEAD), K_BARON, (t, s, contest, forced) => {
       if (ended) return;
       baronUntil[s] = t + BUFF_SEC.baron;
@@ -768,6 +807,11 @@ export function generateMatch(lineup: Lineup, strengthDiff: number, rng: Rng): M
     add(t, 'spawn', null, 'Rift Herald spawns');
     const heraldBody = (tt: number, forced?: Side) => {
       if (ended) return;
+      const wait = outranked('herald', tt, forced);
+      if (wait !== undefined) {
+        armed('herald', tt + wait, heraldBody);
+        return;
+      }
       let s = forced ?? pickLive(tt, K_HERALD);
       if (!forced) {
         const f = freeTaker(s, tt);
